@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { projects } from "../src/lib/projects";
 
+// The chat endpoint only takes posts from the site itself.
+const origin = "https://agrimsharma.com";
+
 test.describe("routes", () => {
   test.skip(({ isMobile }) => isMobile, "server responses are the same at every width");
 
@@ -18,16 +21,28 @@ test.describe("routes", () => {
     });
   }
 
-  test("the chat endpoint answers (400 for an empty message, 500 without a key)", async ({ request }) => {
-    const res = await request.post("/api/chat", { data: { message: "" } });
-    expect([400, 500]).toContain(res.status());
-    expect(await res.json()).toHaveProperty("error");
+  test("the chat endpoint refuses other origins, bad messages and large bodies", async ({ request }) => {
+    // None of these reaches the model. An address of its own, so no other
+    // test shares the rate limit's bucket.
+    const headers = { origin, "x-forwarded-for": `198.51.100.${Date.now() % 250}`, "content-type": "application/json" };
+    const post = (data: string, extra = {}) => request.post("/api/chat", { headers: { ...headers, ...extra }, data });
+    for (const [status, res] of [
+      [400, await post('{"message":""}')],
+      [400, await post("null")],
+      [400, await post('{"message":7}')],
+      [413, await post(JSON.stringify({ message: "Hi", history: "x".repeat(33_000) }))],
+      [403, await post('{"message":""}', { origin: "https://evil.example" })],
+      [403, await request.post("/api/chat", { data: { message: "" } })],
+    ] as const) {
+      expect(res.status()).toBe(status);
+      expect(await res.json()).toHaveProperty("error");
+    }
   });
 
   test("the chat endpoint takes 20 messages per IP in ten minutes, then asks the sender to wait", async ({ request }) => {
     // Empty messages never reach the model. An address of its own, so no other
     // test shares the bucket.
-    const headers = { "x-forwarded-for": `203.0.113.${Date.now() % 250}` };
+    const headers = { origin, "x-forwarded-for": `203.0.113.${Date.now() % 250}` };
     for (let i = 0; i < 20; i++) {
       expect((await request.post("/api/chat", { headers, data: { message: "" } })).status()).not.toBe(429);
     }

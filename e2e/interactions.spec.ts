@@ -425,6 +425,35 @@ test.describe("ask Agrim", () => {
     });
   }
 
+  test("the question after a failed reply goes through, without the unanswered one in its history", async ({ page }) => {
+    const sent: { message: string; history: { role: string; content: string }[] }[] = [];
+    await page.route("/api/chat", (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill(sent.length === 2 ? { status: 500 } : reply({ type: "text", text: ANSWER }));
+    });
+    await page.goto("/");
+    await page.keyboard.press("ControlOrMeta+k");
+    const chat = page.getByRole("dialog", { name: "Aris" });
+    const ask = async (question: string) => {
+      await chat.getByRole("textbox", { name: "Ask a question" }).fill(question);
+      await chat.getByRole("button", { name: "Send message" }).click();
+    };
+    await ask("One?");
+    await expect(chat.getByRole("log")).toContainText(ANSWER);
+    await ask("Two?");
+    await expect(chat.getByRole("alert")).toBeVisible();
+    await ask("Three?");
+    await expect(chat.getByText(ANSWER)).toHaveCount(2);
+    await expect(chat.getByRole("alert")).toHaveCount(0);
+    expect(sent[2]).toEqual({
+      message: "Three?",
+      history: [
+        { role: "user", content: "One?" },
+        { role: "assistant", content: ANSWER },
+      ],
+    });
+  });
+
   test("an open action from Aris opens that case study in the panel, without a page load", async ({ page }) => {
     await page.route("/api/chat", (route) =>
       route.fulfill(
