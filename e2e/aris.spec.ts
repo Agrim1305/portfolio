@@ -248,10 +248,19 @@ test.describe("idle glance", () => {
 test.describe("the cloud in the hero", () => {
   const picture = (page: Page) => page.getByRole("img", { name: "Aris, Agrim's AI assistant" });
   const mood = (page: Page) => picture(page).locator(".cloud").getAttribute("data-mood");
+  // Waits until the cloud on show is the one that stays, and reacts. Where it
+  // travels (see dock.tsx), the dock's cloud takes the hero copy's place once
+  // React is running, and a click already aimed at the copy would never land.
+  const cloudReady = async (page: Page) => {
+    const travels = await page.evaluate(() => matchMedia("(min-width: 48rem) and (prefers-reduced-motion: no-preference)").matches);
+    if (travels) await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
+    await reactReady(picture(page));
+  };
 
   test("is a picture, not a way into the chat: a click or tap runs through three faces, and more meanwhile are ignored", async ({ page, isMobile }) => {
     const press = () => (isMobile ? picture(page).tap() : picture(page).click());
     await page.goto("/");
+    await cloudReady(page);
     await expect(picture(page)).toBeVisible();
     await expect(cloud(page)).toHaveCount(0);
     // Up here the cloud never takes keyboard focus.
@@ -268,7 +277,7 @@ test.describe("the cloud in the hero", () => {
     await expect(chat(page)).toBeHidden();
   });
 
-  test("each face lands with a squash and stretch, about 600ms apart", async ({ page, isMobile }) => {
+  test("each face lands with a squash and stretch, about 600ms apart", async ({ page }) => {
     // Every face change and every squash of the cloud's body, as they happen.
     await page.addInitScript(() => {
       const log: { what: string; at: number }[] = ((window as unknown as { faces: typeof log }).faces = []);
@@ -285,9 +294,7 @@ test.describe("the cloud in the hero", () => {
       }).observe(document, { subtree: true, attributeFilter: ["data-mood"] });
     });
     await page.goto("/");
-    // On wide screens the dock's cloud takes the hero cloud's place first.
-    if (!isMobile) await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
-    await reactReady(picture(page));
+    await cloudReady(page);
     await picture(page).click();
     await page.waitForTimeout(2300);
     const log = await page.evaluate(() => (window as unknown as { faces: { what: string; at: number }[] }).faces);
@@ -301,6 +308,7 @@ test.describe("the cloud in the hero", () => {
   test("under reduced motion a click swaps one face, still", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
+    await cloudReady(page);
     await picture(page).click();
     await expect.poll(() => mood(page)).toBe("happy");
     expect(await picture(page).locator(".cloud > span").evaluate((el) => el.getAnimations().length)).toBe(0);
@@ -312,6 +320,7 @@ test.describe("the cloud in the hero", () => {
 
   test("docked, it is the chat's button again", async ({ page }) => {
     await page.goto("/");
+    await cloudReady(page);
     await dock(page);
     await expect(cloud(page)).toBeVisible();
     await expect(cloud(page).locator("..")).not.toHaveAttribute("role", "img");
