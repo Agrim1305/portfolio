@@ -727,6 +727,39 @@ test.describe("selected work", () => {
     }
   });
 
+  test("next and previous slide the case study sideways, and a chosen role rises", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the panel's buttons and the role list are for wide screens");
+    // Where a running animation starts from, read from its own keyframes.
+    const startOf = (name: string) =>
+      page.evaluate((name) => {
+        const running = document.getAnimations().find((a) => {
+          const { target, pseudoElement } = a.effect as KeyframeEffect;
+          return pseudoElement === name || (!pseudoElement && target?.matches(name));
+        });
+        return running && String((running.effect as KeyframeEffect).getKeyframes()[0].transform);
+      }, name);
+    await page.goto("/");
+    const open = page.getByRole("link", { name: "Open case study for MetaPlay" });
+    await reactReady(open);
+    await open.click();
+    const panel = page.locator("dialog[open]");
+    await expect(panel).toBeVisible();
+    for (const [button, shift] of [
+      ["Next: Pacific Village Explorer", /^translateX\(.*14%/],
+      ["Previous: MetaPlay", /^translateX\(.*-14%/],
+    ] as const) {
+      await page.waitForFunction(() => !(document as { activeViewTransition?: unknown }).activeViewTransition);
+      await panel.getByRole("button", { name: button }).first().click();
+      await expect.poll(() => startOf("::view-transition-new(panel-body)"), { intervals: [20] }).toMatch(shift);
+    }
+
+    await page.goto("/");
+    const role = page.locator("#role-tab-1");
+    await reactReady(role);
+    await role.click();
+    await expect.poll(() => startOf(".role-panel"), { intervals: [20] }).toBe("translateY(10px)");
+  });
+
   test("arrow keys slide between projects, the address follows, and closing lands on that card", async ({ page, isMobile }) => {
     test.skip(isMobile, "arrow keys are a desktop control");
     await page.goto("/");
