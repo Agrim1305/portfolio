@@ -213,7 +213,7 @@ export const projects: Project[] = [
       {
         title: "Kept restricted decisions restricted.",
         detail:
-          "The app only asks for read access to Jira and Confluence. It checks what each viewer can open, and if that check fails it shows nothing about the decision.",
+          "The app only asks for read access to Jira and Confluence. It checks what each viewer can open, and if they cannot open the decision it says only that a restricted decision may apply, with no title, owner or evidence.",
       },
       {
         title: "Used it on itself.",
@@ -414,7 +414,7 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Live since June 2026 with collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes on 12 tables, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
+      "Live since June 2026 with collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes, its schema has grown from the 9 tables I designed to 12, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
     resultHighlights: ["Live since June 2026", "none of 1,200 simulated passkey attacks got in"],
     metrics: [
       { value: "Live", label: "publicly deployed" },
