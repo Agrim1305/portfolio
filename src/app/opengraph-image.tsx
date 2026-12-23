@@ -49,7 +49,7 @@ export default async function Image() {
             Agrim Sharma
           </div>
           <div style={{ fontSize: 30, lineHeight: 1.45, color: "#C9C6C0", marginTop: 32, maxWidth: 640 }}>
-            Final-year Computer Science student at Adelaide University, majoring in Artificial Intelligence.
+            Software engineer. Computer Science (AI) graduate of Adelaide University.
           </div>
           <div style={{ marginTop: 44, width: 120, height: 4, backgroundColor: "#FF5B2E" }} />
         </div>

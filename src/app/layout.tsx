@@ -29,7 +29,7 @@ const newsreader = Newsreader({
 // and the intro.
 const title = "Agrim Sharma | Software Engineering · Adelaide";
 const description =
-  "Software engineer building real-time AI systems. Computer Science (AI) at Adelaide University, graduating December 2026.";
+  "Software engineer building real-time AI systems. Computer Science (AI) graduate of Adelaide University.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://agrimsharma.com"),

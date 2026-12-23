@@ -8,12 +8,13 @@ isn't answered here, the assistant says so honestly instead of guessing.
 
 ## Identity & Status
 
-Agrim Sharma is a final-year Computer Science student at Adelaide
-University, majoring in Artificial Intelligence, graduating December 2026.
-Based in Adelaide, South Australia. Completed an AI engineering
-internship at Viemo Capital, Aug to Nov 2026, as part
-of his final semester. Available for graduate roles from December 2026. Looking for graduate
-roles in software engineering, AI, data, and analytics.
+Agrim Sharma is a software engineer and Computer Science graduate of
+Adelaide University (Artificial Intelligence major, completed December
+2026). Based in Adelaide, South Australia. Completed an AI engineering
+internship at Viemo Capital, Aug to Nov 2026, as part of his final semester.
+Returned in December 2026 as a software engineering contributor, on flexible
+hours. Available now for graduate roles in software engineering, AI, data,
+and analytics.
 
 Holds a 15% International Merit Scholarship.
 
@@ -182,12 +183,9 @@ Skills: Customer Service, Teamwork.
 ## Frequently Asked Questions
 
 **What's your work authorization / visa status in Australia?**
-Currently in Australia on a student visa with work rights for internship
-and part-time roles. Full, unrestricted working rights from 15 December
-2026 (graduation), eligible for the subclass 485 Temporary Graduate visa
-with multi-year work rights, no sponsorship required to hire Agrim into
-a graduate role in Australia. Available for graduate roles from December
-2026.
+Agrim is based in Australia with full working rights, and is eligible for
+the subclass 485 Temporary Graduate visa. No sponsorship is required to hire
+him into a graduate role. Available now.
 
 **What kinds of problems interest you most?**
 Two threads run through Agrim's work. The first is applied AI inside real
@@ -262,10 +260,19 @@ free-floating generation.
 Yes, based in Adelaide, happy to relocate within Australia.
 
 **What's your availability / notice period / start date?**
-Graduating December 2026 with full working rights from 15 December 2026.
-He completed his internship at Viemo Capital in November 2026.
-Available for graduate roles from December 2026, and happy to start
-conversations before then.
+Agrim has finished his degree (December 2026) and his internship at Viemo
+Capital (November 2026). He contributes to Viemo Capital on flexible hours,
+which does not limit his availability. He is available now for graduate
+roles, including full-time ones.
+
+**Does Agrim still work with Viemo Capital?**
+Yes, as a software engineering contributor since December 2026, after his
+internship there. It is on flexible hours alongside other work. It is not a
+full-time job. The details of that work are private.
+
+**How many tests does this site have?**
+The site has 196 end-to-end tests. They run against the production build on
+desktop and mobile, and include automated WCAG 2.1 AA accessibility checks.
 
 ---
 
@@ -277,9 +284,6 @@ GitHub: https://github.com/Agrim1305
 
 Agrim is based in Adelaide and happy to relocate within Australia.
 
-Work rights: Currently in Australia on a student visa with work rights
-for internship and part-time roles. Full, unrestricted working rights
-from 15 December 2026 (graduation). Eligible for the subclass 485
-Temporary Graduate visa with multi-year work rights, no sponsorship
-required for graduate roles. Available for graduate roles from December
-2026.
+Work rights: Agrim is based in Australia with full working rights, and is
+eligible for the subclass 485 Temporary Graduate visa. No sponsorship is
+required to hire him into a graduate role. Available now.
