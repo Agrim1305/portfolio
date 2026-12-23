@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { answer, MAX_TOOL_STEPS, runTool, TOOLS } from "../src/lib/aris-tools.ts";
+import { answer, CUT_SHORT, MAX_TOOL_STEPS, runTool, TOOLS } from "../src/lib/aris-tools.ts";
 import { getProject, projectAsKnowledge, projects, slugFromCaseStudyUrl } from "../src/lib/projects.ts";
 
 type Block = { text: string } | { tool: string; input: unknown; id?: string };
@@ -23,7 +23,7 @@ const REQUEST = {
 const ORIGIN = "https://agrimsharma.com";
 
 /* One model turn as the Messages API streams it. */
-function sse(blocks: Block[]): string {
+function sse(blocks: Block[], stop?: string): string {
   const events: object[] = [{ type: "message_start", message: { id: "msg_test" } }];
   blocks.forEach((b, index) => {
     if ("text" in b) {
@@ -45,19 +45,21 @@ function sse(blocks: Block[]): string {
     }
     events.push({ type: "content_block_stop", index });
   });
-  const stopReason = blocks.some((b) => "tool" in b) ? "tool_use" : "end_turn";
+  const stopReason = stop ?? (blocks.some((b) => "tool" in b) ? "tool_use" : "end_turn");
   events.push({ type: "message_delta", delta: { stop_reason: stopReason } }, { type: "message_stop" });
   return events.map((e) => `event: ${(e as { type: string }).type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
 }
 
 /* Replaces fetch with a model that plays `turns` in order (the last one
-   repeats), and records every request it was sent. */
-function mockModel(turns: Block[][]) {
+   repeats), and records every request it was sent. `stop` overrides the last
+   turn's stop reason. */
+function mockModel(turns: Block[][], stop?: string) {
   const requests: ApiRequest[] = [];
   mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     assert.equal(url, "https://api.anthropic.com/v1/messages");
     requests.push(JSON.parse(init.body as string));
-    return new Response(sse(turns[Math.min(requests.length, turns.length) - 1]));
+    const final = requests.length >= turns.length;
+    return new Response(sse(final ? turns.at(-1)! : turns[requests.length - 1], final ? stop : undefined));
   });
   return requests;
 }
@@ -262,4 +264,16 @@ test("a failed first call returns null; a failure after a tool step errors the s
       : new Response("no", { status: 500 })
   );
   await assert.rejects(events(await answer("key", REQUEST)));
+});
+
+test("an answer that hits the token limit says so in a new paragraph; no other answer does", async () => {
+  mockModel([[{ text: "Agrim built MetaPlay" }]], "max_tokens");
+  assert.equal(answerText(await events(await answer("key", REQUEST))), `Agrim built MetaPlay\n\n${CUT_SHORT}`);
+
+  // After a tool step too.
+  mockModel([[{ tool: "get_project", input: { slug: "metaplay" } }], [{ text: "MetaPlay is" }]], "max_tokens");
+  assert.equal(answerText(await events(await answer("key", REQUEST))), `MetaPlay is\n\n${CUT_SHORT}`);
+
+  mockModel([[{ text: "MetaPlay is live." }]]);
+  assert.equal(answerText(await events(await answer("key", REQUEST))), "MetaPlay is live.");
 });

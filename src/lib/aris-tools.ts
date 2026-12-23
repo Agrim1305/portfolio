@@ -16,6 +16,8 @@ import { caseStudyPath, getProject, projectAsKnowledge, projects } from "./proje
 
 export const MAX_TOOL_STEPS = 3;
 
+export const CUT_SHORT = "That answer was cut short. Ask me to continue and I'll give you the rest.";
+
 const slugInput = {
   type: "object",
   properties: {
@@ -189,12 +191,16 @@ export async function answer(
         let body = first;
         for (let step = 1; ; step++) {
           let wroteText = false;
-          const turn = await readTurn(body, (text) => {
+          const write = (text: string) => {
             wroteText = true;
             emit({ type: "text", text });
-          });
+          };
+          const turn = await readTurn(body, write);
           const calls = turn.content.filter((b) => b.type === "tool_use");
-          if (turn.stopReason !== "tool_use" || !calls.length || step > MAX_TOOL_STEPS) break;
+          if (turn.stopReason !== "tool_use" || !calls.length || step > MAX_TOOL_STEPS) {
+            if (turn.stopReason === "max_tokens") write(`\n\n${CUT_SHORT}`);
+            break;
+          }
           if (wroteText) emit({ type: "reset" });
 
           const results = calls.map((c) => {
