@@ -220,8 +220,8 @@ export function Projects() {
             { value: "3.7x", label: "speedup on an 8-core benchmark" },
             {
               value: "Top 12",
-              label: "of 75 hackathon submissions",
-              proof: { label: "finalist announcement", url: "https://hack-eng.sydney.edu.au/" },
+              label: "hackathon finalist, of 75 submissions",
+              proof: { label: "list of the 12 finalist teams", url: "https://hack-eng.sydney.edu.au/" },
             },
             {
               value: String(E2E_TESTS),

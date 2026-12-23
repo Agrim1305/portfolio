@@ -3,7 +3,7 @@ import { SectionHeader } from "@/components/section-header";
 
 const facts = [
   { value: "AI major", label: "Computer Science" },
-  { value: "Dec 2026", label: "Graduating" },
+  { value: "Dec 2026", label: "Graduated" },
   { value: "15 years", label: "On court" },
   { value: "Adelaide", label: "Based in Australia" },
 ];
@@ -29,7 +29,7 @@ export function About() {
     <section id="about" tabIndex={-1} className="outline-none wrap py-20 lg:py-28">
       <SectionHeader
         label="About"
-        headline="Computer Science (AI) at Adelaide University, graduating December 2026."
+        headline="Computer Science (AI) graduate, Adelaide University, December 2026."
       />
 
       <div className="grid gap-12 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-20">
@@ -110,9 +110,9 @@ export function About() {
           ))}
         </ol>
         <p className="mt-10 max-w-3xl text-lg leading-relaxed text-ink-soft">
-          This year I finished a voice AI internship at Viemo Capital and delivered
-          a website for a local tennis academy, and I am now in my final
-          semester, graduating in December 2026.
+          In 2026 I finished a voice AI internship at Viemo Capital, delivered a website for a
+          local tennis academy, and completed my Computer Science degree. In December I returned
+          to Viemo Capital as a software engineering contributor.
         </p>
       </div>
     </section>

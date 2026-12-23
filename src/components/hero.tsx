@@ -60,17 +60,15 @@ export function Hero() {
               className="hero-rise mt-6 max-w-[34rem] text-lg leading-[1.55] text-ink-soft lg:text-xl"
               style={{ animationDelay: "0.8s" }}
             >
-              Software engineer building real-time AI systems. Computer Science (AI) at
-              Adelaide University, graduating December 2026.
+              Software engineer building real-time AI systems. Computer Science (AI) graduate of
+              Adelaide University.
             </p>
             <p
               className="hero-rise mt-5 flex items-start gap-2.5 font-mono text-[13px] leading-relaxed text-ink-muted"
               style={{ animationDelay: "0.9s" }}
             >
               <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" />
-              <span>
-                Open to graduate roles from December 2026
-              </span>
+              <span>Open to graduate roles</span>
             </p>
 
             <div

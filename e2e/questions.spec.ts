@@ -108,7 +108,7 @@ test.describe("section questions", () => {
       route.fulfill({
         status: 200,
         contentType: "application/x-ndjson; charset=utf-8",
-        body: JSON.stringify({ type: "text", text: "Yes, from December 2026." }) + "\n",
+        body: JSON.stringify({ type: "text", text: "Yes, with full working rights." }) + "\n",
       }),
     );
   });
@@ -119,7 +119,7 @@ test.describe("section questions", () => {
     await bubble(page).getByRole("button", { name: "Is he eligible to work in Australia?" }).click();
     const chat = page.getByRole("dialog", { name: "Aris" });
     await expect(chat.getByRole("log")).toContainText("Is he eligible to work in Australia?");
-    await expect(chat.getByRole("log")).toContainText("Yes, from December 2026.");
+    await expect(chat.getByRole("log")).toContainText("Yes, with full working rights.");
     await expect(bubble(page)).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(cloud(page)).toBeFocused();

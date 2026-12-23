@@ -79,16 +79,17 @@ export type Project = Star & {
   gallery?: Extract<ProjectMedia, { kind: "photo" }>[];
 };
 
-/* How many end-to-end tests `npx playwright test --list` counts. The Aris
-   case study and the Selected work header both quote it; update it here
-   when the suite changes. */
-export const E2E_TESTS = 392;
+/* How many end-to-end tests the suite has. `npx playwright test --list` lists
+   each one twice, for desktop and for mobile (392 listings, 88 of which skip
+   by design), so this is half its total. The Aris case study and the Selected
+   work header both quote it; update it here when the suite changes. */
+export const E2E_TESTS = 196;
 
 export const projects: Project[] = [
   {
     slug: "portfolio-ai-assistant",
     title: "Aris, the portfolio AI assistant",
-    status: "Live · v1 May 2026, rebuilt Oct 2026",
+    status: "Live · May 2026, rebuilt Oct 2026",
     period: "May 2026 to Nov 2026",
     role: "Solo build",
     oneLiner:
@@ -109,7 +110,7 @@ export const projects: Project[] = [
       {
         title: "Kept the model provider behind my own server.",
         detail:
-          "The browser never talks to the Claude API. A server route calls it, parses the streamed events, and re-streams only the text, so answers appear as they generate and the key stays on the server.",
+          "The browser never talks to the Claude API. A server route calls it, parses the streamed events, and re-streams the text and the few checked actions, so answers appear as they generate and the key stays on the server.",
       },
       {
         title: "Hardened the endpoint.",
@@ -129,16 +130,16 @@ export const projects: Project[] = [
       {
         title: "Secured and tested the site around it.",
         detail:
-          `A strict Content Security Policy, two-year HSTS with preload, and clickjacking protection. A ${E2E_TESTS}-test end-to-end suite runs against the production build, including 17 automated WCAG 2.1 AA accessibility scans, each run on desktop and mobile.`,
+          `A Content Security Policy that only lets the page connect to this site, two-year HSTS with preload, and clickjacking protection. A ${E2E_TESTS}-test end-to-end suite runs against the production build on desktop and mobile. It includes automated WCAG 2.1 AA checks on the home page, every section, two case studies, and the panels and chat while open.`,
       },
     ],
     result:
-      "Live on agrimsharma.com. The end-to-end suite passes, including all 17 accessibility scans, and the API key has never reached the browser. The worst a successful prompt injection can do is open one of my own project pages.",
-    resultHighlights: ["all 17 accessibility scans", "open one of my own project pages"],
+      "Live on agrimsharma.com. The end-to-end suite passes, including every accessibility check, and the API key has never reached the browser. The worst a successful prompt injection can do is open one of my own project pages.",
+    resultHighlights: ["every accessibility check", "open one of my own project pages"],
     metrics: [
       {
         value: String(E2E_TESTS),
-        label: "end-to-end tests",
+        label: "end-to-end tests, across desktop and mobile",
         proof: { label: "e2e folder in the portfolio repo", url: "https://github.com/Agrim1305/portfolio/tree/main/e2e" },
       },
       { value: "20", label: "messages per IP every 10 minutes" },
@@ -176,8 +177,6 @@ export const projects: Project[] = [
     stack: ["Next.js", "TypeScript", "Tailwind", "Claude API", "Vercel"],
     links: [
       { label: "Source", url: "https://github.com/Agrim1305/portfolio" },
-      // The v1 branch's own deployment, kept as it shipped.
-      { label: "Try v1", url: "https://portfolio-git-v1-agrimsharma.vercel.app", accent: true },
     ],
   },
   {
@@ -402,7 +401,7 @@ export const projects: Project[] = [
       {
         value: "Top 12",
         label: "of 75 submissions",
-        proof: { label: "finalist announcement", url: "https://hack-eng.sydney.edu.au/" },
+        proof: { label: "list of the 12 finalist teams", url: "https://hack-eng.sydney.edu.au/" },
       },
       { value: "44 hrs", label: "idea to demo" },
       { value: "<$500", label: "estimated per village" },

@@ -14,7 +14,7 @@ export function Contact() {
       <div className="wrap">
         <SectionHeader
           label="Contact"
-          headline="Open to graduate software engineering roles from December 2026."
+          headline="Open to graduate software engineering roles."
         />
       </div>
       <div className="wrap flex flex-col items-center text-center">
@@ -61,11 +61,8 @@ export function Contact() {
           className="rise mt-12 max-w-2xl rounded-2xl border border-hairline bg-surface/60 px-6 py-5 text-[15px] leading-relaxed text-ink-muted"
           style={rise(0.24)}
         >
-          Currently in Australia on a student visa with work rights for
-          internship and part-time roles. Full, unrestricted working rights
-          from 15 December 2026 (graduation), eligible for the subclass 485
-          Temporary Graduate visa. Available for graduate roles from December
-          2026.
+          Based in Australia with full working rights, and eligible for the subclass 485
+          Temporary Graduate visa. Available now.
         </p>
       </div>
     </section>
