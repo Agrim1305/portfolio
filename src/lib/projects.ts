@@ -80,10 +80,10 @@ export type Project = Star & {
 };
 
 /* How many end-to-end tests the suite has. `npx playwright test --list` lists
-   each one twice, for desktop and for mobile (390 listings, 87 of which skip
+   each one twice, for desktop and for mobile (394 listings, 88 of which skip
    by design), so this is half its total. The Aris case study and the Selected
    work header both quote it; update it here when the suite changes. */
-export const E2E_TESTS = 195;
+export const E2E_TESTS = 197;
 
 export const projects: Project[] = [
   {

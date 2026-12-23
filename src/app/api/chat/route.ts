@@ -2,13 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { answer, logError } from "@/lib/aris-tools.ts";
+import { isAllowedOrigin, parseChat, readBody } from "@/lib/chat-request";
 import { experienceAsKnowledge } from "@/lib/experience";
 import { projectsAsKnowledge } from "@/lib/projects";
 
 const MODEL = "claude-haiku-4-5-20251001";
 const MAX_TOKENS = 600;
-const MAX_MESSAGE_LENGTH = 500;
-const MAX_HISTORY_TURNS = 6; // user+assistant pairs kept for context
 
 // Per-IP rate limit, to stop one visitor burning API credits. The window
 // slides: each message counts for ten minutes after it is sent.
@@ -68,9 +67,11 @@ KNOWLEDGE BASE:
 ${knowledgeBase}`;
 }
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
-
 export async function POST(req: NextRequest) {
+  if (!isAllowedOrigin(req.headers.get("origin"))) {
+    return NextResponse.json({ error: "Not allowed." }, { status: 403 });
+  }
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const wait = rateLimitWait(ip);
   if (wait) {
@@ -83,6 +84,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let raw: string | null;
+  try {
+    raw = await readBody(req);
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+  if (raw === null) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+  const chat = parseChat(raw);
+  if ("error" in chat) {
+    return NextResponse.json({ error: chat.error }, { status: 400 });
+  }
+
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
@@ -90,34 +105,6 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-
-  let body: { message?: string; history?: ChatMessage[] };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
-
-  const message = (body.message ?? "").trim();
-  if (!message) {
-    return NextResponse.json({ error: "Empty message." }, { status: 400 });
-  }
-  if (message.length > MAX_MESSAGE_LENGTH) {
-    return NextResponse.json(
-      { error: "Message is too long." },
-      { status: 400 }
-    );
-  }
-
-  const history = Array.isArray(body.history) ? body.history : [];
-  const trimmedHistory = history
-    .filter(
-      (m): m is ChatMessage =>
-        m &&
-        (m.role === "user" || m.role === "assistant") &&
-        typeof m.content === "string"
-    )
-    .slice(-MAX_HISTORY_TURNS * 2);
 
   const knowledgeBase = loadKnowledgeBase();
   const systemPrompt = buildSystemPrompt(knowledgeBase);
@@ -127,10 +114,7 @@ export async function POST(req: NextRequest) {
       model: MODEL,
       max_tokens: MAX_TOKENS,
       system: systemPrompt,
-      messages: [
-        ...trimmedHistory.map((m) => ({ role: m.role, content: m.content })),
-        { role: "user", content: message },
-      ],
+      messages: [...chat.history, { role: "user", content: chat.message }],
     });
 
     if (!stream) {

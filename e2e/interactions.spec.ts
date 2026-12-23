@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { reactReady } from "./react-ready";
 
 // Aris says hello the first time the cloud docks, and the bubble can sit over
 // what a test clicks. It has its own tests (aris.spec.ts); here it has
@@ -424,6 +425,35 @@ test.describe("ask Agrim", () => {
     });
   }
 
+  test("the question after a failed reply goes through, without the unanswered one in its history", async ({ page }) => {
+    const sent: { message: string; history: { role: string; content: string }[] }[] = [];
+    await page.route("/api/chat", (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill(sent.length === 2 ? { status: 500 } : reply({ type: "text", text: ANSWER }));
+    });
+    await page.goto("/");
+    await page.keyboard.press("ControlOrMeta+k");
+    const chat = page.getByRole("dialog", { name: "Aris" });
+    const ask = async (question: string) => {
+      await chat.getByRole("textbox", { name: "Ask a question" }).fill(question);
+      await chat.getByRole("button", { name: "Send message" }).click();
+    };
+    await ask("One?");
+    await expect(chat.getByRole("log")).toContainText(ANSWER);
+    await ask("Two?");
+    await expect(chat.getByRole("alert")).toBeVisible();
+    await ask("Three?");
+    await expect(chat.getByText(ANSWER)).toHaveCount(2);
+    await expect(chat.getByRole("alert")).toHaveCount(0);
+    expect(sent[2]).toEqual({
+      message: "Three?",
+      history: [
+        { role: "user", content: "One?" },
+        { role: "assistant", content: ANSWER },
+      ],
+    });
+  });
+
   test("an open action from Aris opens that case study in the panel, without a page load", async ({ page }) => {
     await page.route("/api/chat", (route) =>
       route.fulfill(
@@ -672,10 +702,13 @@ test.describe("selected work", () => {
   test("the panel's buttons float over the hero, then sit on a solid bar once the body scrolls", async ({ page }) => {
     for (const route of ["/projects/metaplay", "/#story-president"]) {
       await page.goto("/");
+      // Both ways in need React: before it, Enter follows the link to its own
+      // page, and the router drops a change of hash.
+      const open = page.getByRole("link", { name: "Open case study for MetaPlay" });
+      await reactReady(open);
       if (route.startsWith("/#")) {
         await page.goto(route);
       } else {
-        const open = page.getByRole("link", { name: "Open case study for MetaPlay" });
         await open.focus();
         await page.keyboard.press("Enter");
       }
@@ -692,6 +725,39 @@ test.describe("selected work", () => {
       await panel.locator(".panel-body").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
       await expect.poll(background).toBe("rgba(0, 0, 0, 0)");
     }
+  });
+
+  test("next and previous slide the case study sideways, and a chosen role rises", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the panel's buttons and the role list are for wide screens");
+    // Where a running animation starts from, read from its own keyframes.
+    const startOf = (name: string) =>
+      page.evaluate((name) => {
+        const running = document.getAnimations().find((a) => {
+          const { target, pseudoElement } = a.effect as KeyframeEffect;
+          return pseudoElement === name || (!pseudoElement && target?.matches(name));
+        });
+        return running && String((running.effect as KeyframeEffect).getKeyframes()[0].transform);
+      }, name);
+    await page.goto("/");
+    const open = page.getByRole("link", { name: "Open case study for MetaPlay" });
+    await reactReady(open);
+    await open.click();
+    const panel = page.locator("dialog[open]");
+    await expect(panel).toBeVisible();
+    for (const [button, shift] of [
+      ["Next: Pacific Village Explorer", /^translateX\(.*14%/],
+      ["Previous: MetaPlay", /^translateX\(.*-14%/],
+    ] as const) {
+      await page.waitForFunction(() => !(document as { activeViewTransition?: unknown }).activeViewTransition);
+      await panel.getByRole("button", { name: button }).first().click();
+      await expect.poll(() => startOf("::view-transition-new(panel-body)"), { intervals: [20] }).toMatch(shift);
+    }
+
+    await page.goto("/");
+    const role = page.locator("#role-tab-1");
+    await reactReady(role);
+    await role.click();
+    await expect.poll(() => startOf(".role-panel"), { intervals: [20] }).toBe("translateY(10px)");
   });
 
   test("arrow keys slide between projects, the address follows, and closing lands on that card", async ({ page, isMobile }) => {

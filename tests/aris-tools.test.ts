@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { answer, MAX_TOOL_STEPS, runTool, TOOLS } from "../src/lib/aris-tools.ts";
+import { answer, CUT_SHORT, MAX_TOOL_STEPS, runTool, textCleaner, TOOLS } from "../src/lib/aris-tools.ts";
 import { getProject, projectAsKnowledge, projects, slugFromCaseStudyUrl } from "../src/lib/projects.ts";
 
 type Block = { text: string } | { tool: string; input: unknown; id?: string };
@@ -23,7 +23,7 @@ const REQUEST = {
 const ORIGIN = "https://agrimsharma.com";
 
 /* One model turn as the Messages API streams it. */
-function sse(blocks: Block[]): string {
+function sse(blocks: Block[], stop?: string): string {
   const events: object[] = [{ type: "message_start", message: { id: "msg_test" } }];
   blocks.forEach((b, index) => {
     if ("text" in b) {
@@ -45,19 +45,21 @@ function sse(blocks: Block[]): string {
     }
     events.push({ type: "content_block_stop", index });
   });
-  const stopReason = blocks.some((b) => "tool" in b) ? "tool_use" : "end_turn";
+  const stopReason = stop ?? (blocks.some((b) => "tool" in b) ? "tool_use" : "end_turn");
   events.push({ type: "message_delta", delta: { stop_reason: stopReason } }, { type: "message_stop" });
   return events.map((e) => `event: ${(e as { type: string }).type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
 }
 
 /* Replaces fetch with a model that plays `turns` in order (the last one
-   repeats), and records every request it was sent. */
-function mockModel(turns: Block[][]) {
+   repeats), and records every request it was sent. `stop` overrides the last
+   turn's stop reason. */
+function mockModel(turns: Block[][], stop?: string) {
   const requests: ApiRequest[] = [];
   mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     assert.equal(url, "https://api.anthropic.com/v1/messages");
     requests.push(JSON.parse(init.body as string));
-    return new Response(sse(turns[Math.min(requests.length, turns.length) - 1]));
+    const final = requests.length >= turns.length;
+    return new Response(sse(final ? turns.at(-1)! : turns[requests.length - 1], final ? stop : undefined));
   });
   return requests;
 }
@@ -229,10 +231,10 @@ test("a no-tool question makes exactly one API call and streams text as it arriv
   const next = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value));
 
   send({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } });
-  send({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Agrim is " } });
-  assert.deepEqual(await next(), { type: "text", text: "Agrim is " });
-  send({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "based in Adelaide." } });
-  assert.deepEqual(await next(), { type: "text", text: "based in Adelaide." });
+  send({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Agrim is" } });
+  assert.deepEqual(await next(), { type: "text", text: "Agrim is" });
+  send({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: " based in Adelaide." } });
+  assert.deepEqual(await next(), { type: "text", text: " based in Adelaide." });
   send({ type: "message_delta", delta: { stop_reason: "end_turn" } });
   upstream.close();
   assert.equal((await reader.read()).done, true);
@@ -262,4 +264,102 @@ test("a failed first call returns null; a failure after a tool step errors the s
       : new Response("no", { status: 500 })
   );
   await assert.rejects(events(await answer("key", REQUEST)));
+});
+
+test("an answer that hits the token limit says so in a new paragraph; no other answer does", async () => {
+  mockModel([[{ text: "Agrim built **MetaPlay** — " }]], "max_tokens");
+  assert.equal(answerText(await events(await answer("key", REQUEST))), `Agrim built MetaPlay, \n\n${CUT_SHORT}`);
+
+  // After a tool step too.
+  mockModel([[{ tool: "get_project", input: { slug: "metaplay" } }], [{ text: "MetaPlay is" }]], "max_tokens");
+  assert.equal(answerText(await events(await answer("key", REQUEST))), `MetaPlay is\n\n${CUT_SHORT}`);
+
+  mockModel([[{ text: "MetaPlay is live." }]]);
+  assert.equal(answerText(await events(await answer("key", REQUEST))), "MetaPlay is live.");
+});
+
+/* What the visitor reads when the text arrives in these pieces. */
+const cleaned = (...pieces: string[]) => {
+  const cleaner = textCleaner();
+  return pieces.map((piece) => cleaner.push(piece)).join("") + cleaner.flush();
+};
+
+for (const [name, cases] of [
+  [
+    "an em dash, or an en dash with spaces around it, becomes a comma and a space",
+    [
+      ["MetaPlay — a game library — is live", "MetaPlay, a game library, is live"],
+      ["fast—and correct", "fast, and correct"],
+      ["real – time", "real, time"],
+      ["A* — the algorithm", "A*, the algorithm"],
+    ],
+  ],
+  [
+    "an en dash between two numbers becomes to, spaced or not",
+    [
+      ["2024–2026", "2024 to 2026"],
+      ["2024 – 2026", "2024 to 2026"],
+      ["**10**–**20** ms", "10 to 20 ms"],
+    ],
+  ],
+  [
+    "any other en dash becomes a hyphen",
+    [
+      ["real–time", "real-time"],
+      ["Projects:\n– MetaPlay\n– Pathfinder", "Projects:\n- MetaPlay\n- Pathfinder"],
+    ],
+  ],
+  [
+    "** markers go and the words stay; a single * is left alone",
+    [
+      ["**MetaPlay** is live", "MetaPlay is live"],
+      ["**MetaPlay** — live", "MetaPlay, live"],
+      ["A* beats BFS", "A* beats BFS"],
+      ["**A***", "A*"],
+    ],
+  ],
+  [
+    "ordinary text and line breaks are untouched",
+    [["Two lines.\n\n- A well-known item, 3 * 4.\n", "Two lines.\n\n- A well-known item, 3 * 4.\n"]],
+  ],
+] as const) {
+  test(`${name}, however the text is split`, () => {
+    for (const [text, expected] of cases) {
+      assert.equal(cleaned(...text), expected, "one character at a time");
+      for (let i = 0; i <= text.length; i++) {
+        for (let j = i; j <= text.length; j++) {
+          const pieces = [text.slice(0, i), text.slice(i, j), text.slice(j)];
+          assert.equal(cleaned(...pieces), expected, JSON.stringify(pieces));
+        }
+      }
+    }
+  });
+}
+
+test("only a trailing run of spaces, dashes or asterisks waits; words go straight on", () => {
+  const cleaner = textCleaner();
+  assert.equal(cleaner.push("Agrim built"), "Agrim built");
+  assert.equal(cleaner.push(" **"), "");
+  assert.equal(cleaner.push("MetaPlay"), " MetaPlay");
+  assert.equal(cleaner.push("** —"), "");
+  assert.equal(cleaner.push(" a game"), ", a game");
+  assert.equal(cleaner.flush(), "");
+});
+
+test("text held back is sent when the answer ends, and dropped when a reset takes the lead-in back", async () => {
+  mockModel([[{ text: "He uses A*" }]]);
+  assert.equal(answerText(await events(await answer("key", REQUEST))), "He uses A*");
+
+  mockModel([
+    [{ text: "Looking it up — " }, { tool: "get_project", input: { slug: "pathfinder" } }],
+    [{ text: "Pathfinder races A*" }],
+  ]);
+  const out = await events(await answer("key", REQUEST));
+  assert.deepEqual(out.slice(0, 3), [
+    { type: "text", text: "Looking it u" },
+    { type: "text", text: "p" },
+    { type: "reset" },
+  ]);
+  assert.equal(answerText(out), "Pathfinder races A*");
+  assert.ok(out.every((e) => e.type !== "text" || e.text));
 });
