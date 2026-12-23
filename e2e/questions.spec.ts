@@ -158,7 +158,7 @@ test.describe("section questions", () => {
     await expect(page.getByText("3 / 7")).toBeVisible();
     await page.mouse.move(10, 10);
     await page.waitForTimeout(1500);
-    await expect(bubble(page)).toContainText("How was MetaPlay built?");
+    await expect(bubble(page)).toContainText("How was Concurrent Video Player built?");
   });
 
   test("dismissed stays dismissed, and nothing shows while the chat is open or the page moves", async ({ page }) => {

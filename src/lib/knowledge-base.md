@@ -147,11 +147,11 @@ Skills: Customer Service, Teamwork.
   rebuilding Adelaide University Tennis Club from dormant status to 100+
   active members, securing $7,000+ in facility upgrades, and leading the
   merger with UniSA's tennis club.
-- Intervarsity Certificate of Merit, UniSport Australia, 2025.
+- Intervarsity Certificate of Merit for tennis, Adelaide University Sports
+  Association, 2024.
   Recognition for representing Adelaide University at UniSport Nationals.
 - State team, Punjab: 3rd at the nationals.
 - SA Challenge Intervarsity 2024, 1st place, men's tennis.
-- Certificate of merit from the Vice-Chancellor, in his first year.
 - Top 90, AITA U18 National Ranking, All India Tennis Association, 2022.
   Trained at the Rafa Nadal Academy in Spain, competed in junior ITF
   tournaments across India and Nepal.
@@ -205,15 +205,22 @@ did, which he then came back to alone, fixed end-to-end, connected to
 live external data (the RAWG API), and deployed to production. It's the
 clearest evidence of the difference between building for a grade and
 shipping because he wanted it to exist. Full auth with Google sign-in, a
-normalised 9-table relational schema, 43 API routes (38 from the team
-build and 5 from his redesign), and an admin panel, all live since June
-2026.
+PostgreSQL schema that has grown from the 9 tables he designed to 12, 47 API
+routes, and an admin panel. It has been live since June 2026, and he has
+since added passkey sign-in and attack-tested it: in local benchmarks, none
+of 1,200 simulated attacks got in.
 It was originally deployed on Railway, moved to Render with Aiven MySQL
 when the Railway trial ended, then to Neon PostgreSQL when Aiven's free
 tier started powering the database off, which gave him real experience
 across three hosting setups. He has since redesigned it and hardened its
 security, including a fix that normalises every URL before the static file
 server sees it, so encoded or re-cased paths can't reach protected pages.
+
+**How accurate is Decision Guard?**
+On a blind test of 30 tickets written by a separate AI, 8 of its 10 alerts
+were right, and it caught 8 of the 15 real conflicts. It is built to stay
+quiet when unsure, so it misses some, and its alerts are advisory: a person
+still decides. The results and every miss are published in the repo.
 
 **Why should we hire you over someone with more experience?**
 Agrim doesn't have years of industry experience yet, but he has a track
@@ -271,7 +278,7 @@ internship there. It is on flexible hours alongside other work. It is not a
 full-time job. The details of that work are private.
 
 **How many tests does this site have?**
-The site has 196 end-to-end tests. They run against the production build on
+The site has 195 end-to-end tests. They run against the production build on
 desktop and mobile, and include automated WCAG 2.1 AA accessibility checks.
 
 ---

@@ -14,9 +14,11 @@ content are my own.
 - **Tailwind CSS v4**
 - A streaming **AI assistant** ("Ask about Agrim") backed by the Anthropic API,
   grounded in a local knowledge base (`src/lib/knowledge-base.md`)
-- Hand-written interaction components (drafting-grid cursor field, scroll
-  reveals, registration-mark hero entrance) with `prefers-reduced-motion`
-  support
+- A dark, warm-neutral design with one orange accent: Bricolage Grotesque
+  headings, large rounded cards, and Aris, a small cloud that flies from the
+  hero to the corner and opens the chat. Project cards grow into their case
+  studies, photo rows scroll sideways natively, and every animation has a
+  `prefers-reduced-motion` path
 - Case study pages for every project (`/projects/[slug]`), generated from a
   single data file (`src/lib/projects.ts`) that also feeds the AI assistant
 - Deployed on **Vercel**

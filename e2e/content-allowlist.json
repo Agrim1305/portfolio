@@ -114,5 +114,13 @@
   "I'm looking for graduate roles in software engineering, AI, data, and analytics. Email is the best way to reach me. I'm based in Adelaide and happy to relocate within Australia.": "Contact's first paragraph removed; where Agrim is based and how to reach him moved into the What is next line (owner, 16 Nov 2026)",
   "graduate roles in software engineering, AI, data, and analytics": "Contact's first paragraph removed; where Agrim is based and how to reach him moved into the What is next line (owner, 16 Nov 2026)",
   "Graduating": "He has graduated: the fact now reads \"Graduated\" (content-update-2026-12, Part A1)",
-  "Currently in Australia on a student visa with work rights for internship and part-time roles. Full, unrestricted working rights from 15 December 2026 (graduation), eligible for the subclass 485 Temporary Graduate visa. Available for graduate roles from December 2026.": "Work rights updated now that he has graduated and has full working rights (content-update-2026-12, Part A1)"
+  "Currently in Australia on a student visa with work rights for internship and part-time roles. Full, unrestricted working rights from 15 December 2026 (graduation), eligible for the subclass 485 Temporary Graduate visa. Available for graduate roles from December 2026.": "Work rights updated now that he has graduated and has full working rights (content-update-2026-12, Part A1)",
+  "Node.js · Express · Vanilla JavaScript · PostgreSQL · Passport.js · RAWG API": "WebAuthn added to the stack; MetaPlay updated for the passkey work (content-update-2026-12, Part B2)",
+  "relational tables": "The metric gives way to the passkey benchmark; MetaPlay updated for the passkey work (content-update-2026-12, Part B2)",
+  "Mar 2026 to Jun 2026": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
+  "Python · 2026": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
+  "Solo. Started as a university AI assignment, then extended with benchmarks, tests and a browser demo.": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
+  "benchmark maps": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
+  "extra effort from BFS": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
+  "alt: Pathfinder Terrain Lab racing all three algorithms on hilly terrain: A* has found its route with 125 cells examined while BFS and Dijkstra are still searching, their examined cells marked with orange dots": "New capture of the Adelaide map; Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)"
 }
