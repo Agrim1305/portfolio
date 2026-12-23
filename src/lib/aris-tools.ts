@@ -74,6 +74,41 @@ export function logError(label: string, detail: unknown, apiKey: string) {
   console.error(`${label}: ${text.replaceAll(apiKey, "[redacted]")}`);
 }
 
+/* The prompt bans dashes and **bold**, and the model still writes them, so
+   they are taken out of the answer here. Text arrives in pieces, so a trailing
+   run of spaces, dashes or asterisks waits for what follows it; everything
+   else goes straight on. One cleaner per model turn: `flush` gives back
+   whatever is still waiting when the turn ends. */
+export function textCleaner() {
+  let held = "";
+  let last = ""; // the character already sent just before `held`
+
+  function clean(text: string) {
+    const cleaned = (last + text)
+      .replaceAll("**", "") // a single * stays: A* is an algorithm
+      .replace(/(?<=\d)[ \t]*–[ \t]*(?=\d)/g, " to ")
+      .replace(/[ \t]*—[ \t—]*|(?<=\S)[ \t]+–[ \t]+/g, ", ")
+      .replaceAll("–", "-")
+      .slice(last.length);
+    last = text.at(-1) ?? last;
+    return cleaned;
+  }
+
+  return {
+    push(text: string) {
+      held += text;
+      const ready = held.replace(/[ \t*–—]+$/, "");
+      held = held.slice(ready.length);
+      return clean(ready);
+    },
+    flush() {
+      const rest = clean(held);
+      held = "";
+      return rest;
+    },
+  };
+}
+
 type TextBlock = { type: "text"; text: string };
 type ToolUseBlock = { type: "tool_use"; id: string; name: string; input: unknown };
 type Message = { role: "user" | "assistant"; content: string | object[] };
@@ -191,16 +226,20 @@ export async function answer(
         let body = first;
         for (let step = 1; ; step++) {
           let wroteText = false;
+          const cleaner = textCleaner();
           const write = (text: string) => {
+            if (!text) return;
             wroteText = true;
             emit({ type: "text", text });
           };
-          const turn = await readTurn(body, write);
+          const turn = await readTurn(body, (text) => write(cleaner.push(text)));
           const calls = turn.content.filter((b) => b.type === "tool_use");
           if (turn.stopReason !== "tool_use" || !calls.length || step > MAX_TOOL_STEPS) {
+            write(cleaner.flush());
             if (turn.stopReason === "max_tokens") write(`\n\n${CUT_SHORT}`);
             break;
           }
+          // Anything the cleaner still holds goes the way of the text before it.
           if (wroteText) emit({ type: "reset" });
 
           const results = calls.map((c) => {
