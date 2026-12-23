@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { reactReady } from "./react-ready";
 
 const cloud = (page: Page) => page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" });
 const pill = (page: Page) => page.locator("#dock-pill");
@@ -267,7 +268,7 @@ test.describe("the cloud in the hero", () => {
     await expect(chat(page)).toBeHidden();
   });
 
-  test("each face lands with a squash and stretch, about 600ms apart", async ({ page }) => {
+  test("each face lands with a squash and stretch, about 600ms apart", async ({ page, isMobile }) => {
     // Every face change and every squash of the cloud's body, as they happen.
     await page.addInitScript(() => {
       const log: { what: string; at: number }[] = ((window as unknown as { faces: typeof log }).faces = []);
@@ -284,6 +285,9 @@ test.describe("the cloud in the hero", () => {
       }).observe(document, { subtree: true, attributeFilter: ["data-mood"] });
     });
     await page.goto("/");
+    // On wide screens the dock's cloud takes the hero cloud's place first.
+    if (!isMobile) await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
+    await reactReady(picture(page));
     await picture(page).click();
     await page.waitForTimeout(2300);
     const log = await page.evaluate(() => (window as unknown as { faces: { what: string; at: number }[] }).faces);

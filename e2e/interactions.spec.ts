@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { reactReady } from "./react-ready";
 
 // Aris says hello the first time the cloud docks, and the bubble can sit over
 // what a test clicks. It has its own tests (aris.spec.ts); here it has
@@ -672,10 +673,13 @@ test.describe("selected work", () => {
   test("the panel's buttons float over the hero, then sit on a solid bar once the body scrolls", async ({ page }) => {
     for (const route of ["/projects/metaplay", "/#story-president"]) {
       await page.goto("/");
+      // Both ways in need React: before it, Enter follows the link to its own
+      // page, and the router drops a change of hash.
+      const open = page.getByRole("link", { name: "Open case study for MetaPlay" });
+      await reactReady(open);
       if (route.startsWith("/#")) {
         await page.goto(route);
       } else {
-        const open = page.getByRole("link", { name: "Open case study for MetaPlay" });
         await open.focus();
         await page.keyboard.press("Enter");
       }
