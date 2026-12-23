@@ -82,7 +82,7 @@ export const chapters: Chapter[] = [
     media: [
       photo("04-sa-challenge-win", 1125, 2000, "Agrim with a winner's certificate and shield on court", "SA Challenge", "1st place, men's tennis, 2024"),
       photo("03-blues-certificate-of-merit", 1334, 2000, "Agrim holding his certificate of merit at the Blues awards", "Certificate of Merit", "Intervarsity tennis, 2024"),
-      photo("14-vc-certificate-of-merit", 800, 533, "Agrim receiving a certificate on stage", "From the Vice-Chancellor", "Certificate of merit, first year"),
+      photo("14-vc-certificate-of-merit", 800, 533, "Agrim receiving a certificate on stage", "On stage", "Receiving the Certificate of Merit, 2024"),
       photo(
         "12-club-of-the-year-solo",
         2000,

@@ -590,7 +590,7 @@ test.describe("selected work", () => {
   test("Tab onto an off-screen card brings it into view", async ({ page, isMobile }) => {
     test.skip(isMobile, "a keyboard is a desktop input");
     await page.goto("/");
-    await page.getByRole("link", { name: "Open case study for GPS Tracker Dashboard" }).focus();
+    await page.getByRole("link", { name: "Open case study for Adelaide Rising Stars" }).focus();
     await expect(page.locator("#projects").getByRole("group", { name: "7 of 7" })).toBeInViewport({ ratio: 0.6 });
   });
 
@@ -712,7 +712,7 @@ test.describe("selected work", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByText("4 / 7")).toBeVisible();
+    await expect(page.getByText("5 / 7")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open case study for Pacific Village Explorer" })).toBeFocused();
   });
 
@@ -734,12 +734,12 @@ test.describe("selected work", () => {
 
   test("Back closes an open case study", async ({ page }) => {
     await page.goto("/");
-    const link = page.getByRole("link", { name: "Open case study for GPS Tracker Dashboard" });
+    const link = page.getByRole("link", { name: "Open case study for Adelaide Rising Stars" });
     await link.focus();
     await link.click();
-    await expect(page.getByRole("dialog", { name: "GPS Tracker Dashboard" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Adelaide Rising Stars" })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole("dialog", { name: "GPS Tracker Dashboard" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Adelaide Rising Stars" })).toBeHidden();
     await expect(page.locator("#top")).toBeAttached();
   });
 });

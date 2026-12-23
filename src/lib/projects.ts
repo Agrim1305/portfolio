@@ -80,10 +80,10 @@ export type Project = Star & {
 };
 
 /* How many end-to-end tests the suite has. `npx playwright test --list` lists
-   each one twice, for desktop and for mobile (392 listings, 88 of which skip
+   each one twice, for desktop and for mobile (390 listings, 87 of which skip
    by design), so this is half its total. The Aris case study and the Selected
    work header both quote it; update it here when the suite changes. */
-export const E2E_TESTS = 196;
+export const E2E_TESTS = 195;
 
 export const projects: Project[] = [
   {
@@ -180,6 +180,117 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: "decision-guard",
+    title: "Decision Guard",
+    status: "Atlassian Codegeist 2026 entry",
+    period: "Dec 2026",
+    role: "Solo build",
+    oneLiner:
+      "Checks Jira tickets and AI coding agents' plans against the decisions a team has already made, and says which decision, who made it, and which rule fired.",
+    emphasis: "the decisions a team has already made",
+    summary:
+      "An Atlassian Forge app that catches work that goes against a team decision before it becomes code. On a blind test of 30 tickets, 8 of its 10 alerts were right.",
+    situation:
+      "Teams write their decisions down in Confluence, then forget them. AI coding agents never saw them in the first place. So a ticket or an agent's plan can quietly undo something the team already settled.",
+    task:
+      "A solo entry in Atlassian's Codegeist 2026 hackathon. I set two rules: every alert must explain itself, and the app must stay quiet when it is not sure.",
+    actions: [
+      {
+        title: "One engine, three places to use it.",
+        detail:
+          "A Jira panel for people, a Rovo agent for questions, and an MCP server that coding agents call before they edit. All three share the same matcher.",
+      },
+      {
+        title: "Let rules decide, not a language model.",
+        detail:
+          "BM25 search finds the closest decisions, then explicit rules decide in order: a rejected option proposed again, a move away from the chosen option, a broken \"must not\", or a settled question reopened.",
+      },
+      {
+        title: "Tested it on tickets I did not write.",
+        detail:
+          "A separate AI wrote 30 blind tickets from the decision pages alone. I ran them once, published every miss, and did not tune the rules to them.",
+      },
+      {
+        title: "Kept restricted decisions restricted.",
+        detail:
+          "The app only asks for read access to Jira and Confluence. It checks what each viewer can open, and if that check fails it shows nothing about the decision.",
+      },
+      {
+        title: "Used it on itself.",
+        detail:
+          "While I was building the app's index page, its own check flagged that the page would list decisions some viewers cannot open. That was a real gap. I changed the plan and added a test.",
+      },
+    ],
+    result:
+      "Submitted to Codegeist 2026 in December 2026. On the blind set, 8 of 10 alerts were right and it caught 8 of 15 real conflicts. For all 15 real conflicts, the right decision was in the top three search results. Most misses came from wording the rules did not recognise. 139 unit tests run in CI, including one that checks the README's figures against the evaluation files.",
+    resultHighlights: ["8 of 10 alerts were right"],
+    metrics: [
+      {
+        value: "8 of 10",
+        label: "blind-test alerts correct",
+        proof: {
+          label: "evaluation in the Decision Guard repo",
+          url: "https://github.com/Agrim1305/decision-guard/blob/main/docs/EVALUATION.md",
+        },
+      },
+      { value: "8 of 15", label: "real conflicts caught" },
+      {
+        value: "139",
+        label: "unit tests in CI",
+        proof: { label: "test folder in the Decision Guard repo", url: "https://github.com/Agrim1305/decision-guard/tree/main/test" },
+      },
+      { value: "3", label: "surfaces: Jira, Rovo, MCP" },
+    ],
+    learned:
+      "Being quiet is a feature. An alert people learn to ignore is worse than one that misses a few cases, so I chose precision and published the recall.",
+    deepDive: {
+      title: "Why a language model never decides",
+      body: [
+        "The obvious build is to ask a model whether a ticket conflicts with a decision. It would catch more paraphrases. It would also give a different answer on a different day, and it could not show why.",
+        "So the engine retrieves the closest decisions and runs explicit rules in a fixed order. Every alert names the rule that fired, the words that matched and the line in the decision it came from. The cost is recall: a conflict worded in a way the rules do not recognise gets through.",
+      ],
+      code: {
+        file: "src/matcher/engine.js",
+        lang: "js",
+        source: [
+          "    // 1. Proposes a rejected option.",
+          "    for (const r of p.rejected) {",
+          "      const m = hits(r.anchors, t.set);",
+          "      if (m.length < needed(r.anchors.length)) continue;",
+          "      // The option must be named by something more specific than the decision's topic.",
+          "      // (Holdout run 1, H20: \"transcription\" alone matched \"Google Speech-to-Text\".)",
+          "      if (!m.some((x) => !p.topic.has(x))) continue;",
+          "      if (polarityOf(r.anchors, t) !== 'toward') continue;",
+          "      if (!topicOK(p, t, m, r.anchors)) continue;",
+          "      if (outOfScope) return { cls: 'RELATED', rule: 'rejected-option-out-of-scope', matched: m, option: r };",
+          "      return { cls: canAlert ? 'CONTRADICTS' : 'RELATED', rule: canAlert ? 'rejected-option' : 'under-review', matched: m, option: r };",
+          "    }",
+        ].join("\n"),
+        url: "https://github.com/Agrim1305/decision-guard/blob/652e6b0122b7abc6b4135c3f4fdf4c4759565944/src/matcher/engine.js#L108-L119",
+      },
+    },
+    stack: ["Atlassian Forge", "JavaScript", "MCP", "Rovo", "Confluence", "Jira"],
+    links: [
+      { label: "Source", url: "https://github.com/Agrim1305/decision-guard" },
+      { label: "Watch the demo", url: "https://youtu.be/cWsFVzMR4FQ", accent: true },
+    ],
+    media: {
+      kind: "photo",
+      src: "/images/projects/decision-guard/index-dark.webp",
+      alt: "Decision Guard index page in Jira's dark mode: 2 decisions need your attention, with counts of 12 decisions, 2 under pressure, 5 alerts in 30 days and 3 of 4 reviewed, above the two challenged decisions and what reviewers said",
+      width: 1250,
+      height: 739,
+    },
+    screens: [
+      {
+        src: "/images/projects/decision-guard/panel-review.webp",
+        alt: "Decision Guard's panel on a Jira ticket: Goes against a team decision, naming DEC-12 Mobile app framework, its owner and date, the matched word Flutter, the rejected option as evidence and what to verify",
+        width: 765,
+        height: 618,
+      },
+    ],
+  },
+  {
     slug: "concurrent-video-player",
     title: "Concurrent Video Player",
     status: "Java · 2026",
@@ -255,7 +366,7 @@ export const projects: Project[] = [
       "Took a finished five-person team assignment to a live product on my own, and kept it running through two forced hosting moves.",
     emphasis: "a live product on my own",
     summary:
-      "A team assignment I took to production alone a year after the course ended. Live game data, collections, reviews and friends, running since June 2026.",
+      "A team assignment I took to production alone a year after the course ended. Live since June 2026, now with passkey sign-in I built and attacked myself.",
     situation:
       "MetaPlay started as a five-person university project: one place to discover games, build a collection and review them, backed by real game data instead of a static seed list. When the course ended, so did everyone's involvement. A year later it was not deployed anywhere, and the sign-in and deployment configuration no longer worked.",
     task:
@@ -291,15 +402,32 @@ export const projects: Project[] = [
         detail:
           "The team build used Vue 2 on the profile and reviews pages. My redesign replaced it with vanilla JavaScript and added five endpoints: trending games, game screenshots, friends on a game, your stats and the friend activity feed.",
       },
+      {
+        title: "Added passkeys, then attacked them.",
+        detail:
+          "Sign-in now works with a passkey. A software authenticator runs replay, phishing, cloned-device and other attacks against the real server. A race test found a real bug: two requests at once could turn one sign-in into two sessions. Each challenge is now used up in a single database step.",
+      },
+      {
+        title: "Found what makes sign-in slow.",
+        detail:
+          "In a local copy of the production path, 98% of sign-in time was 8 database round trips made one after another. Moving the database next to the app cut the slowest 1% of verify requests from about 600 ms to under 20 ms in that test. Faster code could not have done it.",
+      },
     ],
     result:
-      "Live since June 2026 with collections, reviews, friends, groups and an admin dashboard. The app has 43 API routes, 38 from the team build and 5 from my redesign, on 9 relational tables, and it has come through three hosting setups and one full database migration.",
-    resultHighlights: ["Live since June 2026", "three hosting setups and one full database migration"],
+      "Live since June 2026 with collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes on 12 tables, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
+    resultHighlights: ["Live since June 2026", "none of 1,200 simulated passkey attacks got in"],
     metrics: [
       { value: "Live", label: "publicly deployed" },
-      { value: "9", label: "relational tables" },
       {
-        value: "43",
+        value: "0 of 1,200",
+        label: "simulated passkey attacks accepted",
+        proof: {
+          label: "benchmark results in the MetaPlay repo",
+          url: "https://github.com/Agrim1305/Metaplay/blob/main/docs/passkeys/results.md",
+        },
+      },
+      {
+        value: "47",
         label: "API routes",
         proof: { label: "routes folder in the MetaPlay repo", url: "https://github.com/Agrim1305/Metaplay/tree/main/routes" },
       },
@@ -337,7 +465,7 @@ export const projects: Project[] = [
         url: "https://github.com/Agrim1305/Metaplay/blob/c0adf1fa841e1a4c4168dd886380706bd8dbba61/app.js#L63-L78",
       },
     },
-    stack: ["Node.js", "Express", "Vanilla JavaScript", "PostgreSQL", "Passport.js", "RAWG API"],
+    stack: ["Node.js", "Express", "Vanilla JavaScript", "PostgreSQL", "Passport.js", "WebAuthn", "RAWG API"],
     links: [
       { label: "Source", url: "https://github.com/Agrim1305/Metaplay" },
       {
@@ -534,14 +662,15 @@ export const projects: Project[] = [
   {
     slug: "pathfinder",
     title: "Pathfinder",
-    status: "Python · 2026",
-    period: "Mar 2026 to Jun 2026",
-    role: "Solo. Started as a university AI assignment, then extended with benchmarks, tests and a browser demo.",
+    status: "Live demo · 2026",
+    period: "Mar 2026 to Nov 2026",
+    role:
+      "Solo. Started as a university AI assignment, then extended to Adelaide's real walking network.",
     oneLiner:
-      "Showed that A* finds the lowest-effort route across hilly terrain while expanding 59% fewer nodes than Dijkstra on the demo map, by building BFS, Dijkstra and A* from scratch in Python and benchmarking them on 6 maps.",
-    emphasis: "59% fewer nodes than Dijkstra on the demo map",
+      "Finds walking routes across Adelaide's city centre and shows why the algorithm matters: A* checks a median of 77% fewer junctions than Dijkstra for exactly the same route.",
+    emphasis: "77% fewer junctions than Dijkstra",
     summary:
-      "BFS, Dijkstra and A* built from scratch and raced on the same hilly maps, to show in numbers what a good heuristic buys you.",
+      "BFS, Dijkstra and A* built from scratch, then run on the real streets of Adelaide's CBD: 7,539 junctions, with a median A* search of 0.13 ms.",
     situation:
       "Shortest is not the same as cheapest. On terrain where moving uphill costs more, a route with fewer steps can be the expensive one, and a search that ignores cost will happily pick it.",
     task:
@@ -568,26 +697,31 @@ export const projects: Project[] = [
           "Every step costs at least 1, so the Manhattan heuristic never overestimates the remaining cost. Euclidean distance is provided as well.",
       },
       {
-        title: "Made the results reproducible.",
+        title: "Took it to a real map.",
         detail:
-          "Six benchmark maps, 13 tests, and a parity check that the JavaScript in the browser demo matches the Python, all run in CI on every push.",
+          "The demo opens on Adelaide's walking network from OpenStreetMap: 7,539 junctions and 11,602 segments. You pick two places and watch all three searches race.",
+      },
+      {
+        title: "Checked the answers against an independent library.",
+        detail:
+          "All three searches are compared with NetworkX on 300 random walks. Dijkstra and A* match the shortest distance exactly. 20 Python tests, and a check that the browser version matches the Python, run in CI on every push.",
       },
     ],
     result:
-      "On the demo map, both routes take 26 steps, but BFS walks over the hill for an effort of 35, 35% more than the best route, while A* finds that best route expanding 59% fewer nodes than Dijkstra. On the choice map, A* reaches the same route as Dijkstra after expanding 41 nodes instead of 75. A live browser demo races all three.",
-    resultHighlights: ["35% more", "59% fewer nodes", "41 nodes instead of 75"],
+      "On Adelaide's streets, A* checks a median of 77% fewer junctions than Dijkstra and answers in a median of 0.13 ms, with 99% of walks under 1.2 ms on one core. On the original demo map, A* finds the best route expanding 59% fewer nodes than Dijkstra, while BFS walks over the hill for 35% more effort.",
+    resultHighlights: ["77% fewer junctions than Dijkstra", "median of 0.13 ms", "59% fewer nodes"],
     metrics: [
-      { value: "59%", label: "fewer nodes than Dijkstra" },
-      { value: "35%", label: "extra effort from BFS" },
+      { value: "77%", label: "fewer junctions than Dijkstra, median" },
       {
-        value: "13",
-        label: "tests in CI",
-        proof: { label: "Actions tab of the Pathfinder repo", url: "https://github.com/Agrim1305/Pathfinder/actions" },
+        value: "0.13 ms",
+        label: "median A* search",
+        proof: { label: "BENCHMARKS.md in the Pathfinder repo", url: "https://github.com/Agrim1305/Pathfinder/blob/main/BENCHMARKS.md" },
       },
+      { value: "300", label: "walks checked against NetworkX" },
       {
-        value: "6",
-        label: "benchmark maps",
-        proof: { label: "maps folder in the Pathfinder repo", url: "https://github.com/Agrim1305/Pathfinder/tree/main/maps" },
+        value: "20",
+        label: "Python tests in CI",
+        proof: { label: "Actions tab of the Pathfinder repo", url: "https://github.com/Agrim1305/Pathfinder/actions" },
       },
     ],
     deepDive: {
@@ -595,6 +729,7 @@ export const projects: Project[] = [
       body: [
         "My first version stored the whole path so far in every queue entry. It was easy to write and it costs O(path length) memory per entry. Each node now stores only the node it came from, and the route is rebuilt once at the goal. Memory is O(V) overall and the output is identical, which the tests check.",
         "A* is only worth using if it still finds the cheapest route. It does here because every move costs at least 1, and the Manhattan distance is the smallest number of moves left. The heuristic can never be more than the true remaining cost, so A* never skips the best route.",
+        "The real map broke that rule once. Street lengths were measured on exact points while the estimate used rounded ones, so the estimate could be up to 0.7 m too high, and some routes came back up to 0.4 m too long. Both now use the same points, and a test covers it.",
       ],
       code: {
         file: "pathfinder.py",
@@ -623,8 +758,8 @@ export const projects: Project[] = [
     ],
     media: {
       kind: "browser",
-      src: "/images/projects/pathfinder/race.webp",
-      alt: "Pathfinder Terrain Lab racing all three algorithms on hilly terrain: A* has found its route with 125 cells examined while BFS and Dijkstra are still searching, their examined cells marked with orange dots",
+      src: "/images/projects/pathfinder/adelaide.webp",
+      alt: "Pathfinder on a 3D map of Adelaide's city centre in the dark theme: the A* route in blue from the River Torrens to Gouger St, the longer BFS route in orange, and a panel showing A* checked 314 junctions to Dijkstra's 2,979 for the same 20 min walk",
       width: 2000,
       height: 1250,
       url: "agrim1305.github.io/Pathfinder",
@@ -724,92 +859,6 @@ export const projects: Project[] = [
         height: 1250,
       },
     ],
-  },
-  {
-    slug: "gps-tracker-dashboard",
-    title: "GPS Tracker Dashboard",
-    status: "Java · 2026",
-    period: "Mar 2026 to May 2026",
-    role: "Solo coursework, Event Driven Computing",
-    oneLiner:
-      "Merged ten live GPS streams into one real-time dashboard with no shared mutable state, verified by 19 automated checks, by modelling the data flow with functional reactive programming.",
-    emphasis: "no shared mutable state",
-    summary:
-      "Ten concurrent GPS streams, a filter you can change while it runs, and a rolling distance window, with no shared mutable state. 19 of 19 automated checks pass.",
-    situation:
-      "A live tracking dashboard has to react to a continuous stream of location updates from many devices, and let the user change what they are watching while it runs. The usual way to build that, event handlers that mutate shared state, is where real-time interfaces go wrong.",
-    task:
-      "Solo coursework. Merge ten concurrent GPS streams from Microsoft's Geolife dataset into one dashboard with a live location filter and a rolling distance figure, and prove the behaviour with tests, including the parts that depend on timing.",
-    actions: [
-      {
-        title: "Modelled the dashboard as a dataflow graph.",
-        detail:
-          "Using the Sodium FRP library, the code describes relationships between streams and the framework handles propagation. No handler mutates shared state.",
-      },
-      {
-        title: "Made the filter a live value, not a setting.",
-        detail:
-          "The latitude and longitude filter is a cell sampled with snapshot, so every event is checked against the filter's current value.",
-      },
-      {
-        title: "Tracked distance over a rolling five-minute window.",
-        detail:
-          "Old readings are evicted as time passes.",
-      },
-      {
-        title: "Resolved conflicts in the merge itself.",
-        detail:
-          "A left-priority merge makes real events always win over clear signals. Altitude is converted from feet to metres on the way through.",
-      },
-      {
-        title: "Tested the timing-sensitive parts.",
-        detail:
-          "19 automated checks: 11 for the distance calculator and 8 for the FRP helpers, including eviction of old readings from the window.",
-      },
-    ],
-    result:
-      "Ten concurrent streams on one dashboard that updates cleanly as data arrives, with 19 of 19 automated checks passing. The bugs you would normally write in event-driven code are hard to express in this design in the first place.",
-    resultHighlights: ["19 of 19 automated checks"],
-    metrics: [
-      { value: "10", label: "concurrent streams" },
-      { value: "5 min", label: "rolling window" },
-      {
-        value: "19",
-        label: "automated checks",
-        proof: { label: "tests folder in the gps-frp-tracker repo", url: "https://github.com/Agrim1305/gps-frp-tracker/tree/main/tests" },
-      },
-    ],
-    learned:
-      "Most of reactive design is making invalid states unrepresentable. Once the dataflow graph was right, whole categories of bugs simply could not happen.",
-    deepDive: {
-      title: "A filter that is always current",
-      body: [
-        "The user can change the latitude and longitude filter while ten streams are arriving. With event handlers, that means a shared variable that one handler writes and others read, and a bug whenever the order surprises you.",
-        "Here the filter is a cell, a value that changes over time. Each GPS event takes a snapshot of the cell as it passes, so every event is judged against the filter as it is at that moment. There is no variable to get out of step.",
-      ],
-      code: {
-        file: "src/FrpHelpers.java",
-        lang: "java",
-        source: [
-          "    // Lets events through only if inside the current range cell.",
-          "    public static Stream<GpsEvent> filterByRange(Stream<GpsEvent> in, Cell<FilterRange> rangeCell){",
-          "        return in.snapshot(rangeCell, (Lambda2<GpsEvent, FilterRange, GpsEvent>) (ev, range) -> range.contains(ev) ? ev : null).filter(ev -> ev != null);",
-          "    }",
-        ].join("\n"),
-        url: "https://github.com/Agrim1305/gps-frp-tracker/blob/f773e124417e7efb8b5c578013e67e6cc7c98402/src/FrpHelpers.java#L28-L31",
-      },
-    },
-    stack: ["Java", "Sodium FRP", "Swing"],
-    links: [
-      { label: "Source", url: "https://github.com/Agrim1305/gps-frp-tracker" },
-    ],
-    media: {
-      kind: "photo",
-      src: "/images/projects/gps-tracker-dashboard/tests.webp",
-      alt: "Terminal output of the tracker's test suite: 11 of 11 DistanceCalculator tests and 8 of 8 FrpHelpers tests pass, covering feet to metres, distances, range filtering, clearing after a delay and the sliding window",
-      width: 2000,
-      height: 1250,
-    },
   },
 ];
 

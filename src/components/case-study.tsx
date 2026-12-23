@@ -41,7 +41,7 @@ export const COVER: Record<string, { bg: string; ink: string }> = {
   },
   "adelaide-rising-stars": { bg: "#FF5B2E", ink: "#0F0F11" },
   "portfolio-ai-assistant": { bg: "#18181B", ink: "#F1EFEA" },
-  "gps-tracker-dashboard": { bg: "linear-gradient(135deg, #2A2B31, #16171A)", ink: "#F1EFEA" },
+  "decision-guard": { bg: "var(--surface-raised)", ink: "var(--ink)" },
   pathfinder: { bg: "#1C1C20", ink: "#FF5B2E" },
 };
 

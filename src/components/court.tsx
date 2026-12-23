@@ -57,7 +57,7 @@ const stops: Stop[] = [
     dot: "UniSport Nationals",
     big: "UniSport Nationals",
     title: "Intervarsity Certificate of Merit",
-    meta: "UniSport Australia, 2025",
+    meta: "Adelaide University Sports Association, 2024",
     line: "Recognition for representing Adelaide University at UniSport Nationals.",
   },
   {
