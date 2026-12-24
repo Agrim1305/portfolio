@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { projects } from "@/lib/projects";
+import { leadProjects } from "@/lib/sections";
 
-/* One question per section, offered above the docked cloud. Approved wording;
-   the Projects one names the card in view. */
-const QUESTIONS: Record<string, (card: number) => string> = {
-  projects: (card) => `How was ${projects[card]?.title ?? projects[0].title} built?`,
-  experience: () => "What did Agrim do at Viemo Capital?",
-  leadership: () => "How did Agrim merge two tennis clubs?",
-  mentorship: () => "What did Agrim learn from his Google mentor?",
-  court: () => "How did tennis shape how Agrim works?",
-  about: () => "What does Agrim value in his work?",
-  contact: () => "Is he eligible to work in Australia?",
+/* One question per section, offered above the docked cloud. Approved
+   wording. */
+const QUESTIONS: Record<string, string> = {
+  experience: "What did Agrim do at Viemo Capital?",
+  ...Object.fromEntries(leadProjects.map((p) => [`p-${p.slug}`, `How was ${p.title} built?`])),
+  mentorship: "What did Agrim learn from his Google mentor?",
+  court: "How did tennis shape how Agrim works?",
+  about: "What does Agrim value in his work?",
+  contact: "Is he eligible to work in Australia?",
 };
 
 // How long the page must be still before a question comes up, and how many
@@ -111,8 +110,7 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
       // Past the visit's share, only a question already seen can come back.
       const seen = asked();
       if (seen.size >= MAX_PER_VISIT && !seen.has(id)) return;
-      const card = Number(document.getElementById("projects")?.dataset.active ?? 0);
-      flushSync(() => setQuestion({ id, text: QUESTIONS[id](card), seen: stay.current.seen }));
+      flushSync(() => setQuestion({ id, text: QUESTIONS[id], seen: stay.current.seen }));
       const box = bubble.current?.getBoundingClientRect();
       const clear = Boolean(box && corner.current && !coversContent(box, corner.current));
       setFits(clear);
@@ -125,8 +123,8 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
       rest = window.setTimeout(check, REST_MS);
     };
     rest = window.setTimeout(check, REST_MS);
-    // Captured on the document, so a sideways row moving (Selected work's
-    // card in view) counts as well as the page.
+    // Captured on the document, so scrolling inside a section counts as well
+    // as the page.
     document.addEventListener("scroll", onMove, { capture: true, passive: true });
     window.addEventListener("resize", onMove, { passive: true });
     return () => {

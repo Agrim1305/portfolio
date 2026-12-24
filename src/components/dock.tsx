@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Sparkle, X } from "lucide-react";
 import { CLOUD_LABEL, Cloud, useReaction, type Mood } from "@/components/cloud";
-import { onPageScroll } from "@/components/smooth-scroll";
+import { onPageScroll } from "@/lib/step-scroll";
 import { useSectionQuestion } from "@/lib/section-questions";
 
 // The cloud has flown from the hero to its dock, and the Ask card folded
@@ -67,8 +67,8 @@ function subscribeTravel(onChange: () => void) {
    hero cloud's place (the hero's copy hides) and, over the first 220px of
    scroll, shrinks and glides down a gentle curve into the corner, eased in
    and out by the scroll position, and back up again on the way up. It moves
-   with transforms only, from the page's scroll frame (Lenis's smoothed
-   position, see smooth-scroll.tsx), so it keeps pace with the page, and the
+   with transforms only, from the page's scroll position, so it keeps pace
+   with the page, and the
    hero's Ask card folds into it over the same stretch, smaller and fainter,
    until only the cloud is left. Until it has docked it is a picture, not a
    button: a click only makes it react (see useReaction), and the Ask card is
@@ -225,7 +225,9 @@ export function Dock({
   useEffect(() => {
     const hero = heroId && document.getElementById(heroId);
     if (!hero) return;
-    const io = new IntersectionObserver(([entry]) => setHeroGone(!entry.isIntersecting));
+    // A pixel in from the edges: with the next section at rest the hero ends
+    // exactly at the screen's top, which would still count as in view.
+    const io = new IntersectionObserver(([entry]) => setHeroGone(!entry.isIntersecting), { rootMargin: "-1px" });
     io.observe(hero);
     return () => io.disconnect();
   }, [heroId]);
@@ -352,7 +354,7 @@ export function Dock({
       // otherwise the corner rises in, and visibility only waits out the fade
       // when hiding, so focus can return to the cloud the moment the chat
       // closes.
-      className={`pointer-events-none fixed bottom-4 right-4 z-30 md:bottom-6 md:right-6 ${
+      className={`dock-corner pointer-events-none fixed bottom-[22px] right-4 z-30 md:right-6 ${
         travels
           ? ""
           : `duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -399,14 +401,14 @@ export function Dock({
         ref={travelRef}
         role={docked ? undefined : "img"}
         aria-label={docked ? undefined : CLOUD_LABEL}
-        className="pointer-events-auto relative w-[76px] md:w-[92px]"
+        onClick={docked ? undefined : react}
+        className="pointer-events-auto relative w-[60px] md:w-[72px]"
       >
         <button
           ref={buttonRef}
           type="button"
-          onClick={docked ? onClick : react}
-          onMouseDown={(e) => !docked && e.preventDefault()}
-          tabIndex={docked ? undefined : -1}
+          onClick={onClick}
+          inert={!docked}
           aria-hidden={docked ? undefined : true}
           aria-label="Ask Aris, Agrim's AI assistant"
           aria-keyshortcuts="Meta+K Control+K"
@@ -427,7 +429,7 @@ export function Dock({
             <Sparkle aria-hidden className="size-4 fill-accent text-accent" />
             Ask Aris
           </span>
-          <span className="hero-fade relative block">
+          <span className="relative block">
             <Cloud live mood={face} />
           </span>
           {(questionDot || phoneDot) && (

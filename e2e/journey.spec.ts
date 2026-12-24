@@ -1,11 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { chapters } from "../src/lib/journey";
+import { returning } from "./visit";
 
-// The hello bubble has its own tests (aris.spec.ts); here it has been seen.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("hello", "1"));
-});
+test.fixme(true, "Parked: the journey comes back in Prompt 4");
+test.beforeEach(({ page }) => returning(page));
 
 const media = chapters.flatMap((c) => c.media);
 // The region takes focus and the arrow keys; the row inside it scrolls.

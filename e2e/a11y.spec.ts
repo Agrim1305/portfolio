@@ -1,14 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { sections } from "../src/lib/sections";
+import { returning } from "./visit";
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
-// Aris says hello the first time the cloud docks, and the bubble can sit over
-// what a test clicks. It has its own tests (aris.spec.ts); here it has
-// already been seen this visit.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("hello", "1"));
-});
+test.beforeEach(({ page }) => returning(page));
 
 // Scan the settled page: mid-animation text would be measured at part opacity.
 test.use({ reducedMotion: "reduce" });
@@ -34,7 +31,7 @@ test("home page passes axe", async ({ page }) => {
 
 // Each section on its own, scrolled into view: at 1440 wide on desktop and
 // 390 on mobile.
-for (const id of ["top", "projects", "experience", "leadership", "mentorship", "court", "about", "contact"]) {
+for (const { id } of sections) {
   test(`#${id} passes axe`, async ({ page }) => {
     await page.goto("/");
     await page.locator(`#${id}`).evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
@@ -53,9 +50,28 @@ for (const slug of ["metaplay", "pacific-village-explorer"]) {
 test("mobile menu passes axe", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the menu sheet only exists below lg");
   await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
+});
+
+test("the 30-second version passes axe", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /30-second version|Quick read/ }).click();
+  await expect(page.getByRole("dialog", { name: "Me in 30 seconds" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+test.describe("one screen at a time", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("every section passes axe where it stops", async ({ page }) => {
+    for (const { id } of sections) {
+      await page.goto(`/#${id}`);
+      await expect(page.locator("html")).toHaveAttribute("data-at", id);
+      const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+      expect(violations.map((v) => `${id}: ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    }
+  });
 });
 
 test("every sheet passes axe while open", async ({ page }) => {

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { reactReady } from "./react-ready";
+import { home } from "./visit";
 
 const cloud = (page: Page) => page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" });
 const pill = (page: Page) => page.locator("#dock-pill");
@@ -13,9 +14,12 @@ const scrollTo = (page: Page, y: number) =>
 // Far enough down that the cloud has docked, on every layout.
 const dock = (page: Page) => scrollTo(page, 2000);
 
-test("the chat, the hero card and the cloud are named Aris", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#top").getByText("Ask Aris", { exact: true })).toBeVisible();
+// The opening has its own tests (opening.spec.ts).
+test.beforeEach(({ page }) => page.addInitScript(() => sessionStorage.setItem("opened", "1")));
+
+test("the chat, the hero's picture and the cloud are named Aris", async ({ page }) => {
+  await home(page);
+  await expect(page.getByRole("img", { name: "Aris, Agrim's AI assistant" })).toBeVisible();
   await dock(page);
   await expect(cloud(page)).toBeVisible();
   await cloud(page).click();
@@ -27,7 +31,7 @@ test("the chat, the hero card and the cloud are named Aris", async ({ page }) =>
 test.describe("the pill", () => {
   test("from md up, Ask Aris and the orange sparkle sit left of the docked cloud, in the same button", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones show the cloud only");
-    await page.goto("/");
+    await home(page);
     // Up in the hero there is only the cloud.
     await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
     await expect(pill(page)).toBeHidden();
@@ -50,7 +54,9 @@ test.describe("the pill", () => {
 
   test("fades in over the last stretch of the cloud's flight", async ({ page, isMobile }) => {
     test.skip(isMobile, "the cloud travels on wide screens");
-    await page.goto("/");
+    // Too short a screen to step, so the page can rest partway.
+    await page.setViewportSize({ width: 1440, height: 560 });
+    await home(page);
     await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
     // Docked at 220px; the pill fades in from 85% of that.
     await scrollTo(page, 220 * 0.925);
@@ -61,7 +67,7 @@ test.describe("the pill", () => {
   test("under reduced motion it shows with the cloud once docked", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones show the cloud only");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await expect(pill(page)).toBeVisible();
   });
@@ -69,7 +75,7 @@ test.describe("the pill", () => {
   test("phones show the cloud only, with a dot until the chat has been opened this visit", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the phone layout");
     const dot = page.locator("button.dock span.bg-accent").filter({ visible: true });
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await expect(cloud(page)).toBeVisible();
     await expect(pill(page)).toBeHidden();
@@ -90,7 +96,7 @@ test.describe("the pill", () => {
 
 test.describe("hello", () => {
   test("the first time the cloud docks it says hello, and only once a visit", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await expect(hello(page)).toHaveCount(0);
     await dock(page);
     await expect(hello(page)).toHaveText(HELLO);
@@ -114,7 +120,7 @@ test.describe("hello", () => {
 
   test("puts itself away after 8 seconds, but not while the pointer is on it", async ({ page, isMobile }) => {
     await page.clock.install();
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await expect(hello(page)).toBeVisible();
     await page.clock.runFor(7000);
@@ -130,7 +136,7 @@ test.describe("hello", () => {
   });
 
   test("clicking it opens the chat, and closing the chat returns to the cloud", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await hello(page).getByRole("button", { name: HELLO }).click();
     await expect(chat(page)).toBeVisible();
@@ -141,7 +147,7 @@ test.describe("hello", () => {
   });
 
   test("keyboard: Tab goes from the cloud to the hello, Enter opens the chat, Escape puts it away", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await expect(hello(page)).toBeVisible();
     await cloud(page).focus();
@@ -165,7 +171,7 @@ test.describe("hello", () => {
   });
 
   test("no hello once the chat has been opened", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await page.keyboard.press("ControlOrMeta+k");
     // Escape is the chat's once focus is in it.
     await expect(chat(page).getByRole("textbox", { name: "Ask a question" })).toBeFocused();
@@ -183,7 +189,7 @@ test.describe("hello", () => {
 
     test("wait while the hello shows, and come once it has gone", async ({ page, isMobile }) => {
       test.skip(isMobile, "the wide-screen layout");
-      await page.goto("/");
+      await home(page);
       await page.locator("#contact").evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
       await expect(hello(page)).toBeVisible();
       await page.waitForTimeout(1100);
@@ -195,7 +201,7 @@ test.describe("hello", () => {
 
   test("passes axe with the hello and the pill showing", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await expect(hello(page)).toBeVisible();
     const { violations } = await new AxeBuilder({ page })
@@ -216,7 +222,7 @@ test.describe("idle glance", () => {
 
   test("every 20 to 30 seconds while docked, the eyes glance toward the middle of the page for about a second", async ({ page }) => {
     await page.clock.install();
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await expect(cloud(page)).toBeVisible();
     let waited = 0;
@@ -235,7 +241,7 @@ test.describe("idle glance", () => {
   test("never under reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.install();
-    await page.goto("/");
+    await home(page);
     await dock(page);
     await expect(cloud(page)).toBeVisible();
     for (let t = 0; t < 32_000; t += 1000) {
@@ -259,12 +265,12 @@ test.describe("the cloud in the hero", () => {
 
   test("is a picture, not a way into the chat: a click or tap runs through three faces, and more meanwhile are ignored", async ({ page, isMobile }) => {
     const press = () => (isMobile ? picture(page).tap() : picture(page).click());
-    await page.goto("/");
+    await home(page);
     await cloudReady(page);
     await expect(picture(page)).toBeVisible();
     await expect(cloud(page)).toHaveCount(0);
     // Up here the cloud never takes keyboard focus.
-    await expect(page.locator("button.dock")).toHaveAttribute("tabindex", "-1");
+    await expect(page.locator("button.dock")).toHaveJSProperty("inert", true);
     await press();
     await expect.poll(() => mood(page)).toBe("happy");
     await expect.poll(() => mood(page)).toBe("wink");
@@ -293,7 +299,7 @@ test.describe("the cloud in the hero", () => {
         }
       }).observe(document, { subtree: true, attributeFilter: ["data-mood"] });
     });
-    await page.goto("/");
+    await home(page);
     await cloudReady(page);
     await picture(page).click();
     await page.waitForTimeout(2300);
@@ -307,7 +313,7 @@ test.describe("the cloud in the hero", () => {
 
   test("under reduced motion a click swaps one face, still", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    await home(page);
     await cloudReady(page);
     await picture(page).click();
     await expect.poll(() => mood(page)).toBe("happy");
@@ -319,12 +325,12 @@ test.describe("the cloud in the hero", () => {
   });
 
   test("docked, it is the chat's button again", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await cloudReady(page);
     await dock(page);
     await expect(cloud(page)).toBeVisible();
     await expect(cloud(page).locator("..")).not.toHaveAttribute("role", "img");
-    await expect(cloud(page)).not.toHaveAttribute("tabindex", "-1");
+    await expect(cloud(page)).toHaveJSProperty("inert", false);
     await cloud(page).click();
     await expect(chat(page)).toBeVisible();
   });

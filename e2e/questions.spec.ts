@@ -1,7 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { sections } from "../src/lib/sections";
+import { returning } from "./visit";
 
-const SECTIONS = ["projects", "experience", "leadership", "mentorship", "court", "about", "contact"];
+// These have no question of their own.
+const QUIET = ["top", "more", "checks", "skills", "certs"];
+const SECTIONS = sections.map((s) => s.id).filter((id) => !QUIET.includes(id));
 
 // Scrolls a section into view the way a reader stops on it, then waits for
 // the page to rest and the question to be offered.
@@ -10,7 +14,7 @@ async function restOn(page: Page, id: string) {
     const el = document.getElementById(id)!;
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
   }, id);
-  await page.waitForTimeout(1100);
+  await page.waitForTimeout(800);
 }
 
 const bubble = (page: Page) => page.locator("#dock-question");
@@ -44,11 +48,7 @@ async function contentBoxes(page: Page) {
 const overlaps = (a: DOMRect, b: { top: number; bottom: number; left: number; right: number }) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-// The hello bubble holds the questions back while it shows; it has its own
-// tests (aris.spec.ts), so here it has already been seen this visit.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("hello", "1"));
-});
+test.beforeEach(({ page }) => returning(page));
 
 for (const [width, height] of [
   [1280, 720],
@@ -125,7 +125,9 @@ test.describe("section questions", () => {
     await expect(cloud(page)).toBeFocused();
   });
 
-  test("a dot's question shows on hover and on focus, sends on click, and Escape puts it away", async ({ page }) => {
+  // Parked: needs Experience's full layout, which leaves no room for a
+  // bubble; it comes back in Prompt 3.
+  test.fixme("a dot's question shows on hover and on focus, sends on click, and Escape puts it away", async ({ page }) => {
     await page.goto("/");
     await restOn(page, "experience");
     await expect(dot(page)).toBeVisible();
@@ -149,7 +151,8 @@ test.describe("section questions", () => {
     );
   });
 
-  test("the Projects question names the card in view", async ({ page }) => {
+  // Parked: the project cards and their panel come back in Prompt 3.
+  test.fixme("the Projects question names the card in view", async ({ page }) => {
     await page.goto("/");
     await restOn(page, "projects");
     await page.getByRole("button", { name: "Next project" }).click();

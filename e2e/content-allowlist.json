@@ -122,5 +122,13 @@
   "Solo. Started as a university AI assignment, then extended with benchmarks, tests and a browser demo.": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
   "benchmark maps": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
   "extra effort from BFS": "Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
-  "alt: Pathfinder Terrain Lab racing all three algorithms on hilly terrain: A* has found its route with 125 cells examined while BFS and Dijkstra are still searching, their examined cells marked with orange dots": "New capture of the Adelaide map; Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)"
+  "alt: Pathfinder Terrain Lab racing all three algorithms on hilly terrain: A* has found its route with 125 cells examined while BFS and Dijkstra are still searching, their examined cells marked with orange dots": "New capture of the Adelaide map; Pathfinder updated for the Adelaide map (content-update-2026-12, Part B3)",
+  "Ask AI": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
+  "Ask AI about Agrim": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
+  "Leadership": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
+  "Tennis": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
+  "href: /#leadership": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
+  "href: /#court": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
+  "href: /#projects": "Work now opens the first project; the old address still lands there (2027 redesign)",
+  "href: /#top": "The wordmark now goes to / itself, the first screen (2027 redesign)"
 }

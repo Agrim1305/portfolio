@@ -35,10 +35,10 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-wash: var(--accent-wash);
   --color-destructive: #ff7a6b;
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-plex);
+  --font-display: var(--font-plex);
   --font-serif: var(--font-newsreader);
-  --font-mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas,
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas,
     monospace;
 }
 
@@ -71,18 +71,15 @@
   outline-offset: 2px;
 }
 
-/* --nav-height is the sticky header's height: a section an anchor jumps
+/* --nav-height is the fixed top bar's reach: a section an anchor jumps
    to, and anything focused, comes to rest below it. --corner-clear is the
    docked cloud's footprint from the bottom of the screen (its margin, its
    height and a gap), which a Selected work card keeps free so no text sits
-   under it. Anchors glide unless motion is reduced; with a mouse or a
-   trackpad, Lenis does the gliding (see smooth-scroll.tsx). */
+   under it. Anchors glide unless motion is reduced, or the page steps (see
+   frame.css). */
 html {
-  --nav-height: 4rem;
+  --nav-height: 5.5rem;
   --corner-clear: 6.75rem;
-  @media (width >= 64rem) {
-    --nav-height: 6rem;
-  }
   @media (prefers-reduced-motion: no-preference) {
     scroll-behavior: smooth;
   }
@@ -91,10 +88,6 @@ section[id],
 :focus {
   scroll-margin-top: var(--nav-height);
 }
-html.lenis {
-  scroll-behavior: auto;
-}
-
 /* Any open sheet locks the page behind it. */
 html:has(dialog[open]) {
   overflow: hidden;

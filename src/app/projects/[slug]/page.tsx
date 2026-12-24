@@ -55,9 +55,9 @@ export default async function ProjectPage({
   return (
     <>
       <Nav />
-      <main className="wrap pb-24 pt-6 lg:pb-32 lg:pt-8">
+      <main className="wrap pb-24 pt-[88px] lg:pb-32 lg:pt-[104px]">
         <Link
-          href="/#projects"
+          href="/#work"
           className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
         >
           <ArrowLeft className="size-4" aria-hidden />

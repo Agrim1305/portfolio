@@ -105,26 +105,18 @@ export function openAsk(message?: string) {
    chat goes to the case study's own page. */
 export const OPEN_CASE_EVENT = "ask:open-case";
 
-/* The hero's open Ask card, under the cloud: the assistant's header, the
-   suggested questions and an input. A question or a submitted message opens
-   the chat window and sends it there. */
-export function AskCard({ className = "" }: { className?: string }) {
+/* The hero's chat box, with Aris on its top edge. A chip or a typed question
+   opens the chat window and sends it there. */
+const OPENERS = ["I'm hiring", "I have a project"];
+
+export function AskCard() {
   const [text, setText] = useState("");
   return (
-    <div
-      className={`hero-rise rounded-[26px] border border-ink/12 bg-[linear-gradient(180deg,#1B1B20,#141417)] p-5 shadow-[0_40px_80px_rgb(0_0_0/0.45)] ${className}`}
-      style={{ animationDelay: "1.1s" }}
-    >
-      <p className="font-display text-[20px] font-bold leading-tight lg:text-[22px]">Ask Aris</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {SUGGESTED_QUESTIONS.map((q) => (
-          <button
-            key={q}
-            type="button"
-            onClick={() => openAsk(q)}
-            className="min-h-11 rounded-full border border-ink/16 px-3.5 py-2 text-left text-sm text-[#D6D3CD] transition-colors hover:border-accent hover:text-ink"
-          >
-            {q}
+    <div className="ask-card">
+      <div className="ask-chips">
+        {OPENERS.map((opener) => (
+          <button key={opener} type="button" onClick={() => openAsk(opener)}>
+            {opener}
           </button>
         ))}
       </div>
@@ -135,23 +127,17 @@ export function AskCard({ className = "" }: { className?: string }) {
           openAsk(text);
           setText("");
         }}
-        className="mt-3 flex h-12 items-center gap-2.5 rounded-2xl border border-accent/70 pl-4 pr-1.5 transition-colors focus-within:border-accent"
       >
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Ask a question…"
-          aria-label="Ask a question"
+          placeholder="Ask about Agrim"
+          aria-label="Ask about Agrim"
           maxLength={500}
-          className="chat-input min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-faint"
+          className="chat-input"
         />
-        <button
-          type="submit"
-          disabled={!text.trim()}
-          aria-label="Send message"
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-paper transition-opacity disabled:opacity-40"
-        >
-          <ArrowUp className="size-5" aria-hidden />
+        <button type="submit" aria-label="Send message">
+          <ArrowUp aria-hidden />
         </button>
       </form>
     </div>
@@ -342,7 +328,7 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
         aria-labelledby="ask-agrim-title"
         hidden={!open}
         // A wheel over the conversation scrolls the conversation.
-        data-lenis-prevent
+        data-own-scroll
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.stopPropagation();

@@ -1,73 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { projects } from "../src/lib/projects";
+import { returning } from "./visit";
 
-// The hello bubble has its own tests (aris.spec.ts); here it has been seen.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("hello", "1"));
-});
+test.beforeEach(({ page }) => returning(page));
 
-const SECTIONS = ["projects", "experience", "leadership", "mentorship", "court", "about", "contact"];
-const LABELS = ["Work", "Experience", "Leadership", "Mentorship", "Tennis", "About", "Contact"];
 const scrollTo = (page: Page, id: string, by = 0) =>
   page.locator(`#${id}`).evaluate((el, by) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + by, behavior: "instant" }), by);
 
-test.describe("nav", () => {
-  test("lists the sections in page order, Work and Tennis included, and follows the page", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the desktop nav; phones have the menu");
-    await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Sections" });
-    await expect(nav.getByRole("link")).toHaveText(LABELS);
-    await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("href", "/#projects");
-    await expect(nav.getByRole("link", { name: "Tennis" })).toHaveAttribute("href", "/#court");
-    const tops = await page.evaluate((ids) => ids.map((id) => document.getElementById(id)!.getBoundingClientRect().top), SECTIONS);
-    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-
-    await scrollTo(page, "court", 100);
-    await expect(nav.getByRole("link", { name: "Tennis" })).toHaveAttribute("aria-current", "true");
-    await nav.getByRole("link", { name: "Work" }).click();
-    await expect.poll(() => page.evaluate(() => document.getElementById("projects")!.getBoundingClientRect().top)).toBeLessThan(150);
-    await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "true");
-  });
-
-  test("the phone menu lists the same seven and fits a 375 by 667 screen", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "the menu is the phone nav");
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
-    await page.getByRole("button", { name: "Open menu" }).click();
-    const menu = page.getByRole("dialog", { name: "Menu" });
-    await expect(menu.getByRole("navigation").getByRole("link")).toHaveText(LABELS);
-    await expect(menu.getByRole("button", { name: "Ask AI about Agrim" })).toBeInViewport({ ratio: 1 });
-  });
-
-  test("the wordmark is 25% larger, centred in a header of the same height", async ({ page, isMobile }) => {
-    await page.goto("/");
-    const mark = page.getByRole("link", { name: "Agrim Sharma, back to top" });
-    await expect(mark).toHaveCSS("font-size", "25px");
-    const header = (await page.locator("header").first().boundingBox())!;
-    expect(header.height).toBeCloseTo(isMobile ? 65 : 96, 0);
-    const box = (await mark.boundingBox())!;
-    expect(Math.abs(box.y + box.height / 2 - (header.y + (isMobile ? 64 : 96) / 2))).toBeLessThan(1.5);
-  });
-});
-
-test("every section opens with a label, a headline and numbers that keep to their columns", async ({ page }) => {
-  await page.goto("/");
-  for (const id of SECTIONS) await expect(page.locator(`#${id} header h2`)).toHaveCount(1);
-  // A long value wraps before it runs into the next one.
-  const values = page.locator("section header dd");
-  expect(await values.count()).toBeGreaterThan(15);
-  for (const fits of await values.evaluateAll((els) => els.map((el) => el.scrollWidth <= el.parentElement!.clientWidth + 1))) {
-    expect(fits).toBe(true);
-  }
-});
-
-test("an old #google link lands on Mentorship, with the address corrected", async ({ page }) => {
-  await page.goto("/#google");
-  await expect(page).toHaveURL(/#mentorship$/);
-  await expect(page.locator("#mentorship header")).toBeInViewport();
-});
-
-test("a cover's stack word fits inside its cover at every width", async ({ page }) => {
+// Parked: the project cards and their panel come back in Prompt 3.
+test.fixme("a cover's stack word fits inside its cover at every width", async ({ page }) => {
   await page.goto("/");
   const words = page.locator("#projects article > div:first-child > span");
   expect(await words.count()).toBeGreaterThan(0);
@@ -78,7 +19,8 @@ test("a cover's stack word fits inside its cover at every width", async ({ page 
   }
 });
 
-test("Leadership shows only its award photo; the four club photos follow the beats in the President story", async ({ page }) => {
+// Parked: the club story comes back in Prompt 4.
+test.fixme("Leadership shows only its award photo; the four club photos follow the beats in the President story", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#leadership img")).toHaveCount(1);
   await expect(page.locator("#leadership img")).toHaveAttribute("alt", "Adelaide University Sport Club of the Year cheque presentation");
@@ -109,6 +51,7 @@ test("Leadership shows only its award photo; the four club photos follow the bea
 });
 
 test.describe("the merger beats", () => {
+  test.fixme(true, "Parked: the club story comes back in Prompt 4");
   const beats = (page: Page) => page.locator("#leadership ol > li");
 
   test("the section holds no beats, only the one way into the whole story", async ({ page }) => {
@@ -164,6 +107,7 @@ test.describe("the merger beats", () => {
 });
 
 test.describe("Google bento", () => {
+  test.fixme(true, "Parked: this section comes back in Prompt 4");
   const tiles = (page: Page) => page.locator("#mentorship figure");
 
   test("the mentor visit is the large tile, two rows tall, with the sign above the selfie beside it; captions sit on the photos", async ({ page, isMobile }) => {
@@ -224,7 +168,8 @@ test.describe("Google bento", () => {
   });
 });
 
-test("Built on court's stops show only their outline number, no photos", async ({ page }) => {
+// Parked: this section comes back in Prompt 4.
+test.fixme("Built on court's stops show only their outline number, no photos", async ({ page }) => {
   await page.goto("/");
   const slides = page.locator("#court [aria-roledescription='slide']");
   await expect(slides).toHaveCount(8);
@@ -237,7 +182,8 @@ test("Built on court's stops show only their outline number, no photos", async (
 test.describe("Selected work buttons", () => {
   const cards = (page: Page) => page.locator("#projects [aria-roledescription='slide']");
 
-  test("one row per card: Open case study first, then Source, then the live link, all one height", async ({ page }) => {
+  // Parked: the project cards and their panel come back in Prompt 3.
+  test.fixme("one row per card: Open case study first, then Source, then the live link, all one height", async ({ page }) => {
     await page.goto("/");
     for (const [i, project] of projects.entries()) {
       const card = cards(page).nth(i);
@@ -260,7 +206,8 @@ test.describe("Selected work buttons", () => {
     await expect(metaplay.getByRole("link", { name: "Live demo" })).toHaveAttribute("target", "_blank");
   });
 
-  test("a link opens in a new tab and never the case study; Open case study still opens it", async ({ page, context }) => {
+  // Parked: the project cards and their panel come back in Prompt 3.
+  test.fixme("a link opens in a new tab and never the case study; Open case study still opens it", async ({ page, context }) => {
     await context.route(/github\.com|sydney\.edu\.au|onrender\.com|arstennisacademy/, (route) => route.fulfill({ body: "ok" }));
     await page.goto("/");
     // Off to the side until focus brings it into view.
@@ -275,7 +222,8 @@ test.describe("Selected work buttons", () => {
     await expect(page).toHaveURL(/\/projects\/pacific-village-explorer$/);
   });
 
-  test("the keyboard reaches them in order, with a clear focus ring", async ({ page }) => {
+  // Parked: the project cards and their panel come back in Prompt 3.
+  test.fixme("the keyboard reaches them in order, with a clear focus ring", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("region", { name: "Selected work" }).focus();
     await page.keyboard.press("Tab");
