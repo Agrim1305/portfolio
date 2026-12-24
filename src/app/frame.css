@@ -489,10 +489,12 @@ html[data-step] {
 @media (width <= 920px) {
   /* Everything sits together at the foot of the screen, under the thumb. */
   .hero .page-scroll {
-    justify-content: flex-end;
+    justify-content: flex-start;
     padding: 72px 12px 16px;
   }
   .hero-words {
+    /* Not flex-end on the parent: on a screen too short for it all, that
+       pushes the name up where no scrolling can reach it. */
     margin-block: auto 0;
     padding-inline: 12px;
   }

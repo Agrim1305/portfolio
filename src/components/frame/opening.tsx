@@ -97,6 +97,9 @@ async function play(again: boolean) {
      wheel gesture is spent, and so is the click a press ends in. */
   function skip(e: Event) {
     if (e instanceof KeyboardEvent && (e.metaKey || e.ctrlKey || e.altKey)) return;
+    // A finger's touchstart comes next, and cancelling that one cancels the
+    // whole swipe.
+    if (e instanceof PointerEvent && e.pointerType === "touch") return;
     if (e.cancelable) e.preventDefault();
     e.stopImmediatePropagation();
     if (e instanceof WheelEvent) spendGesture(e);

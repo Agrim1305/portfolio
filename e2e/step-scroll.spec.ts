@@ -1,6 +1,6 @@
-import { expect, test, type CDPSession, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
-import { returning } from "./visit";
+import { drag, returning } from "./visit";
 
 /* The page of screens, driven with real input: wheel, touch and key events
    sent through the browser, not calls into the page. */
@@ -48,18 +48,6 @@ function flick(peak: number, dir = 1) {
   const out = [0.03, 0.14, 0.4, 0.75].map((s) => s * peak);
   for (let v = peak; v > 0.6; v *= 0.955) out.push(Math.max(1, v));
   return out.map((d) => Math.round(d) * dir || dir);
-}
-
-async function drag(cdp: CDPSession, from: [number, number], to: [number, number], ms = 160) {
-  const steps = Math.max(2, Math.round(ms / 16));
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from[0], y: from[1] }] });
-  for (let i = 1; i <= steps; i++) {
-    const x = from[0] + ((to[0] - from[0]) * i) / steps;
-    const y = from[1] + ((to[1] - from[1]) * i) / steps;
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
-    await new Promise((r) => setTimeout(r, 16));
-  }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 
 test.describe("wheel and trackpad", () => {

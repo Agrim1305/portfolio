@@ -70,7 +70,7 @@ test.describe("the docked cloud", () => {
     for (const k of ["x", "y", "width"] as const) expect(Math.abs(back[k] - slot[k])).toBeLessThan(1);
     await expect(card).toHaveCSS("opacity", "1");
     await expect(card).toHaveCSS("transform", "none");
-    expect(await box(page, "#ask-card")).toEqual(cardAtTop);
+    await expect.poll(() => box(page, "#ask-card")).toEqual(cardAtTop);
   });
 
   test("on phones and under reduced motion nothing travels: the cloud fades in once the hero is gone", async ({ page, isMobile }) => {
@@ -967,3 +967,20 @@ for (const [width, height] of [
     });
   });
 }
+
+test("on the narrowest phone the first screen fits its width, below the top bar, and all of it can be reached", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the phone layout");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await home(page);
+  const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  const bar = (await page.locator(".nav").boundingBox())!;
+  expect(name.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const right = await page.locator("#top :is(h1, p, a, button, input)").evaluateAll((els) =>
+    Math.max(...els.map((el) => el.getBoundingClientRect().right)),
+  );
+  expect(right).toBeLessThanOrEqual(320);
+  const last = page.locator(".hero-recent");
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});

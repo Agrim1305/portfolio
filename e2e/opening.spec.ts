@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { drag } from "./visit";
 
 /* The opening: once a visit, three seconds, never in the way. */
 
@@ -132,6 +133,16 @@ test("a tap skips it without pressing what is underneath", async ({ page, isMobi
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.touchscreen.tap(card.x + 60, card.y + 20);
   await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
+});
+
+test("a swipe skips it, and none of it moves the page", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch");
+  await page.goto("/");
+  await expect(playing(page)).toHaveCount(1);
+  await drag(await page.context().newCDPSession(page), [200, 700], [200, 250]);
+  await expect(boot(page)).toHaveCount(0, { timeout: 300 });
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test("clicking agrim on the first screen plays it again", async ({ page }) => {
