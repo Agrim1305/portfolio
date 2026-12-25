@@ -763,14 +763,12 @@ html[data-step] {
   }
 }
 
-/* ---- "See my work" ----
-   On the first screen, and it scrolls away with it. (While the page steps it
-   is the "next" button, which stays.) */
+/* ---- The "next" button ---- */
 .next-button {
   display: none;
 }
-:is(.hero, [data-step]) .next-button {
-  position: absolute;
+[data-step] .next-button {
+  position: fixed;
   inset: auto 0 18px;
   z-index: 30;
   display: flex;
@@ -787,9 +785,6 @@ html[data-step] {
   font-size: 16px;
   font-weight: 620;
   white-space: nowrap;
-}
-[data-step] .next-button {
-  position: fixed;
 }
 .next-button span {
   display: grid;
@@ -809,7 +804,6 @@ html[data-step] {
 }
 @media (width <= 920px) {
   /* The first screen's own card is there instead. */
-  .hero .next-button,
   [data-step][data-at="top"] .next-button,
   [data-step]:not([data-at]) .next-button {
     display: none;

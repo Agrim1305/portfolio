@@ -16,7 +16,6 @@ import { Skills } from "@/components/skills";
 import { StoryWindow } from "@/components/story-window";
 import { Viemo } from "@/components/viemo";
 import { leadProjects } from "@/lib/sections";
-import { STEP_SCROLL } from "@/lib/step-mode";
 import "./sections.css";
 
 export default function Home() {
@@ -42,7 +41,7 @@ export default function Home() {
         <About />
         <Contact />
       </main>
-      {STEP_SCROLL && <NextButton />}
+      <NextButton />
       <AskAgrim heroId="top" />
       <StoryWindow />
       <StepScroll />

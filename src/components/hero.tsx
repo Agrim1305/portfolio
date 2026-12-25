@@ -1,11 +1,10 @@
-import { ArrowDown, ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 import { AskCard } from "@/components/ask-agrim";
 import { HeroCloud } from "@/components/cloud";
 import { HeroCells } from "@/components/frame/hero-cells";
 import { QuickRead } from "@/components/frame/quick-read";
 import { SocialLinks } from "@/components/social-links";
 import { roles } from "@/lib/experience";
-import { STEP_SCROLL } from "@/lib/step-mode";
 
 /* The first screen. All of it is in the server's HTML, name first: the name
    is the largest paint and waits for nothing. `data-enter` marks what the
@@ -58,14 +57,6 @@ export function Hero() {
           </div>
         </div>
       </div>
-      {!STEP_SCROLL && (
-        <a href="#experience" className="next-button">
-          See my work
-          <span>
-            <ArrowDown aria-hidden />
-          </span>
-        </a>
-      )}
     </section>
   );
 }
