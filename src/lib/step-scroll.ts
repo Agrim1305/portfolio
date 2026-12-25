@@ -218,7 +218,11 @@ export function turn(panel: number) {
   row.style.scrollSnapType = "none";
   turningTo = panel;
   goal = i;
-  const draw = (k: number) => row.scrollTo({ left: from + (to - from) * k, behavior: "instant" });
+  // Built on court changes in place: the old chapter fades, then the new one is
+  // there and its own CSS brings it in.
+  const inPlace = "inPlace" in row.dataset;
+  const draw = (k: number) =>
+    row.scrollTo({ left: inPlace ? (k < 0.5 ? from : to) : from + (to - from) * k, behavior: "instant" });
   run(860, draw, () => {
     draw(1);
     land(i);

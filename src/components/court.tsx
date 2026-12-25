@@ -194,7 +194,7 @@ export function Court() {
       <div className="court-scene">
         <Image src="/images/court/arena.webp" alt="" fill sizes="(min-aspect-ratio: 8/5) 100vw, 160vh" loading={loading} />
       </div>
-      <div data-panels className="court-panels">
+      <div data-panels data-in-place className="court-panels">
         <div className="court-title">
           <h2 id="court-title">Built on court</h2>
           <p>Fifteen years of tennis taught me how to lead, compete and explain.</p>

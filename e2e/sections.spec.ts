@@ -186,7 +186,7 @@ test("the favicon is the AS mark: SVG, a 32px PNG and a 180px apple-touch icon",
   await expect(page.locator("link[rel='apple-touch-icon'][sizes='180x180']")).toHaveAttribute("href", /^\/apple-icon\.png/);
 });
 
-test("on an iPhone in Safari, nothing runs off the side and every last word clears the button", async ({ page, isMobile }) => {
+test("on an iPhone in Safari, nothing runs off the side, no photo is cropped, and every last word clears the button", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a phone's screen, less Safari's bars");
   await page.setViewportSize({ width: 402, height: 714 });
   await page.goto("/#more");
@@ -200,6 +200,9 @@ test("on an iPhone in Safari, nothing runs off the side and every last word clea
       const end = body.lastElementChild!.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
       return [
         ...(body.scrollWidth > el.clientWidth ? [`${id} is ${body.scrollWidth}px wide`] : []),
+        ...[...body.querySelectorAll<HTMLImageElement>("figure img")]
+          .filter((i) => Math.abs(i.clientWidth / i.clientHeight - Number(i.getAttribute("width")) / Number(i.getAttribute("height"))) > 0.05)
+          .map((i) => `${i.alt} is cropped`),
         ...(end > button.top ? [`${id} ends ${Math.round(end - button.top)}px under the button`] : []),
       ];
     });

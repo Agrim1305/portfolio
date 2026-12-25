@@ -90,3 +90,20 @@ test("under reduced motion nothing moves by itself, and every chapter is on the 
   }
   await expect(court(page).locator("li").first()).toBeVisible();
 });
+
+test("chapters change in place: the row never slides sideways", async ({ page }) => {
+  await arrive(page);
+  await chapter(page, 1);
+  await page.waitForTimeout(1200);
+  await page.getByRole("group", { name: "Chapters" }).getByRole("button", { name: "Competing" }).click();
+  const stops = await page.locator("#court [data-panels]").evaluate(async (row) => {
+    const seen = new Set<number>();
+    for (const end = performance.now() + 1200; performance.now() < end; ) {
+      seen.add(Math.round((row.scrollLeft / row.clientWidth) * 100) / 100);
+      await new Promise(requestAnimationFrame);
+    }
+    return [...seen];
+  });
+  expect(stops).toEqual([1, 2]);
+  await expect(court(page).getByRole("heading", { name: "Competing taught me" })).toHaveCSS("opacity", "1");
+});

@@ -118,7 +118,8 @@ export type Project = Star & {
 
 /* How many end-to-end tests the suite runs. Each is listed twice, for desktop
    and for mobile, and one that applies to only one of them skips on the other.
-   Tests parked with `test.fixme` run nowhere, so they are not counted. Aris's card and
+   Tests parked with `test.fixme` run nowhere, and `screenshots.spec.ts`
+   is a tool, so neither is counted. Aris's card and
    story, and What I can do, quote it; update it here when the suite changes. */
 export const E2E_TESTS = 273;
 
