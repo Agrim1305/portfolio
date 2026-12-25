@@ -67,7 +67,8 @@ export function ProjectSection({ project }: { project: Project }) {
       }
     >
       {id === FIRST_PROJECT && <span id="work" />}
-      <Image src={SCENES[project.slug]} alt="" fill sizes="100vw" className="project-scene" />
+      {/* Hidden as well as unnamed: Safari reads out the words inside an SVG. */}
+      <Image src={SCENES[project.slug]} alt="" aria-hidden fill sizes="100vw" className="project-scene" />
       <div className="page-scroll" role="group" aria-labelledby={`${id}-title`}>
         <div className="project-in">
           <div className="project-text">

@@ -79,6 +79,8 @@ let goal: number | null = null;
 let progress = 1;
 let landed = -Infinity;
 let current = 0;
+// How tall a section was when the last one landed.
+let tall = 0;
 
 const at = () => goal ?? current;
 
@@ -173,6 +175,7 @@ function land(i: number) {
   goal = null;
   progress = 1;
   current = i;
+  tall = pages[i].offsetHeight;
   landed = performance.now();
   update();
 }
@@ -427,8 +430,11 @@ function onResize() {
   onContent();
 }
 
-/* What a section holds can grow by itself: a demo arrives, a tab opens. */
+/* What a section holds can grow by itself: a demo arrives, a tab opens. And
+   Safari on an iPhone can lay the page out before its bars have a place, then
+   shrink every section with no resize event: stay on the same one. */
 function onContent() {
+  if (stepped() && goal === null && pages.length && pages[current].offsetHeight !== tall) land(current);
   update();
   // A section that scrolls must be reachable by keyboard.
   document.querySelectorAll<HTMLElement>(".page-scroll, [data-panels] > *").forEach((s) => {
@@ -471,7 +477,7 @@ export function startStepScroll() {
   };
 
   const content = new ResizeObserver(onContent);
-  document.querySelectorAll(".page-scroll > *").forEach((el) => content.observe(el));
+  document.querySelectorAll(".page-scroll, .page-scroll > *").forEach((el) => content.observe(el));
 
   const wasStepped = stepped();
   root().toggleAttribute("data-step", STEP_SCROLL && mq.matches);

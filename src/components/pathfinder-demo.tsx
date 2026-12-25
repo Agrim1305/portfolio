@@ -18,8 +18,9 @@ function Recording() {
   const [playing, setPlaying] = useState(true);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    // Refused (a phone saving power) leaves the first picture.
-    if (here && playing) video.current?.play().catch(() => setPlaying(false));
+    // Refused (a phone saving power) leaves the first picture. Leaving before
+    // it starts also rejects, but it should play on coming back.
+    if (here && playing) video.current?.play().catch((e: DOMException) => e.name === "NotAllowedError" && setPlaying(false));
     else video.current?.pause();
   }, [here, playing]);
   const name = phone ? "pathfinder-phone" : "pathfinder";

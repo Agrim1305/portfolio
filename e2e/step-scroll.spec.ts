@@ -239,6 +239,15 @@ test.describe("keys and the browser's own ways to move", () => {
     await expectRest(page, "certs");
   });
 
+  test("sections that change height with no resize event keep the same one on screen", async ({ page }) => {
+    await open(page, "/#p-pathfinder");
+    await expectAt(page, "p-pathfinder");
+    // As Safari on an iPhone does once its bars have a place.
+    await page.addStyleTag({ content: "[data-step] .page { height: 80svh !important; min-height: 0 !important }" });
+    await expect.poll(() => page.locator("#p-pathfinder").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
+  });
+
   test("the scrollbar can go anywhere, and the nearest section finishes arriving", async ({ page }) => {
     await open(page);
     const tall = page.viewportSize()!.height;
