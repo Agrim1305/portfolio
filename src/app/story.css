@@ -429,45 +429,24 @@ details + .story-stack {
 }
 
 /* ---- The window ---- */
-/* It rises from the foot of the screen like a curtain, and falls the same
-   way. A browser that can't animate a closing dialog just closes it. */
+/* It is simply there, or gone: the page change (page-cover.ts) covers both. */
+.sheet.story-window,
+.sheet.story-window::backdrop {
+  transition: none;
+}
 .sheet.story-window {
   position: fixed;
   inset: 0;
-  /* Where a closing dialog leaves the top layer at once (Safari), it still
-     falls in front of the page. */
-  z-index: 65;
   width: 100%;
   height: 100%;
   opacity: 1;
   translate: none;
   background: #fff;
   color: #101a30;
-  clip-path: ellipse(85% 0% at 50% 100%);
-  transition:
-    clip-path 0.42s cubic-bezier(0.5, 0, 0.75, 0),
-    overlay 0.42s allow-discrete,
-    display 0.42s allow-discrete;
 }
 .sheet.story-window[open] {
   display: flex;
   flex-direction: column;
-  clip-path: ellipse(150% 150% at 50% 100%);
-  transition:
-    clip-path 0.8s var(--soft-out),
-    overlay 0.8s allow-discrete,
-    display 0.8s allow-discrete;
-}
-.sheet.story-window[open][data-folded] {
-  clip-path: ellipse(85% 0% at 50% 100%);
-  transition: clip-path 0.34s cubic-bezier(0.5, 0, 0.75, 0);
-}
-@starting-style {
-  .sheet.story-window[open] {
-    opacity: 1;
-    translate: none;
-    clip-path: ellipse(85% 0% at 50% 100%);
-  }
 }
 .story-window :focus-visible {
   outline-color: #23549f;
@@ -567,15 +546,6 @@ details + .story-stack {
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .sheet.story-window,
-  .sheet.story-window[open],
-  .sheet.story-window[open][data-folded] {
-    clip-path: none;
-    transition: none;
-  }
-}
-
 /* ---- A story as a page ---- */
 .story-page .story-cover {
   padding-top: clamp(116px, 18vh, 170px);

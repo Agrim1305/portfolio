@@ -48,6 +48,12 @@ export function storyTitle(id: string) {
   const role = roles.find((r) => r.id === id);
   return role ? (role.title ?? role.org) : shortTitle(projects.find((p) => p.slug === id)!);
 }
+/* The sheet that brings a story in (page-cover.ts). */
+export const storyLook = (id: string) => ({
+  background: THEMES[id].cover,
+  ink: THEMES[id].title ?? THEMES[id].accent,
+  name: storyTitle(id),
+});
 export const storyLinks = (id: string) => projects.find((p) => p.slug === id)?.links ?? [];
 /* Round the projects and back to the first; the roles lead into them. */
 export const storyAfter = (id: string) =>
