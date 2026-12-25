@@ -39,7 +39,8 @@ async function contentBoxes(page: Page) {
       range.selectNodeContents(n);
       [...range.getClientRects()].forEach(add);
     }
-    document.querySelectorAll("img, video, button, a, input").forEach((el) => {
+    // A picture behind a whole section is scenery, not something to read.
+    document.querySelectorAll("img:not(.project-scene), video, button, a, input").forEach((el) => {
       if (!corner.contains(el) && el.checkVisibility({ visibilityProperty: true })) add(el.getBoundingClientRect());
     });
     return boxes;

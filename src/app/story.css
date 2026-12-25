@@ -214,7 +214,7 @@ mark {
   border-radius: 22px;
   background: #0f1a30;
   color: #e6edf9;
-  font-family: var(--font-mono);
+  font-family: var(--font-jetbrains), monospace;
   font-size: 13.5px;
   line-height: 1.65;
 }

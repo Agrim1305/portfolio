@@ -22,7 +22,7 @@ import "@/app/story.css";
 
 type Theme = { cover: string; accent: string; ink: string; title?: string };
 
-const THEMES: Record<string, Theme> = {
+export const THEMES: Record<string, Theme> = {
   internship: { cover: "#101a3d", accent: "#ff7a35", ink: "#1f0e05" },
   "decision-guard": { cover: "#0b2f6e", accent: "#0c66e4", ink: "#fff", title: "#fff" },
   metaplay: { cover: "#1d0d14", accent: "#ff7d92", ink: "#22040b" },

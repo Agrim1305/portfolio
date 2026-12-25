@@ -233,7 +233,7 @@ test.describe("keys and the browser's own ways to move", () => {
     const find = (text: string) =>
       page.evaluate((t) => (window as unknown as { find: (t: string) => boolean }).find(t), text);
     await page.evaluate(() => getSelection()!.collapse(document.body, 0));
-    expect(await find("forced hosting moves")).toBe(true);
+    expect(await find("then it went offline")).toBe(true);
     await expectRest(page, "p-metaplay");
     expect(await find("Partnering with AI in the Workplace")).toBe(true);
     await expectRest(page, "certs");

@@ -73,6 +73,9 @@ export type Project = Star & {
   /** The name where there is no room for the full title. */
   shortTitle?: string;
   telling: Telling;
+  /** The four with a screen of their own on the home page: its one line and
+      the number beside the demo. */
+  screen?: { line: string; number: Omit<Metric, "proof"> };
   /** Short tag shown above the title, e.g. "Live · 2025". */
   status: string;
   period: string;
@@ -249,6 +252,10 @@ export const projects: Project[] = [
         },
       ],
       flow: ["A new Jira ticket", "Search finds the closest decisions", "Four rules run in order", "An alert, with its evidence"],
+    },
+    screen: {
+      line: "I wrote a rule engine that spots when new work breaks an old decision.",
+      number: { value: "8 of 10", label: "of its warnings were right, on 30 tickets I did not write" },
     },
     status: "Atlassian Codegeist 2026 entry",
     period: "Dec 2026",
@@ -476,6 +483,10 @@ export const projects: Project[] = [
         },
       ],
       flow: ["Live game data", "My server", "PostgreSQL", "Your shelf"],
+    },
+    screen: {
+      line: "I brought a dead university project back, and kept it alive.",
+      number: { value: "0 of 1,200", label: "fake sign-ins got through, so accounts stay safe" },
     },
     status: "Live · Built 2025, deployed 2026",
     period: "Mar 2025 to Jun 2025, deployed to production Jun 2026",
@@ -831,6 +842,10 @@ export const projects: Project[] = [
       ],
       flow: ["Real streets", "Every step has a cost", "A* checks the promising ones first", "The cheapest route"],
     },
+    screen: {
+      line: "I wrote the search behind a map app, from scratch.",
+      number: { value: "77%", label: "fewer junctions checked than Dijkstra, in the middle case" },
+    },
     status: "Live demo · 2026",
     period: "Mar 2026 to Nov 2026",
     role:
@@ -976,6 +991,10 @@ export const projects: Project[] = [
         },
       ],
       flow: ["A parent searches", "They find a squad", "They send an enquiry", "The owners get it straight away"],
+    },
+    screen: {
+      line: "My first client: I scoped it, designed it, built it and launched it.",
+      number: { value: "10+", label: "new clients since the site went live" },
     },
     status: "Live · Freelance, 2026",
     period: "Aug 2026 to Sep 2026",

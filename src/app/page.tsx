@@ -6,10 +6,11 @@ import { Page } from "@/components/frame/page";
 import { StepScroll } from "@/components/frame/step-scroll";
 import { Hero } from "@/components/hero";
 import { Nav } from "@/components/nav";
+import { ProjectSection } from "@/components/project-section";
 import { StoryWindow } from "@/components/story-window";
 import { Viemo } from "@/components/viemo";
 import { caseStudyPath, type Project } from "@/lib/projects";
-import { FIRST_PROJECT, leadProjects, moreProjects } from "@/lib/sections";
+import { leadProjects, moreProjects } from "@/lib/sections";
 import "./sections.css";
 
 function CaseLink({ project }: { project: Project }) {
@@ -20,7 +21,7 @@ function CaseLink({ project }: { project: Project }) {
   );
 }
 
-/* The redesign so far. Hero, Viemo Capital and Contact are finished; every
+/* The redesign so far. Hero, Viemo Capital, the four lead projects and Contact are finished; every
    other section is a placeholder in its right place, name and colours, with
    copy already on the site. */
 export default function Home() {
@@ -31,15 +32,9 @@ export default function Home() {
       <main>
         <Hero />
         <Viemo />
-        {leadProjects.map((p) => {
-          const id = `p-${p.slug}`;
-          return (
-            <Page key={id} id={id} title={p.title} anchor={id === FIRST_PROJECT ? "work" : undefined}>
-              <p>{p.oneLiner}</p>
-              <CaseLink project={p} />
-            </Page>
-          );
-        })}
+        {leadProjects.map((p) => (
+          <ProjectSection key={p.slug} project={p} />
+        ))}
         <Page id="more" title="More work">
           <ul className="page-list">
             {moreProjects.map((p) => (

@@ -424,7 +424,12 @@ function settle() {
 
 function onResize() {
   if (stepped() && pages.length) land(at());
-  else update();
+  onContent();
+}
+
+/* What a section holds can grow by itself: a demo arrives, a tab opens. */
+function onContent() {
+  update();
   // A section that scrolls must be reachable by keyboard.
   document.querySelectorAll<HTMLElement>(".page-scroll, [data-panels] > *").forEach((s) => {
     if (stepped() && s.scrollHeight - s.clientHeight > 1) s.tabIndex = 0;
@@ -465,6 +470,9 @@ export function startStepScroll() {
     idle = window.setTimeout(settle, 260);
   };
 
+  const content = new ResizeObserver(onContent);
+  document.querySelectorAll(".page-scroll > *").forEach((el) => content.observe(el));
+
   const wasStepped = stepped();
   root().toggleAttribute("data-step", STEP_SCROLL && mq.matches);
   // Coming from another page the layout has just changed, so find the place
@@ -489,6 +497,7 @@ export function startStepScroll() {
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
   return () => {
     clearTimeout(idle);
+    content.disconnect();
     halt();
     cancelAnimationFrame(slideFrame);
     hold(null);
