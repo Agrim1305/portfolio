@@ -147,7 +147,7 @@ function useFirstChapter(here: boolean, panel: number) {
     }
     if (tried.current) return;
     tried.current = true;
-    if (panel !== 0 || !stepping()) return;
+    if (panel !== 0) return;
     let frame = 0;
     let last = 0;
     let shown = 0;

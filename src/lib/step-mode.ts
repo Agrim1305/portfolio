@@ -1,8 +1,8 @@
-/* One gesture, one section. Off: the home page is an ordinary scrolling page,
-   at every size. This is the only switch. */
-export const STEP_SCROLL: boolean = false;
+/* One gesture, one section. This is the only switch: set it to false and the
+   home page is an ordinary scrolling page, with nothing else to change. */
+export const STEP_SCROLL = true;
 
-/* Where the page steps, when it does: motion allowed, and a screen tall enough to hold a
+/* Where the page steps: motion allowed, and a screen tall enough to hold a
    section. Everywhere else, and with JavaScript off, it scrolls normally. */
 export const STEP_QUERY = [
   "(prefers-reduced-motion: no-preference) and (min-width: 921px) and (min-height: 620px)",
