@@ -30,13 +30,6 @@ const watch = (w: () => void) => {
 /* The section on screen, and whether it has more to read below. */
 export const useView = () => useSyncExternalStore(watch, () => view, () => NOWHERE);
 
-/* Calls `listener` with the page's scroll position whenever it moves. */
-export function onPageScroll(listener: (y: number) => void) {
-  const onScroll = () => listener(window.scrollY);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  return () => window.removeEventListener("scroll", onScroll);
-}
-
 /* ---- The pages ---- */
 
 let pages: HTMLElement[] = [];

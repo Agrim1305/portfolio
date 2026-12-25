@@ -304,7 +304,7 @@ export const projects: Project[] = [
     situation:
       "The course supplied a single-threaded video player. Every frame was decoded, run through its chain of effects and shown on one thread.",
     task:
-      "Individual coursework. Re-engineer the player to process frames on several threads without changing a single pixel of the output, and keep seeking and playback correct while frames finish out of order. Built with Claude Code, with every change reviewed and checked against the tests.",
+      "Individual coursework. Re-engineer the player to process frames on several threads without changing a single pixel of the output, and keep seeking and playback correct while frames finish out of order. AI-assisted, with every change reviewed and tested.",
     actions: [
       {
         title: "Split decoding from processing.",

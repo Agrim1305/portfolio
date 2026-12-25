@@ -1,7 +1,7 @@
 import { Mail } from "lucide-react";
 import { CopyEmail } from "@/components/frame/copy-email";
 import { Page } from "@/components/frame/page";
-import { GITHUB_URL, GithubIcon, LINKEDIN_URL, LinkedinIcon } from "@/components/social-links";
+import { SocialLinks } from "@/components/social-links";
 
 const EMAIL = "agrimsh22@gmail.com";
 
@@ -17,12 +17,7 @@ export function Contact() {
           </a>
           <CopyEmail email={EMAIL} />
         </div>
-        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-          <GithubIcon />
-        </a>
-        <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-          <LinkedinIcon />
-        </a>
+        <SocialLinks />
       </div>
       <footer>
         <span>© 2026 Agrim Sharma</span>

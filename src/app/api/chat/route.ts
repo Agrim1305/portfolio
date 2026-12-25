@@ -11,7 +11,7 @@ const MAX_TOKENS = 600;
 
 // Per-IP rate limit, to stop one visitor burning API credits. The window
 // slides: each message counts for ten minutes after it is sent.
-// ponytail: in memory, so each server instance counts on its own and a cold
+// In memory, so each server instance counts on its own and a cold
 // start forgets; a Vercel Firewall rate-limit rule on /api/chat is the upgrade
 // if abuse ever gets past it. The monthly spend limit in the Claude Console is
 // the hard backstop.

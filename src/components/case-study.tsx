@@ -371,7 +371,6 @@ export function StarStory({
                 tabIndex={0}
                 role="region"
                 aria-label={`Code from ${story.deepDive.code.file}`}
-                data-lenis-prevent-horizontal
                 className="overflow-x-auto p-4 font-mono text-[13px] leading-[1.7] text-[#D6D3CD]"
               >
                 <code>{story.deepDive.code.source}</code>

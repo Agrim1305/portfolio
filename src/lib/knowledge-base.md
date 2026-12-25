@@ -164,8 +164,9 @@ Skills: Customer Service, Teamwork.
 ## How Agrim Works (engineering principles)
 
 1. Understands the code he writes. Can walk through any line and explain
-   why it's there. Verifies any library or AI-generated code before it
-   goes in, so he can fix it when it breaks and answer for it in review.
+   why it's there. Verifies any library before it goes in, and reviews and
+   tests every change, so he can fix it when it breaks and answer for it in
+   review.
 2. Ships, then improves. Gets a working version live early and refines
    from real feedback rather than guessing on a whiteboard.
 3. Writes code other people can read. Clear and predictable, so the
@@ -253,7 +254,8 @@ request, and waiting for a review before anything merges.
 
 **How do you use AI tools in your work, and where do you draw the line on
 relying on them?**
-Agrim treats AI tools as something to verify, not trust blindly. He
+Agrim works with AI-assisted tools, and he reviews and tests every change
+himself. He treats AI tools as something to verify, not trust blindly. He
 follows a personal rule of never committing code he can't explain line by
 line, and adds his own comment to any AI-generated code chunk before
 accepting it. He'll use AI to move faster on boilerplate or to unblock

@@ -3,7 +3,7 @@ import { AskCard } from "@/components/ask-agrim";
 import { HeroCloud } from "@/components/cloud";
 import { HeroCells } from "@/components/frame/hero-cells";
 import { QuickRead } from "@/components/frame/quick-read";
-import { GITHUB_URL, GithubIcon, LINKEDIN_URL, LinkedinIcon } from "@/components/social-links";
+import { SocialLinks } from "@/components/social-links";
 import { roles } from "@/lib/experience";
 
 /* The first screen. All of it is in the server's HTML, name first: the name
@@ -29,12 +29,7 @@ export function Hero() {
               <Mail aria-hidden />
               <span className="wide-only">agrimsh22@gmail.com</span>
             </a>
-            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-              <GithubIcon />
-            </a>
-            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-              <LinkedinIcon />
-            </a>
+            <SocialLinks />
             <QuickRead />
           </div>
         </div>

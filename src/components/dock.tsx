@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Sparkle, X } from "lucide-react";
 import { CLOUD_LABEL, Cloud, useReaction, type Mood } from "@/components/cloud";
-import { onPageScroll } from "@/lib/step-scroll";
 import { useSectionQuestion } from "@/lib/section-questions";
 
 // The cloud has flown from the hero to its dock, and the Ask card folded
@@ -307,18 +306,18 @@ export function Dock({
       card.style.visibility = t === 1 ? "hidden" : "";
       card.style.pointerEvents = t > 0.5 ? "none" : "";
     };
+    const onScroll = () => place(window.scrollY);
     const onResize = () => {
       measure();
-      place(window.scrollY);
+      onScroll();
     };
 
     heroCloud.style.visibility = "hidden";
-    measure();
-    place(window.scrollY);
-    const offScroll = onPageScroll(place);
+    onResize();
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     return () => {
-      offScroll();
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       cloud.style.transform = "";
       cloud.style.removeProperty("--scale");
