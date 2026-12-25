@@ -12,13 +12,14 @@ content are my own.
 - **Next.js** (App Router) and **React**
 - **TypeScript**
 - **Tailwind CSS v4**
-- A streaming **AI assistant** ("Ask about Agrim") backed by the Anthropic API,
-  grounded in a local knowledge base (`src/lib/knowledge-base.md`)
-- A dark, warm-neutral design with one orange accent: Bricolage Grotesque
-  headings, large rounded cards, and Aris, a small cloud that flies from the
-  hero to the corner and opens the chat. Project cards grow into their case
-  studies, photo rows scroll sideways natively, and every animation has a
-  `prefers-reduced-motion` path
+- **Aris**, a streaming AI assistant backed by the Anthropic API, who answers
+  only from my notes (`src/lib/knowledge-base.md` and the project data)
+- A home page of 14 full screens, each with its own colours, set in IBM Plex
+  Sans. One scroll moves one screen where motion is allowed and the window is
+  tall enough. Everywhere else it is an ordinary page, and every animation has
+  a `prefers-reduced-motion` path
+- Demos a visitor can try, running the real code of Decision Guard and
+  Pathfinder in the browser
 - Case study pages for every project (`/projects/[slug]`), generated from a
   single data file (`src/lib/projects.ts`) that also feeds the AI assistant
 - Deployed on **Vercel**
@@ -57,5 +58,5 @@ public/          Images and the resume PDF
 - Security headers (CSP, HSTS, X-Frame-Options, and others) are configured in
   `next.config.ts`.
 - Images are optimised and served through the Next.js image pipeline.
-- `/api/chat` streams responses from Claude and answers only from the knowledge
-  base, with a small in-memory rate limit.
+- `/api/chat` streams responses from Claude and answers only from my notes, with
+  a small in-memory rate limit.

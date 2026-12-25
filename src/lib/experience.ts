@@ -2,7 +2,7 @@
    role's story panel and (through the knowledge base) the chat assistant
    all read from this file. */
 
-import { starAsKnowledge, type Metric, type Star } from "./projects.ts";
+import { starAsKnowledge, type Metric, type Star, type Telling } from "./projects.ts";
 import {
   COACHING_PHOTO_CONSENT,
   awardPhoto,
@@ -17,6 +17,8 @@ export type Role = {
   id: string;
   role: string;
   org: string;
+  /** The name of its story, where that is not the organisation. */
+  title?: string;
   /** A shorter organisation for the role list, where the full one runs long. */
   listOrg?: string;
   dates: string;
@@ -27,6 +29,8 @@ export type Role = {
   beats?: typeof mergerStory;
   /** Told as Situation, Task, Action, Result instead of the description. */
   story?: Star;
+  /** The story in everyday words, told first. */
+  telling?: Telling;
 };
 
 export const roles: Role[] = [
@@ -44,6 +48,31 @@ export const roles: Role[] = [
       { value: "31", label: "merged pull requests" },
     ],
     photos: [],
+    telling: {
+      about:
+        "Viemo Capital is an Adelaide consulting firm that mentors and invests in early-stage startups. As its AI intern I built an assistant that sits in on meetings, answers out loud and keeps the notes.",
+      mark: "answers out loud",
+      situation: "In a meeting, nobody waits for a slow answer. And a note taker that quietly stops is worse than none.",
+      task: "Own it end to end: the voice pipeline, the data model, the debugging, and the cost.",
+      steps: [
+        {
+          title: "Made it answer in time",
+          line: "Speech in, answer out, in a median of 1.9 seconds.",
+          action: 0,
+        },
+        {
+          title: "Found a bug nobody could see",
+          line: "The notes froze after about four minutes. Nothing crashed, so nobody knew.",
+          action: 1,
+        },
+        {
+          title: "Measured every change",
+          line: "I built a tool that replays whole meetings and scores the result.",
+          action: 6,
+        },
+      ],
+      flow: ["Someone asks", "Speech becomes text", "Claude answers from the meeting", "It speaks, 1.9 s later"],
+    },
     story: {
       situation:
         "An assistant that listens to a live meeting has to do four hard things at once. It has to answer out loud fast enough to feel like conversation. It must not mistake its own voice for a question. Its summaries have to keep working as the meeting gets longer. And it is handling people's private conversations, so nothing can be processed or sent without their say.",
@@ -105,6 +134,7 @@ export const roles: Role[] = [
     id: "president",
     role: "President",
     org: "Adelaide University Tennis Club",
+    title: "One tennis club",
     dates: "Jul 2024 to Mar 2026",
     description:
       "Turned a dormant club into Club of the Year 2025, growing active membership from about 10 to 100+ in 18 months and lifting regular participation by 75%, by recruiting and leading an 8-person committee, merging with the UniSA club and securing $7,000+ in grants. I also ran the competitive program end to end: the club's entries in the University Tennis League, UniSport Nationals and the SA Challenge, internal tournaments, and a regular calendar of social tennis. I co-authored the merged club's constitution and designed its new logo.",
@@ -118,12 +148,33 @@ export const roles: Role[] = [
     ],
     photos: [awardPhoto, ...clubPhotos],
     beats: mergerStory,
+    telling: {
+      about: "Two clubs, two committees and two coaches became one.",
+      mark: "became one",
+      situation: "Adelaide and UniSA were merging, so our two tennis clubs had to merge too.",
+      task: "Run our side of it, and keep both committees, both coaches and the University on side.",
+      steps: [
+        {
+          title: "Found the common ground",
+          line: "I worked out what each committee wanted, then led the merged constitution until both sides were happy to sign.",
+        },
+        {
+          title: "Kept both coaches",
+          line: "They ran separate businesses, each loyal to a different club. We agreed a three-month trial together before locking anything in.",
+        },
+        {
+          title: "Did the handover myself",
+          line: "Facilities, nets, fencing, spare rackets and the full asset register, with member feedback all the way through.",
+        },
+      ],
+    },
   },
   {
     id: "coaching",
     role: "Tennis Coach and Assistant Head Coach",
     org: "Tea Tree Gully Tennis Club · Adelaide Rising Stars Tennis Academy",
     listOrg: "Tea Tree Gully · Adelaide Rising Stars",
+    title: "Coaching",
     dates: "Mar 2024 to Present",
     description:
       "I coach 10+ sessions a week at Tea Tree Gully Tennis Club for more than fifty clients, from juniors to adults, one-on-one and in groups. I coach for both the club and the academy, which run side by side at Tea Tree Gully, with private players from beginner to performance level. I run junior and performance squads of up to thirty players in a two-hour block, setting the drill plan and directing assistant coaches across four courts. It has made me good at explaining the same idea a few different ways until it clicks, and at keeping a big group moving on one plan.",
@@ -134,6 +185,26 @@ export const roles: Role[] = [
       { value: "4", label: "courts run at once" },
     ],
     photos: COACHING_PHOTO_CONSENT ? [coachingPhoto] : [],
+    telling: {
+      about: "Explaining one idea a few different ways until it clicks.",
+      mark: "until it clicks",
+      situation: "Squads of up to thirty players, on four courts, in a two-hour block.",
+      task: "Keep a big group moving on one plan, and get every player better.",
+      steps: [
+        {
+          title: "Set the plan",
+          line: "I set the drills and direct the assistant coaches across four courts.",
+        },
+        {
+          title: "Explain it again, differently",
+          line: "When an idea does not land, I find another way to say it.",
+        },
+        {
+          title: "Coach one-on-one",
+          line: "Private players too, from beginner to performance level.",
+        },
+      ],
+    },
   },
   {
     id: "retail",
@@ -160,7 +231,7 @@ function roleAsKnowledge(r: Role): string {
     `Numbers: ${r.stats.map((s) => `${s.value} ${s.label}`).join("; ")}.`,
   ];
   if (r.beats) lines.push("", ...r.beats.map((b) => `${b.label}: ${b.text}`));
-  if (r.story) lines.push("", ...starAsKnowledge(r.story));
+  if (r.story) lines.push("", ...starAsKnowledge(r.story, r.org));
   return lines.join("\n");
 }
 

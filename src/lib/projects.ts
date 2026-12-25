@@ -32,6 +32,22 @@ export type ProjectMedia =
 
 /* A real capture of the project running, beyond the card's: a page in a
    browser or a terminal, shown whole in the case study. */
+/* Rounded-down figures, except the dated clicks, which are exact. */
+export type Growth = {
+  line: string;
+  mark: string;
+  /** Clicks from Google Search in the 28 days before each date. */
+  clicks: { date: string; day: number; clicks: number }[];
+  source: string;
+  /** The two beside the picture on the home page, and the four in the story. */
+  short: Omit<Metric, "proof">[];
+  facts: Omit<Metric, "proof">[];
+  next: string;
+  /** Four searches, for the Data tab of "Security, AI and data". Dated, so exact. */
+  searches: { term: string; shown: number; clicks: number }[];
+  searchesSource: string;
+};
+
 export type ProjectScreen = { src: string; alt: string; width: number; height: number };
 
 /* A piece of work told as Situation, Task, Action, Result. Case studies and
@@ -53,9 +69,30 @@ export type Star = {
   };
 };
 
+/* The same story in everyday words, told first: a sentence or two for each of
+   the four parts, with the Star's own detail one click beneath. */
+export type Telling = {
+  about: string;
+  /** The phrase inside `about` to remember it by. */
+  mark: string;
+  situation: string;
+  task: string;
+  /** `action` is the index of the Star action that goes into the detail. */
+  steps: { title: string; line: string; action?: number }[];
+  /** How it works, left to right. */
+  flow?: string[];
+};
+
 export type Project = Star & {
   slug: string;
   title: string;
+  /** The name where there is no room for the full title. */
+  shortTitle?: string;
+  telling: Telling;
+  /** On the home page: its one line, and the number to remember it by. */
+  screen: { line: string; number: Omit<Metric, "proof"> };
+  /** What Google shows about a client's site, by date. */
+  growth?: Growth;
   /** Short tag shown above the title, e.g. "Live · 2025". */
   status: string;
   period: string;
@@ -79,33 +116,66 @@ export type Project = Star & {
   gallery?: Extract<ProjectMedia, { kind: "photo" }>[];
 };
 
-/* How many end-to-end tests the suite has. `npx playwright test --list` lists
-   each one twice, for desktop and for mobile (394 listings, 88 of which skip
-   by design), so this is half its total. The Aris case study and the Selected
-   work header both quote it; update it here when the suite changes. */
-export const E2E_TESTS = 197;
+/* How many end-to-end tests the suite has, each counted once. Most run twice,
+   on a desktop screen and on a phone, and still count as one. To count them:
+   take the total from `npx playwright test --list`, which lists every test for
+   both screens, leave out `screenshots.spec.ts`, which is a tool, and halve it.
+   A test parked with `test.fixme` runs nowhere, so it does not count either.
+   Aris's card and story, his notes, and What I can do quote it; update it here
+   when the suite changes. */
+export const E2E_TESTS = 307;
 
 export const projects: Project[] = [
   {
     slug: "portfolio-ai-assistant",
     title: "Aris, the portfolio AI assistant",
+    shortTitle: "Aris",
+    telling: {
+      about:
+        "The assistant on this site. It answers only from my notes.",
+      mark: "only from my notes",
+      situation: "Recruiters skim. An assistant only helps if it never invents a fact about me.",
+      task: "Make every answer trace back to my notes, and keep the key and the budget safe.",
+      steps: [
+        {
+          title: "One source of truth",
+          line: "It answers from my notes, which are one file. If the answer is not there, it says so.",
+          action: 0,
+        },
+        {
+          title: "The key never leaves my server",
+          line: "The browser talks to my server, and only my server talks to the model.",
+          action: 1,
+        },
+        {
+          title: "It can act, but I check every action",
+          line: "It can name a project to open. My code builds the link, never the model.",
+          action: 3,
+        },
+      ],
+      flow: ["You ask", "My server checks it", "Claude reads only my notes", "You get a streamed answer"],
+    },
+    screen: {
+      line: "Ask it about me. If it is not in my notes, it says so.",
+      number: { value: String(E2E_TESTS), label: "automatic checks pass, on phones and computers" },
+    },
     status: "Live · May 2026, rebuilt Oct 2026",
     period: "May 2026 to Nov 2026",
     role: "Solo build",
     oneLiner:
-      "Let recruiters ask my portfolio direct questions and get grounded answers in seconds, with an assistant that only answers from a knowledge base I wrote and says when it doesn't know.",
-    emphasis: "only answers from a knowledge base I wrote",
+      "Let recruiters ask my portfolio direct questions and get grounded answers in seconds, with an assistant that only answers from my notes and says when it doesn't know.",
+    emphasis: "only answers from my notes",
     summary:
-      `An assistant that answers only from a knowledge base I wrote, behind my own rate-limited server route, covered by a ${E2E_TESTS}-test suite.`,
+      `An assistant that answers only from my notes, behind my own rate-limited server route, covered by a ${E2E_TESTS}-test suite.`,
     situation:
       "Recruiters skim. An assistant that answers their questions directly is only worth having if it never invents a date, a number or a claim about me. A public endpoint that calls a paid model is also something people will try to abuse, through cost or through prompt injection.",
     task:
-      "A solo build with two requirements I set myself: every answer traces back to something I wrote, and the API key and the budget stay safe on a public site.",
+      "A solo build with two requirements I set myself: every answer traces back to my notes, and the API key and the budget stay safe on a public site.",
     actions: [
       {
         title: "Gave the assistant one source of truth.",
         detail:
-          "Its only permitted source is one knowledge base file, and its instructions tell it to say it does not know instead of inferring. Project facts are generated from the same data file that renders this page, so the site and the assistant cannot drift apart.",
+          "Its only permitted source is my notes, kept in one file, and its instructions tell it to say it does not know instead of inferring. Project facts are generated from the same data file that renders this page, so the site and the assistant cannot drift apart.",
       },
       {
         title: "Kept the model provider behind my own server.",
@@ -120,7 +190,7 @@ export const projects: Project[] = [
       {
         title: "Let the assistant act, without trusting it.",
         detail:
-          "Aris can look a project up or open its case study through Claude tool calling. Both tools are read-only. The model only ever supplies a project slug. The server checks it against the list of real projects and builds the URL itself, and the browser checks again. A cap of three tool rounds means one visitor message can never cost more than four API calls.",
+          "Through Claude tool calling, Aris can look a project up, open its case study, show a section of the page, or start an email to me. None of these sends, saves or deletes anything: only the visitor can send the email. The model supplies a name from a fixed list, or a few plain words about what the email is for. The server checks that and builds the rest itself, and the browser checks again. A cap of three tool rounds means one visitor message can never cost more than four API calls.",
       },
       {
         title: "Planned for failure.",
@@ -134,8 +204,8 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Live on agrimsharma.com. The end-to-end suite passes, including every accessibility check, and the API key has never reached the browser. The worst a successful prompt injection can do is open one of my own project pages.",
-    resultHighlights: ["every accessibility check", "open one of my own project pages"],
+      "Live on agrimsharma.com. The end-to-end suite passes, including every accessibility check, and the API key has never reached the browser. The worst a successful prompt injection can do is move the visitor to another page of my own site, or show them a draft email that only they can send.",
+    resultHighlights: ["every accessibility check", "another page of my own site"],
     metrics: [
       {
         value: String(E2E_TESTS),
@@ -150,7 +220,7 @@ export const projects: Project[] = [
       body: [
         "Aris can open a case study on your screen. The obvious way to build that is to let the model return a link. Then a visitor can ask it to open any address on the internet, and the only defence is whether the model refuses. Models can be talked into things, so that is the wrong place for the guarantee.",
         "Instead the model can only name a project by its slug. The server looks the slug up in the same data file that builds the site, and writes the URL itself. An unknown slug comes back to the model as an error. The browser then checks again that the address is exactly a listed project page on this site before it opens anything.",
-        "Both tools are read-only, and a cap of three tool rounds bounds the cost of every message. So the worst a successful prompt injection can do is open one of my own project pages.",
+        "The other tools are as narrow. They read a project, show a section of this page, or put up a draft email that only the visitor can send. A cap of three tool rounds bounds the cost of every message. So the worst a successful prompt injection can do is move the visitor to another page of my own site, or show them a draft they did not ask for.",
       ],
       code: {
         file: "src/lib/aris-tools.ts",
@@ -182,6 +252,35 @@ export const projects: Project[] = [
   {
     slug: "decision-guard",
     title: "Decision Guard",
+    telling: {
+      about:
+        "Software teams plan their work in an app called Jira, and forget what they agreed. Type a task and my real engine checks it, here in your browser.",
+      mark: "my real engine checks it, here in your browser",
+      situation: "Teams write decisions down, then forget them. AI coding agents never saw them at all.",
+      task: "Build it alone, with two rules: every alert explains itself, and it stays quiet when it is not sure.",
+      steps: [
+        {
+          title: "One engine, three places",
+          line: "People see it in Jira, ask it through Rovo, and coding agents check it before they edit.",
+          action: 0,
+        },
+        {
+          title: "Rules decide, not a model",
+          line: "So every alert can show the exact line it came from.",
+          action: 1,
+        },
+        {
+          title: "Tested on tickets I did not write",
+          line: "I ran 30 blind tickets once and published every miss.",
+          action: 2,
+        },
+      ],
+      flow: ["A new Jira ticket", "Search finds the closest decisions", "Four rules run in order", "An alert, with its evidence"],
+    },
+    screen: {
+      line: "I wrote a rule engine that spots when new work breaks an old decision.",
+      number: { value: "8 of 10", label: "of its warnings were right, on 30 tickets I did not write" },
+    },
     status: "Atlassian Codegeist 2026 entry",
     period: "Dec 2026",
     role: "Solo build",
@@ -293,6 +392,36 @@ export const projects: Project[] = [
   {
     slug: "concurrent-video-player",
     title: "Concurrent Video Player",
+    shortTitle: "Video Player",
+    telling: {
+      about:
+        "The old player did everything one step at a time. Mine splits the work across the whole computer, and the picture stays exactly the same.",
+      mark: "the picture stays exactly the same",
+      situation: "Every frame was decoded, processed and shown on one thread.",
+      task: "Use many threads without changing a single pixel, and keep seeking correct.",
+      steps: [
+        {
+          title: "Many workers, one decoder",
+          line: "One thread reads the video. A pool of workers does the heavy part.",
+          action: 0,
+        },
+        {
+          title: "Seeking never shows a stale frame",
+          line: "Every jump gets a new number, and late frames with an old number are dropped.",
+          action: 2,
+        },
+        {
+          title: "Found why frames went missing",
+          line: "The workers were starving the thread that draws. I fixed the priorities and the clock.",
+          action: 3,
+        },
+      ],
+      flow: ["One decoder", "A pool of workers", "A clock keeps them in order", "Your screen"],
+    },
+    screen: {
+      line: "A video player that shares out its work, so it runs faster.",
+      number: { value: "3.7x", label: "faster, with not one frame changed" },
+    },
     status: "Java · 2026",
     period: "Oct 2026",
     role: "Individual coursework, Cloud and Concurrent Programming",
@@ -304,7 +433,7 @@ export const projects: Project[] = [
     situation:
       "The course supplied a single-threaded video player. Every frame was decoded, run through its chain of effects and shown on one thread.",
     task:
-      "Individual coursework. Re-engineer the player to process frames on several threads without changing a single pixel of the output, and keep seeking and playback correct while frames finish out of order. Built with Claude Code, with every change reviewed and checked against the tests.",
+      "Individual coursework. Re-engineer the player to process frames on several threads without changing a single pixel of the output, and keep seeking and playback correct while frames finish out of order. AI-assisted, with every change reviewed and tested.",
     actions: [
       {
         title: "Split decoding from processing.",
@@ -358,6 +487,35 @@ export const projects: Project[] = [
   {
     slug: "metaplay",
     title: "MetaPlay",
+    telling: {
+      about:
+        "It is a game library with friends and reviews. Five of us built it for a course, then it went offline. I went back alone, and my version first went live in June 2026. The hardest part to get right was sign-in, so try to break it.",
+      mark: "first went live in June 2026",
+      situation: "A five-person university project. A year later it was offline and the sign-in was broken.",
+      task: "Nobody asked me to. I decided it should be live, so getting it there was mine alone.",
+      steps: [
+        {
+          title: "Took it to production alone",
+          line: "The course was over and the project was offline. I fixed it and put it live.",
+          action: 2,
+        },
+        {
+          title: "Kept it alive",
+          line: "Two hosts forced a move. The second meant changing every query to a new database.",
+          action: 3,
+        },
+        {
+          title: "Built passkey sign-in, then attacked it",
+          line: "My own attack tests found a real bug, and I fixed it.",
+          action: 6,
+        },
+      ],
+      flow: ["Live game data", "My server", "PostgreSQL", "Your shelf"],
+    },
+    screen: {
+      line: "I brought a dead university project back, and kept it alive.",
+      number: { value: "0 of 1,200", label: "fake sign-ins got through, so accounts stay safe" },
+    },
     status: "Live · Built 2025, deployed 2026",
     period: "Mar 2025 to Jun 2025, deployed to production Jun 2026",
     role: "Front-end to back-end integration, auth and schema in a team of five",
@@ -366,7 +524,7 @@ export const projects: Project[] = [
       "Took a finished five-person team assignment to a live product on my own, and kept it running through two forced hosting moves.",
     emphasis: "a live product on my own",
     summary:
-      "A team assignment I took to production alone a year after the course ended. Live since June 2026, now with passkey sign-in I built and attacked myself.",
+      "A team assignment I took to production alone a year after the course ended. It first went live in June 2026, now with passkey sign-in I built and attacked myself.",
     situation:
       "MetaPlay started as a five-person university project: one place to discover games, build a collection and review them, backed by real game data instead of a static seed list. When the course ended, so did everyone's involvement. A year later it was not deployed anywhere, and the sign-in and deployment configuration no longer worked.",
     task:
@@ -410,12 +568,12 @@ export const projects: Project[] = [
       {
         title: "Found what makes sign-in slow.",
         detail:
-          "In a local copy of the production path, 98% of sign-in time was 8 database round trips made one after another. Moving the database next to the app cut the slowest 1% of verify requests from about 600 ms to under 20 ms in that test. Faster code could not have done it.",
+          "In a local copy of the production path, 98% of sign-in time was 8 database round trips made one after another. Moving the database next to the app takes the slowest step from 0.65 seconds to 0.017 in that test. Faster code could not have done it. The database has not moved yet.",
       },
     ],
     result:
-      "Live since June 2026 with collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes, its schema has grown from the 9 tables I designed to 12, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
-    resultHighlights: ["Live since June 2026", "none of 1,200 simulated passkey attacks got in"],
+      "First went live in June 2026. It has collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes, its schema has grown from the 9 tables I designed to 12, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
+    resultHighlights: ["First went live in June 2026", "none of 1,200 simulated passkey attacks got in"],
     metrics: [
       { value: "Live", label: "publicly deployed" },
       {
@@ -487,6 +645,35 @@ export const projects: Project[] = [
   {
     slug: "pacific-village-explorer",
     title: "Pacific Village Explorer",
+    telling: {
+      about:
+        "A council deciding where to rebuild cannot see its own coast in twenty years. This map lets them drag the year and look.",
+      mark: "lets them drag the year and look",
+      situation: "A council deciding where to rebuild cannot see its own coastline in twenty years.",
+      task: "Own the AI engine, and help decide what to build and what to cut.",
+      steps: [
+        {
+          title: "Simple beat impressive",
+          line: "We chose a plain 2D map over a 3D one, because the real limit was usability.",
+          action: 0,
+        },
+        {
+          title: "Built the AI engine",
+          line: "It gave advice for one village and one place at risk, not generic climate tips.",
+          action: 1,
+        },
+        {
+          title: "Then cut it",
+          line: "The demo was stronger without it, so we left it out.",
+          action: 3,
+        },
+      ],
+      flow: ["Open the island", "Drag the year", "See what floods", "Plan around it"],
+    },
+    screen: {
+      line: "Shows a village what the sea could cover, year by year, to 2100.",
+      number: { value: "Top 12", label: "of 75 submissions, built in 44 hours" },
+    },
     status: "Top 12 finalist · 2026 Humanitarian Innovation Hackathon",
     period: "July 2026, 44 hours",
     role: "Led the AI recommendation engine in a three-person team",
@@ -662,6 +849,35 @@ export const projects: Project[] = [
   {
     slug: "pathfinder",
     title: "Pathfinder",
+    telling: {
+      about:
+        "Two searches look for the same walk on the real streets of Adelaide. One looks everywhere. The other aims for the finish, so it does far less work.",
+      mark: "aims for the finish, so it does far less work",
+      situation: "The shortest route is not always the cheapest one, and a basic search ignores that.",
+      task: "Find out how much better each algorithm is, and why.",
+      steps: [
+        {
+          title: "Written from scratch",
+          line: "Three search algorithms in Python, with no libraries.",
+          action: 0,
+        },
+        {
+          title: "Taken to a real city",
+          line: "It runs on 7,539 real street junctions, and you can race them yourself.",
+          action: 4,
+        },
+        {
+          title: "Checked against an expert library",
+          line: "300 random walks compared with NetworkX. Every shortest distance matched.",
+          action: 5,
+        },
+      ],
+      flow: ["Real streets", "Every step has a cost", "A* checks the promising ones first", "The cheapest route"],
+    },
+    screen: {
+      line: "I wrote the search behind a map app, from scratch.",
+      number: { value: "77%", label: "fewer junctions checked than Dijkstra, in the middle case" },
+    },
     status: "Live demo · 2026",
     period: "Mar 2026 to Nov 2026",
     role:
@@ -783,14 +999,74 @@ export const projects: Project[] = [
   {
     slug: "adelaide-rising-stars",
     title: "Adelaide Rising Stars",
+    telling: {
+      about:
+        "My first paying client had 100+ players and no website. I took them from quote to live site in three weeks, and clicks from Google more than quadrupled.",
+      mark: "clicks from Google more than quadrupled",
+      situation: "They had 100+ players but no website. Most of their advertising was a WhatsApp group.",
+      task: "Do all of it, on a fixed quote: scope, design, build and launch in three weeks.",
+      steps: [
+        {
+          title: "Said no to the wrong feature",
+          line: "They asked for online booking. It would have overfilled their squads, so we left it out.",
+          action: 0,
+        },
+        {
+          title: "Made it theirs to run",
+          line: "Adding a coach is one new entry. They do not need a developer.",
+          action: 2,
+        },
+        {
+          title: "Made it easy to find",
+          line: "I set up its pages, Search Console and Google profile, then fixed what Google flagged. Clicks from Google more than quadrupled in about 10 weeks.",
+          action: 4,
+        },
+      ],
+      flow: ["A parent searches", "They find a squad", "They send an enquiry", "The owners get it straight away"],
+    },
+    screen: {
+      line: "My first client: I scoped it, designed it, built it and launched it.",
+      number: { value: "10+", label: "new clients since the site went live" },
+    },
+    growth: {
+      line: "Clicks from Google Search more than quadrupled in about 10 weeks.",
+      mark: "more than quadrupled",
+      clicks: [
+        { date: "10 Oct", day: 0, clicks: 20 },
+        { date: "26 Oct", day: 16, clicks: 30 },
+        { date: "3 Nov", day: 24, clicks: 40 },
+        { date: "21 Nov", day: 42, clicks: 50 },
+        { date: "4 Dec", day: 55, clicks: 60 },
+        { date: "22 Dec", day: 73, clicks: 83 },
+      ],
+      source: "Clicks in the 28 days before each date. Google Search Console, checked 24 December 2026.",
+      short: [
+        { value: "4x", label: "the clicks from Google, in about 10 weeks" },
+        { value: "80+", label: "clicks a month now, up from 20" },
+      ],
+      facts: [
+        { value: "3,600+", label: "times the site has appeared in Google results since mid-September" },
+        { value: "220+", label: "visits from Google search, more than from any other source" },
+        { value: "10+", label: "new clients the site has helped win" },
+        { value: "270+", label: "views of their Google profile in November" },
+      ],
+      next: "Most people still find the academy by searching for the head coach by name. So the next job is reaching parents who search for tennis coaching in Adelaide and have never heard of him.",
+      searches: [
+        { term: "adelaide tennis coaching", shown: 111, clicks: 0 },
+        { term: "tennis coaching adelaide", shown: 63, clicks: 0 },
+        { term: "private tennis coaching adelaide", shown: 53, clicks: 0 },
+        { term: "the head coach's name", shown: 51, clicks: 13 },
+      ],
+      searchesSource: "Google Search Console, 25 November to 22 December 2026.",
+    },
     status: "Live · Freelance, 2026",
     period: "Aug 2026 to Sep 2026",
     role: "Sole developer, from quote to delivery",
     oneLiner:
-      "Took a 100+ player tennis academy from no website to 50+ Google Search clicks a month and 10+ new clients, with a site delivered in three weeks.",
-    emphasis: "50+ Google Search clicks a month and 10+ new clients",
+      "Took a 100+ player tennis academy from no website to 80+ Google Search clicks a month and 10+ new clients, with a site delivered in three weeks.",
+    emphasis: "80+ Google Search clicks a month and 10+ new clients",
     summary:
-      "My first paid client. A fixed quote, three weeks, and a site that now brings a 100+ player academy 50+ Google Search clicks a month and has helped win 10+ new clients.",
+      "My first paid client. A fixed quote, three weeks, and a site that now brings a 100+ player academy 80+ Google Search clicks a month and has helped win 10+ new clients.",
     situation:
       "A tennis academy coaching 100+ players was advertising mostly through a WhatsApp group. The owners wanted a professional online presence that brings in new players, without taking on software they would have to run themselves.",
     task:
@@ -809,7 +1085,7 @@ export const projects: Project[] = [
       {
         title: "Built it so the owners never need a developer for content.",
         detail:
-          "A static Nuxt site. Squads, coaches, mentors and results live in Nuxt Content collections and partners in the app config, so adding a coach is a data change, not a code change.",
+          "A static Nuxt site. Squads, coaches, mentors, results and partners live in Nuxt Content collections, so adding a coach is a data change, not a code change.",
       },
       {
         title: "Made enquiries reach the owners straight away.",
@@ -823,13 +1099,13 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Delivered in three weeks on the fixed quote. The site scores 100 for SEO and 100 for accessibility in Lighthouse. As of November 2026 it brings in 50+ Google Search clicks a month, the Google Business Profile has 10 reviews, and it has helped win 10+ new clients.",
-    resultHighlights: ["50+ Google Search clicks a month", "10+ new clients"],
+      "Delivered in three weeks on the fixed quote. The site scores 100 for SEO and 100 for accessibility in Lighthouse. As of December 2026 it brings in 80+ Google Search clicks a month, the Google Business Profile has 10+ reviews, and it has helped win 10+ new clients.",
+    resultHighlights: ["80+ Google Search clicks a month", "10+ new clients"],
     metrics: [
-      { value: "3 wks", label: "quote to delivery" },
-      { value: "50+/mo", label: "Google Search clicks" },
-      { value: "10+", label: "new clients" },
-      { value: "10", label: "Google reviews" },
+      { value: "10+", label: "new clients since the site went live" },
+      { value: "4x", label: "the clicks from Google Search in about 10 weeks, now 80+ a month" },
+      { value: "3 weeks", label: "from quote to live site" },
+      { value: "10+", label: "Google reviews" },
     ],
     learned:
       "Scoping is engineering. Saying no to the booking feature did more for the client than anything I built.",
@@ -866,14 +1142,6 @@ export function getProject(slug: string) {
   return projects.find((p) => p.slug === slug);
 }
 
-export function adjacentProjects(slug: string) {
-  const i = projects.findIndex((p) => p.slug === slug);
-  return {
-    prev: i > 0 ? projects[i - 1] : undefined,
-    next: i < projects.length - 1 ? projects[i + 1] : undefined,
-  };
-}
-
 /* The path of a project's case study page. */
 export function caseStudyPath(slug: string) {
   return `/projects/${slug}`;
@@ -895,18 +1163,20 @@ export function slugFromCaseStudyUrl(url: unknown, origin: string) {
 }
 
 /* Plain-text rendering of a Star for the chat assistant. */
-export function starAsKnowledge(s: Star): string[] {
+/* Every part carries the name of what it belongs to: they say "the app" and
+   "the summary", and Aris once told one project's story as another's. */
+export function starAsKnowledge(s: Star, name: string): string[] {
   const lines = [
-    `Situation: ${s.situation}`,
+    `Situation (${name}): ${s.situation}`,
     "",
-    `Task: ${s.task}`,
+    `Task (${name}): ${s.task}`,
     "",
-    `Actions: ${s.actions.map((a, i) => `${i + 1}. ${a.title} ${a.detail}`).join(" ")}`,
+    `Actions (${name}): ${s.actions.map((a, i) => `${i + 1}. ${a.title} ${a.detail}`).join(" ")}`,
     "",
-    `Result: ${s.result}`,
+    `Result (${name}): ${s.result}`,
   ];
-  if (s.deepDive) lines.push("", `Deep dive, ${s.deepDive.title}: ${s.deepDive.body.join(" ")}`);
-  if (s.learned) lines.push("", `What he learned: ${s.learned}`);
+  if (s.deepDive) lines.push("", `Deep dive (${name}), ${s.deepDive.title}: ${s.deepDive.body.join(" ")}`);
+  if (s.learned) lines.push("", `What he learned (${name}): ${s.learned}`);
   return lines;
 }
 
@@ -921,9 +1191,9 @@ export function projectAsKnowledge(p: Project): string {
     ...(p.privateNote ? [`Source: ${p.privateNote}.`] : []),
     `Case study page: https://agrimsharma.com/projects/${p.slug}`,
     "",
-    `Summary: ${p.oneLiner}`,
+    `Summary (${p.title}): ${p.oneLiner}`,
     "",
-    ...starAsKnowledge(p),
+    ...starAsKnowledge(p, p.title),
   ].join("\n");
 }
 

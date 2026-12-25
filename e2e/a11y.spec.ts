@@ -1,14 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { sections } from "../src/lib/sections";
+import { home, returning } from "./visit";
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
-// Aris says hello the first time the cloud docks, and the bubble can sit over
-// what a test clicks. It has its own tests (aris.spec.ts); here it has
-// already been seen this visit.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("hello", "1"));
-});
+test.beforeEach(({ page }) => returning(page));
 
 // Scan the settled page: mid-animation text would be measured at part opacity.
 test.use({ reducedMotion: "reduce" });
@@ -34,7 +31,7 @@ test("home page passes axe", async ({ page }) => {
 
 // Each section on its own, scrolled into view: at 1440 wide on desktop and
 // 390 on mobile.
-for (const id of ["top", "projects", "experience", "leadership", "mentorship", "court", "about", "contact"]) {
+for (const { id } of sections) {
   test(`#${id} passes axe`, async ({ page }) => {
     await page.goto("/");
     await page.locator(`#${id}`).evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
@@ -50,12 +47,41 @@ for (const slug of ["metaplay", "pacific-village-explorer"]) {
   });
 }
 
+test("a page that does not exist says so, passes axe and leads home", async ({ page }) => {
+  for (const path of ["/projects/not-a-project", "/not-a-page"]) {
+    expect((await page.goto(path))!.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist.");
+  }
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole("link", { name: "Back to the home page" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Agrim Sharma" })).toBeVisible();
+});
+
 test("mobile menu passes axe", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the menu sheet only exists below lg");
   await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
+});
+
+test("the 30-second version passes axe", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /30-second version|Quick read/ }).click();
+  await expect(page.getByRole("dialog", { name: "Me in 30 seconds" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+test.describe("one screen at a time", () => {
+  test.use({ reducedMotion: "no-preference" });
+  for (const { id } of sections) {
+    test(`#${id} passes axe where it stops`, async ({ page }) => {
+      await page.goto(`/#${id}`);
+      await expect(page.locator("html")).toHaveAttribute("data-at", id);
+      expect(await violations(page)).toEqual([]);
+    });
+  }
 });
 
 test("every sheet passes axe while open", async ({ page }) => {
@@ -70,8 +96,18 @@ test("every sheet passes axe while open", async ({ page }) => {
   }
 });
 
+test("the Security, AI and data window passes axe on every tab", async ({ page }) => {
+  await page.goto("/#checks");
+  await page.getByRole("button", { name: "Security, AI and data" }).click();
+  const sheet = page.getByRole("dialog", { name: "What I check" });
+  for (const tab of ["Principles", "Security", "AI", "Data"]) {
+    await sheet.getByRole("button", { name: tab, exact: true }).click();
+    expect(await violations(page), tab).toEqual([]);
+  }
+});
+
 test("chat passes axe while open", async ({ page }) => {
-  await page.goto("/");
+  await home(page);
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByRole("dialog", { name: "Aris" })).toBeVisible();
   expect(await violations(page)).toEqual([]);

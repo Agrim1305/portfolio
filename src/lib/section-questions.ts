@@ -1,26 +1,25 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { projects } from "@/lib/projects";
+import { ON_SECTION, type Written } from "@/lib/written-answers";
 
-/* One question per section, offered above the docked cloud. Approved wording;
-   the Projects one names the card in view. */
-const QUESTIONS: Record<string, (card: number) => string> = {
-  projects: (card) => `How was ${projects[card]?.title ?? projects[0].title} built?`,
-  experience: () => "What did Agrim do at Viemo Capital?",
-  leadership: () => "How did Agrim merge two tennis clubs?",
-  mentorship: () => "What did Agrim learn from his Google mentor?",
-  court: () => "How did tennis shape how Agrim works?",
-  about: () => "What does Agrim value in his work?",
-  contact: () => "Is he eligible to work in Australia?",
-};
+/* Aris offers the first of a section's written questions from the corner, and
+   answers it there (see Spotlight in aris-answer.tsx). Never on How I engineer,
+   where the page itself asks the visitor to try something. */
+const OFFERED = Object.keys(ON_SECTION).filter((id) => id !== "checks");
+/* These fill a phone or a short laptop screen, so he stays quiet there. */
+const NEEDS_ROOM = ["p-decision-guard", "p-metaplay", "p-pathfinder", "skills"];
+const ROOM_QUERY = "(min-width: 921px) and (min-height: 780px)";
 
-// How long the page must be still before a question comes up, and how many
-// different questions a visit sees at most.
-const REST_MS = 250;
+// How long the page must be still before a question comes up: long enough for
+// his tip to be read first. Then how often to look again while things arrive.
+const REST_MS = 3000;
+const AGAIN_MS = 250;
+// Questions seen and left alone in a visit before he stops offering.
+const MAX_IGNORED = 3;
 const STORE = "asked";
-const MAX_PER_VISIT = 3;
+const IGNORED = "ignored";
 
-export type Question = { id: string; text: string; seen: boolean };
+export type Question = { id: string; written: Written; target: Element; seen: boolean };
 
 /* Sections whose question has been shown this visit. sessionStorage can be
    unavailable (blocked storage), in which case every visit starts fresh. */
@@ -37,13 +36,34 @@ function remember(id: string) {
   } catch {}
 }
 
+function ignored() {
+  try {
+    return Number(sessionStorage.getItem(IGNORED));
+  } catch {
+    return 0;
+  }
+}
+function ignore() {
+  try {
+    sessionStorage.setItem(IGNORED, String(ignored() + 1));
+  } catch {}
+}
+
+/* What a question points at, if it is on this screen: a panel told
+   sideways can be turned away. */
+export function targetOf(id: string, { point }: Written) {
+  const target = document.querySelector(`#${id} ${point}`);
+  const r = target?.getBoundingClientRect();
+  return target && r?.width && r.left >= 0 && r.right <= window.innerWidth ? target : null;
+}
+
 /* The section in view: the one showing the most of itself, as long as that is
    at least 40% of the section or of the screen, whichever is smaller (a
    section can be taller than the screen). */
 function sectionInView() {
   let best: string | null = null;
   let most = 0;
-  for (const id of Object.keys(QUESTIONS)) {
+  for (const id of OFFERED) {
     const r = document.getElementById(id)?.getBoundingClientRect();
     if (!r) continue;
     const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
@@ -68,6 +88,11 @@ function isContent(el: Element) {
   return s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none" || s.boxShadow !== "none";
 }
 
+/* The bubble is checked while hidden, 6px below its place (see dock.tsx), and
+   needs a little air above it once there. */
+const RISE = 6;
+const AIR = 8;
+
 /* Whether a box sits over content. Asks the page what it shows at a fine
    grid of points across the box, looking past `ignore` (the assistant's own
    corner). Decoration without pointer events never comes back from a hit
@@ -88,7 +113,7 @@ function coversContent(box: DOMRect, ignore: Element) {
    Nothing is offered while the page moves; once it has been still for a
    moment, the section in view is checked: a question dismissed, sent, or
    already shown on an earlier stay in that section waits for the next visit,
-   and once three have been seen no new one is offered.
+   and once three have been left alone no new one is offered.
    `bubble` is the bubble element: the question renders into it first,
    invisibly, so its real box can be checked against the page, and it `fits`
    only if nothing readable is under it. Seeing it, as a bubble or a tooltip,
@@ -99,22 +124,38 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
   // The section the page is resting in, whether its question has been seen
   // there, and whether it is done for this visit.
   const stay = useRef<{ id: string | null; seen: boolean; done: boolean }>({ id: null, seen: false, done: false });
+  // Told of a move to another section even while nothing is offered, so a
+  // question left alone is counted.
+  const leave = (id: string | null) => {
+    if (id === stay.current.id) return;
+    if (stay.current.seen && !stay.current.done) ignore();
+    stay.current = { id, seen: false, done: id ? asked().has(id) : false };
+  };
 
   useEffect(() => {
     if (!active) return;
     let rest = 0;
     const check = () => {
       const id = sectionInView();
+      // Still arriving: what the bubble would cover isn't in its place yet.
+      const moving = id && document.getElementById(id)!.getAnimations({ subtree: true });
+      if (moving && moving.some((a) => a instanceof CSSTransition && a.playState === "running")) {
+        rest = window.setTimeout(check, AGAIN_MS);
+        return;
+      }
       // A question seen on an earlier stay in this section is done.
-      if (id !== stay.current.id) stay.current = { id, seen: false, done: id ? asked().has(id) : false };
-      if (!id || stay.current.done) return;
-      // Past the visit's share, only a question already seen can come back.
-      const seen = asked();
-      if (seen.size >= MAX_PER_VISIT && !seen.has(id)) return;
-      const card = Number(document.getElementById("projects")?.dataset.active ?? 0);
-      flushSync(() => setQuestion({ id, text: QUESTIONS[id](card), seen: stay.current.seen }));
+      leave(id);
+      if (!id || stay.current.done || ignored() >= MAX_IGNORED) return;
+      if (NEEDS_ROOM.includes(id) && !window.matchMedia(ROOM_QUERY).matches) return;
+      const target = targetOf(id, ON_SECTION[id].questions[0]);
+      if (!target) return;
+      flushSync(() => setQuestion({ id, written: ON_SECTION[id].questions[0], target, seen: stay.current.seen }));
       const box = bubble.current?.getBoundingClientRect();
-      const clear = Boolean(box && corner.current && !coversContent(box, corner.current));
+      const clear = Boolean(
+        box &&
+          corner.current &&
+          !coversContent(new DOMRect(box.left, box.top - RISE - AIR, box.width, box.height + AIR), corner.current),
+      );
       setFits(clear);
       if (clear) see(id);
     };
@@ -125,8 +166,8 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
       rest = window.setTimeout(check, REST_MS);
     };
     rest = window.setTimeout(check, REST_MS);
-    // Captured on the document, so a sideways row moving (Selected work's
-    // card in view) counts as well as the page.
+    // Captured on the document, so scrolling inside a section counts as well
+    // as the page.
     document.addEventListener("scroll", onMove, { capture: true, passive: true });
     window.addEventListener("resize", onMove, { passive: true });
     return () => {
@@ -147,9 +188,10 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
     fits,
     // Shown as a tooltip: that counts as seen, and clears the dot.
     see: () => question && !question.seen && see(question.id),
-    // Dismissed or sent: gone until the next visit.
-    done() {
+    // Answered or dismissed: gone until the next visit.
+    done(answered: boolean) {
       stay.current.done = true;
+      if (!answered) ignore();
       if (question) remember(question.id);
       setQuestion(null);
     },

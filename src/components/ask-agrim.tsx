@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUp, X } from "lucide-react";
+import { ArrowUp, Maximize2, Minimize2, Minus } from "lucide-react";
+import { EmailDraft, HowIGotThis, Spotlight, WRITTEN_HOW, type How } from "@/components/aris-answer";
 import { Cloud } from "@/components/cloud";
-import { Dock } from "@/components/dock";
+import { Dock, DOCK_PX } from "@/components/dock";
+import { useGoTo } from "@/components/frame/page-cover";
+import { emailTopic, listedSection } from "@/lib/aris-tools";
 import { caseStudyPath, slugFromCaseStudyUrl } from "@/lib/projects";
+import { targetOf } from "@/lib/section-questions";
+import { jumpTo, useView } from "@/lib/step-scroll";
+import { EXPLAIN, GENERAL, ON_SECTION, OPENERS, type Written } from "@/lib/written-answers";
 
 // Small models sometimes emit **bold** or __underline__ despite the prompt
 // forbidding it; strip the wrappers so a slip renders as plain text.
@@ -78,13 +84,30 @@ function renderMessageContent(content: string) {
 type Message = {
   role: "user" | "assistant";
   content: string;
+  how?: How;
+  /** An email to put under the answer, by its topic. */
+  draft?: string;
+  /** One of the written answers, whether what it is about is on the page (a
+      phone leaves some out), and the section it was asked on. */
+  written?: Written;
+  canPoint?: boolean;
+  section?: string | null;
 };
 
-const SUGGESTED_QUESTIONS = [
-  "What's Agrim's strongest project?",
-  "Is he eligible to work in Australia?",
-  "What's he looking for in a role?",
-];
+/* What he offers in the chat on a section, or on a page without one. */
+function offersFor(section: string | null): Written[] {
+  const here = section ? ON_SECTION[section] : undefined;
+  return here ? [{ q: EXPLAIN, a: here.simple }, ...here.questions] : GENERAL;
+}
+
+const HOW_PARTS = ["job", "read", "used", "limit"] as const;
+const isHow = (e: Partial<How>): e is How => HOW_PARTS.every((k) => typeof e[k] === "string");
+
+// A phone's keyboard would cover the answer, so there the window takes focus
+// and the visitor taps the box to type.
+const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
+// As far as the chat goes over the page: there it closes to show a section.
+const COVERS_PAGE = "(max-width: 920px)";
 
 const INTRO_MESSAGE: Message = {
   role: "assistant",
@@ -93,38 +116,45 @@ const INTRO_MESSAGE: Message = {
 };
 
 const OPEN_EVENT = "ask:open";
+const TOGGLE_EVENT = "ask:toggle";
 
-/* Opens the assistant from anywhere on the page (hero card, menu, the cloud,
-   a section's question), optionally sending a first message. */
-export function openAsk(message?: string) {
-  window.dispatchEvent(new CustomEvent<string | undefined>(OPEN_EVENT, { detail: message }));
+/* Opens the assistant from anywhere on the page, optionally with a question
+   for the real chat, or with one of his written answers. */
+export function openAsk(first?: string | Written) {
+  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: first }));
 }
 
-/* Aris asks the page to open a case study. The home page's Selected work
-   listens, cancels the event and opens its panel; where nothing does, the
-   chat goes to the case study's own page. */
+/* Aris asks the page to open a case study. The home page's story window
+   listens, cancels the event and opens it; where nothing does, the chat goes
+   to the case study's own page. */
 export const OPEN_CASE_EVENT = "ask:open-case";
 
-/* The hero's open Ask card, under the cloud: the assistant's header, the
-   suggested questions and an input. A question or a submitted message opens
-   the chat window and sends it there. */
-export function AskCard({ className = "" }: { className?: string }) {
+/* Aris on the hero's chat box, where the docked cloud doesn't take his place:
+   on phones and under reduced motion (see dock.tsx). */
+export function HeroCloud() {
+  return (
+    <button
+      type="button"
+      aria-label="Ask Aris, Agrim's AI assistant"
+      aria-controls="ask-agrim"
+      onClick={() => window.dispatchEvent(new Event(TOGGLE_EVENT))}
+      className="block w-full rounded-full"
+    >
+      <Cloud live />
+    </button>
+  );
+}
+
+/* The hero's chat box, with Aris on its top edge. A chip or a typed question
+   opens the chat window and goes there. */
+export function AskCard() {
   const [text, setText] = useState("");
   return (
-    <div
-      className={`hero-rise rounded-[26px] border border-ink/12 bg-[linear-gradient(180deg,#1B1B20,#141417)] p-5 shadow-[0_40px_80px_rgb(0_0_0/0.45)] ${className}`}
-      style={{ animationDelay: "1.1s" }}
-    >
-      <p className="font-display text-[20px] font-bold leading-tight lg:text-[22px]">Ask Aris</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {SUGGESTED_QUESTIONS.map((q) => (
-          <button
-            key={q}
-            type="button"
-            onClick={() => openAsk(q)}
-            className="min-h-11 rounded-full border border-ink/16 px-3.5 py-2 text-left text-sm text-[#D6D3CD] transition-colors hover:border-accent hover:text-ink"
-          >
-            {q}
+    <div className="ask-card">
+      <div className="ask-chips">
+        {OPENERS.map((opener) => (
+          <button key={opener.q} type="button" onClick={() => openAsk(opener)}>
+            {opener.q}
           </button>
         ))}
       </div>
@@ -135,23 +165,17 @@ export function AskCard({ className = "" }: { className?: string }) {
           openAsk(text);
           setText("");
         }}
-        className="mt-3 flex h-12 items-center gap-2.5 rounded-2xl border border-accent/70 pl-4 pr-1.5 transition-colors focus-within:border-accent"
       >
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Ask a question…"
-          aria-label="Ask a question"
+          placeholder="Ask about Agrim"
+          aria-label="Ask about Agrim"
           maxLength={500}
-          className="chat-input min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-faint"
+          className="chat-input"
         />
-        <button
-          type="submit"
-          disabled={!text.trim()}
-          aria-label="Send message"
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-paper transition-opacity disabled:opacity-40"
-        >
-          <ArrowUp className="size-5" aria-hidden />
+        <button type="submit" aria-label="Send message">
+          <ArrowUp aria-hidden />
         </button>
       </form>
     </div>
@@ -163,12 +187,18 @@ export function AskCard({ className = "" }: { className?: string }) {
    start. */
 export function AskAgrim({ heroId }: { heroId?: string }) {
   const router = useRouter();
+  const goTo = useGoTo();
+  const { id: section } = useView();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([INTRO_MESSAGE]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   // The last question failed: Aris says it is taking a break.
   const [failed, setFailed] = useState(false);
+  const [big, setBig] = useState(false);
+  // The written answer the page is dimmed around.
+  const [spot, setSpot] = useState<{ written: Written; target: Element } | null>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dockRef = useRef<HTMLButtonElement>(null);
@@ -184,7 +214,18 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
     if (openRef.current) return;
     const from = document.activeElement;
     returnTo.current = from instanceof HTMLElement && from !== document.body ? from : dockRef.current;
+    setSpot(null);
     setOpen(true);
+  }
+
+  const focusChat = () => (isTouch() ? windowRef : inputRef).current?.focus({ preventScroll: true });
+
+  // Left to focus the box itself, Safari on an iPhone scrolls the page to make
+  // room for the keyboard, though this window makes its own.
+  function focusInPlace(e: React.TouchEvent<HTMLInputElement>) {
+    if (document.activeElement === e.currentTarget) return;
+    e.preventDefault();
+    e.currentTarget.focus({ preventScroll: true });
   }
 
   function close() {
@@ -196,10 +237,13 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
 
   // Opened by the hero card, the menu, the cloud, or Cmd/Ctrl+K, which also
   // closes it again.
-  const onOpenEvent = useEffectEvent((message?: string) => {
+  const toggle = () => (openRef.current ? close() : show());
+  const onOpenEvent = useEffectEvent((first?: string | Written) => {
     show();
-    if (message) sendMessage(message);
+    if (typeof first === "string") sendMessage(first);
+    else if (first) sayWritten(first);
   });
+  const onToggleEvent = useEffectEvent(toggle);
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
     // Ctrl+K in a text field is "delete to end of line" on macOS; leave it be.
@@ -208,37 +252,101 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
     const inField = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
     if (inField && !e.metaKey) return;
     e.preventDefault();
-    if (openRef.current) close();
-    else show();
+    toggle();
   });
-  useEffect(() => {
-    const open = (e: Event) => onOpenEvent((e as CustomEvent<string | undefined>).detail);
+  // Before the first paint after React starts, so no press falls in between.
+  useLayoutEffect(() => {
+    const open = (e: Event) => onOpenEvent((e as CustomEvent<string | Written | undefined>).detail);
+    const flip = () => onToggleEvent();
     const key = (e: KeyboardEvent) => onKey(e);
     window.addEventListener(OPEN_EVENT, open);
+    window.addEventListener(TOGGLE_EVENT, flip);
     window.addEventListener("keydown", key);
     return () => {
       window.removeEventListener(OPEN_EVENT, open);
+      window.removeEventListener(TOGGLE_EVENT, flip);
       window.removeEventListener("keydown", key);
     };
   }, []);
 
+  // The latest question goes to the top, so its answer reads from the start.
   useEffect(() => {
-    scrollRef.current?.scrollTo({
-      top: scrollRef.current.scrollHeight,
-      behavior: "smooth",
-    });
+    const log = scrollRef.current;
+    const asked = [...(log?.querySelectorAll<HTMLElement>("[data-asked]") ?? [])].at(-1);
+    if (asked) log!.scrollTo({ top: asked.offsetTop - 16, behavior: "smooth" });
   }, [messages, loading]);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (open) focusChat();
   }, [open]);
+
+  // The window opens above Aris: over the chat box while he is in the hero,
+  // then above the corner. A phone's keyboard covers the page without resizing
+  // it, so while it is up the window fits what is left.
+  useLayoutEffect(() => {
+    const win = windowRef.current;
+    if (!open || !win) return;
+    const seen = window.visualViewport;
+    const place = () => {
+      const cloud = document.getElementById("hero-cloud")?.getBoundingClientRect();
+      const inHero = cloud && window.scrollY < DOCK_PX;
+      win.style.setProperty("--above", inHero ? `${window.innerHeight - cloud.top - window.scrollY + 10}px` : "");
+      if (!seen) return;
+      win.toggleAttribute("data-keyboard", seen.scale < 1.05 && window.innerHeight - seen.height > 120);
+      win.style.setProperty("--seen-top", `${seen.offsetTop}px`);
+      win.style.setProperty("--seen-height", `${seen.height}px`);
+    };
+    place();
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place, { passive: true });
+    seen?.addEventListener("resize", place);
+    seen?.addEventListener("scroll", place);
+    return () => {
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+      seen?.removeEventListener("resize", place);
+      seen?.removeEventListener("scroll", place);
+    };
+  }, [open]);
+
+  function sayWritten(written: Written) {
+    if (loading) return;
+    focusChat();
+    setFailed(false);
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", content: written.q },
+      {
+        role: "assistant",
+        content: written.a,
+        how: WRITTEN_HOW,
+        written,
+        canPoint: Boolean(written.point && section && document.querySelector(`#${section} ${written.point}`)?.checkVisibility()),
+        section,
+      },
+    ]);
+  }
+
+  // Closes the chat and dims the page around what an answer is about. In a
+  // section told sideways that can be on a panel turned away.
+  function pointOut(written: Written) {
+    if (!section) return;
+    let target = targetOf(section, written);
+    if (!target) {
+      jumpTo(section);
+      target = targetOf(section, written);
+    }
+    if (!target) return;
+    setOpen(false);
+    setSpot({ written, target });
+  }
 
   async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
     // A suggested question unmounts and the send button disables once this
     // runs, so move focus to the input rather than letting it drop to <body>.
-    inputRef.current?.focus();
+    focusChat();
 
     const nextMessages: Message[] = [...messages, { role: "user", content: trimmed }];
     setMessages(nextMessages);
@@ -264,7 +372,8 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
           message: trimmed,
           // Send prior turns (excluding the static intro) so follow-up
           // questions have context, capped to keep payloads small.
-          history: nextMessages.slice(1, -1).slice(-12),
+          history: nextMessages.slice(1, -1).slice(-12).map(({ role, content }) => ({ role, content })),
+          ...(section && { section }),
         }),
       });
 
@@ -276,10 +385,11 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
       let buffer = "";
       let received = "";
       let openSlug: string | undefined;
-      const setAnswer = (content: (soFar: string) => string) =>
-        setMessages((prev) => [...prev.slice(0, -1), { role: "assistant", content: content(prev.at(-1)!.content) }]);
+      let showSection: string | undefined;
+      const addToAnswer = (more: Partial<Message>) =>
+        setMessages((prev) => [...prev.slice(0, -1), { ...prev.at(-1)!, ...more }]);
 
-      // One JSON event a line: text, reset or action (see lib/aris-tools.ts).
+      // One JSON event a line: text, reset, action or how (see lib/aris-tools.ts).
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -294,16 +404,22 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
             continue;
           }
           if (event?.type === "text" && typeof event.text === "string") {
-            const { text } = event;
-            received += text;
-            setAnswer((soFar) => soFar + text);
+            received += event.text;
+            addToAnswer({ content: received });
           } else if (event?.type === "reset") {
             received = "";
-            setAnswer(() => "");
+            addToAnswer({ content: "" });
           } else if (event?.type === "action" && event.action === "open") {
             // Only a listed project's own page on this site; anything else
             // is dropped here and never navigated to.
             openSlug = slugFromCaseStudyUrl(event.url, window.location.origin) ?? openSlug;
+          } else if (event?.type === "action" && event.action === "show") {
+            showSection = listedSection(event.section)?.id ?? showSection;
+          } else if (event?.type === "action" && event.action === "draft") {
+            const topic = emailTopic(event.topic);
+            if (topic !== null) addToAnswer({ draft: topic });
+          } else if (event?.type === "how" && isHow(event)) {
+            addToAnswer({ how: event });
           }
         }
       }
@@ -311,6 +427,8 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
       if (openSlug) {
         const opened = !window.dispatchEvent(new CustomEvent(OPEN_CASE_EVENT, { detail: openSlug, cancelable: true }));
         if (!opened) router.push(caseStudyPath(openSlug));
+      } else if (showSection) {
+        goTo(showSection, { before: () => window.matchMedia(COVERS_PAGE).matches && setOpen(false) });
       }
     } catch {
       fail();
@@ -328,72 +446,113 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
   // answers while the tokens stream in.
   const mood = !loading ? "idle" : waitingForFirstToken ? "thinking" : "answering";
 
+  const offers = offersFor(section).filter(
+    (offer) => !messages.some((m) => m.written?.q === offer.q && m.section === section),
+  );
+
   return (
     <>
-      <Dock heroId={heroId} open={open} mood={mood} onClick={show} onAsk={openAsk} buttonRef={dockRef} />
+      <Dock
+        heroId={heroId}
+        open={open}
+        mood={mood}
+        answering={Boolean(spot)}
+        onClick={toggle}
+        onAnswer={setSpot}
+        buttonRef={dockRef}
+      />
+      {spot && (
+        <Spotlight
+          {...spot}
+          onClose={() => {
+            setSpot(null);
+            dockRef.current?.focus({ preventScroll: true });
+          }}
+          onMore={show}
+        />
+      )}
 
       {/* A small window, not a modal: no backdrop, no scroll lock and no focus
-          trap, so the page stays usable behind it. It opens above the docked
-          cloud; below md it is a bottom sheet. */}
+          trap, so the page stays usable behind it. */}
       <div
+        ref={windowRef}
+        tabIndex={-1}
+        data-big={big || undefined}
         id="ask-agrim"
         role="dialog"
         aria-modal="false"
         aria-labelledby="ask-agrim-title"
         hidden={!open}
         // A wheel over the conversation scrolls the conversation.
-        data-lenis-prevent
+        data-own-scroll
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.stopPropagation();
             close();
           }
         }}
-        className="chat-window fixed inset-x-0 bottom-0 z-50 h-[85dvh] overflow-hidden rounded-t-[22px] border border-b-0 border-white/14 bg-sheet text-ink shadow-[0_30px_80px_rgb(0_0_0/0.6)] md:inset-x-auto md:bottom-[7.25rem] md:right-6 md:h-[min(540px,calc(100dvh-8.75rem))] md:w-[380px] md:rounded-[22px] md:border-b"
+        className="chat-window"
       >
         <div className="flex h-full flex-col">
-          <span aria-hidden className="mx-auto mt-2.5 h-[5px] w-10 shrink-0 rounded-full bg-ink/25 md:hidden" />
           <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3 md:py-3.5">
             <Cloud className="w-11 shrink-0 md:w-10" />
             <div className="min-w-0 flex-1">
               <p id="ask-agrim-title" className="font-display text-[17px] font-bold leading-tight">
                 Aris
               </p>
-              <p className="font-mono text-[10px] uppercase leading-snug tracking-[0.06em] text-ink-muted">
+              <p className="text-[14px] leading-snug text-ink-muted">
                 Agrim&apos;s AI assistant
               </p>
             </div>
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Close chat"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-ink/20 text-ink-soft transition-colors hover:text-ink"
-            >
-              <X className="size-[18px]" aria-hidden />
-            </button>
+            {[
+              { name: "Make the chat bigger", icon: big ? Minimize2 : Maximize2, press: () => setBig(!big), pressed: big },
+              { name: "Minimise the chat", icon: Minus, press: close },
+            ].map(({ name, icon: Icon, press, pressed }) => (
+              <button
+                key={name}
+                type="button"
+                onClick={press}
+                aria-label={name}
+                aria-pressed={pressed}
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/10 hover:text-ink"
+              >
+                <Icon className="size-[18px]" aria-hidden />
+              </button>
+            ))}
           </div>
 
           <div
             ref={scrollRef}
-            role="log"
-            aria-live="polite"
-            aria-busy={loading}
-            className="thin-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
+            className="chat-scroll thin-scroll relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
           >
+            <div role="log" aria-live="polite" aria-busy={loading} className="flex flex-col gap-3">
             {messages.map((m, i) => {
               // The streaming assistant bubble is empty until the first token
               // arrives; the typing dots stand in for it until then.
               if (m.role === "assistant" && m.content === "") return null;
+              if (m.role === "user") {
+                return (
+                  <p
+                    key={i}
+                    data-asked
+                    className="max-w-[88%] self-end break-words rounded-[18px_18px_6px_18px] bg-accent px-3.5 py-2.5 text-[15px] font-medium leading-relaxed text-paper"
+                  >
+                    {m.content}
+                  </p>
+                );
+              }
               return (
-                <div
-                  key={i}
-                  className={`max-w-[88%] break-words px-3.5 py-2.5 text-[15px] leading-relaxed md:text-sm ${
-                    m.role === "user"
-                      ? "self-end rounded-[18px_18px_6px_18px] bg-accent font-medium text-paper"
-                      : "self-start rounded-[18px_18px_18px_6px] bg-surface-raised text-[#E4E1DB]"
-                  }`}
-                >
-                  {renderMessageContent(m.content)}
+                <div key={i} className="flex flex-col items-start gap-2">
+                  <div className="max-w-[92%] break-words rounded-[18px_18px_18px_6px] bg-surface-raised px-3.5 py-2.5 text-[15px] leading-relaxed text-[#E4E1DB]">
+                    {renderMessageContent(m.content)}
+                  </div>
+                  {m.draft !== undefined && <EmailDraft topic={m.draft} />}
+                  {m.canPoint && m.section === section && (
+                    <button type="button" onClick={() => pointOut(m.written!)} className="chat-chip">
+                      Point it out
+                    </button>
+                  )}
+                  {m.how && <HowIGotThis how={m.how} />}
                 </div>
               );
             })}
@@ -412,7 +571,7 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
             {failed && (
               <p
                 role="alert"
-                className="max-w-[88%] self-start rounded-[18px_18px_18px_6px] bg-surface-raised px-3.5 py-2.5 text-[15px] leading-relaxed text-[#E4E1DB] md:text-sm"
+                className="max-w-[88%] self-start rounded-[18px_18px_18px_6px] bg-surface-raised px-3.5 py-2.5 text-[15px] leading-relaxed text-[#E4E1DB]"
               >
                 Aris is taking a break right now. You can reach Agrim directly at{" "}
                 <a href="mailto:agrimsh22@gmail.com" className="font-medium text-accent-soft underline underline-offset-2">
@@ -421,23 +580,17 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
                 .
               </p>
             )}
-          </div>
-
-          {/* Suggested questions, only before the conversation gets going */}
-          {messages.length === 1 && !loading && (
-            <div className="flex flex-wrap gap-1.5 px-4 pb-3">
-              {SUGGESTED_QUESTIONS.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => sendMessage(q)}
-                  className="min-h-10 rounded-full border border-ink/20 px-3 py-1.5 text-left text-[13px] text-ink-soft transition-colors hover:border-accent hover:text-ink"
-                >
-                  {q}
-                </button>
-              ))}
             </div>
-          )}
+            {!loading && offers.length > 0 && (
+              <div role="group" aria-label="Questions to ask" className="flex flex-wrap gap-2 pt-1">
+                {offers.map((offer) => (
+                  <button key={offer.q} type="button" onClick={() => sayWritten(offer)} className="chat-chip">
+                    {offer.q}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           <form
             onSubmit={(e) => {
@@ -448,6 +601,7 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
           >
             <input
               ref={inputRef}
+              onTouchEnd={focusInPlace}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask a question..."
