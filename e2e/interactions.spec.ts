@@ -55,7 +55,8 @@ test.describe("the docked cloud", () => {
     // Smaller all the way, by transform only, and only the cloud is left.
     await page.keyboard.press("ArrowDown");
     await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
-    await expect.poll(async () => (await box(page, "button.dock")).width).toBeCloseTo(72, 0);
+    // Exactly, so what follows is measured once it has stopped.
+    await expect.poll(async () => (await box(page, "button.dock")).width).toBe(72);
     const docked = await box(page, "button.dock");
     expect(docked.right).toBeCloseTo(24, 0);
     expect(docked.bottom).toBeCloseTo(22, 0);
