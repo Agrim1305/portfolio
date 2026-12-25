@@ -185,3 +185,24 @@ test("the favicon is the AS mark: SVG, a 32px PNG and a 180px apple-touch icon",
   await expect(page.locator("link[rel='icon'][sizes='32x32']")).toHaveAttribute("href", /^\/icon2\.png/);
   await expect(page.locator("link[rel='apple-touch-icon'][sizes='180x180']")).toHaveAttribute("href", /^\/apple-icon\.png/);
 });
+
+test("on an iPhone in Safari, nothing runs off the side and every last word clears the button", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's screen, less Safari's bars");
+  await page.setViewportSize({ width: 402, height: 714 });
+  await page.goto("/#more");
+  await expect(page.locator(".next-button")).toBeVisible();
+  const bad = await page.evaluate(() => {
+    const button = document.querySelector(".next-button")!.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>(".page:not(.hero) > .page-scroll:has(> .page-body)")].flatMap((el) => {
+      const id = el.closest("section")!.id;
+      el.scrollTop = el.scrollHeight;
+      const body = el.querySelector(".page-body")!;
+      const end = body.lastElementChild!.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+      return [
+        ...(body.scrollWidth > el.clientWidth ? [`${id} is ${body.scrollWidth}px wide`] : []),
+        ...(end > button.top ? [`${id} ends ${Math.round(end - button.top)}px under the button`] : []),
+      ];
+    });
+  });
+  expect(bad).toEqual([]);
+});

@@ -2104,6 +2104,11 @@ mark {
     min-height: 46px;
     font-size: clamp(14.5px, 4.3vw, 20px);
   }
+  /* Above the drawing here: the labels fill the corner below. */
+  .lab-picture button {
+    top: 0;
+    bottom: auto;
+  }
   .lab-answer b {
     font-size: clamp(33px, 9.4vw, 60px);
   }
@@ -2143,7 +2148,15 @@ mark {
     padding-top: 76px;
   }
   #checks .page-body {
-    grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto auto;
+    grid-template-rows: auto auto auto minmax(124px, 1fr) auto auto auto;
+  }
+  .lab-intro {
+    margin-top: 4px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .lab-tabs {
+    margin-top: 2px;
   }
   .lab-answer p {
     font-size: 16px;
@@ -3156,6 +3169,7 @@ mark {
 }
 #mentorship .page-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-block: 0;
 }
 /* The office runs the full width, above everything. */

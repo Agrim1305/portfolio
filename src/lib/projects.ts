@@ -118,9 +118,9 @@ export type Project = Star & {
 
 /* How many end-to-end tests the suite runs. Each is listed twice, for desktop
    and for mobile, and one that applies to only one of them skips on the other.
-   Tests parked with `test.fixme` run nowhere, so they are not counted. The Aris case study and the Selected
-   work header both quote it; update it here when the suite changes. */
-export const E2E_TESTS = 219;
+   Tests parked with `test.fixme` run nowhere, so they are not counted. Aris's card and
+   story, and What I can do, quote it; update it here when the suite changes. */
+export const E2E_TESTS = 271;
 
 export const projects: Project[] = [
   {

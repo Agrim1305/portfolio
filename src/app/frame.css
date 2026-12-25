@@ -203,6 +203,8 @@
   padding: 112px var(--gutter) 96px;
 }
 .page-body {
+  /* Never squeezed under its own words: a full screen scrolls instead. */
+  flex: none;
   width: 100%;
   margin-block: auto;
   font-size: 18px;

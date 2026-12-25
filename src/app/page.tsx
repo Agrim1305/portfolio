@@ -18,9 +18,6 @@ import { Viemo } from "@/components/viemo";
 import { leadProjects } from "@/lib/sections";
 import "./sections.css";
 
-/* The redesign so far. Hero, Viemo Capital, the four lead projects and Contact are finished; every
-   other section is a placeholder in its right place, name and colours, with
-   copy already on the site. */
 export default function Home() {
   return (
     <>

@@ -498,7 +498,7 @@ test.describe("ask Agrim", () => {
 
 test.describe("selected work", () => {
   // The cards are now a section each and the panel a window, so what still
-  // applies is in story.spec.ts. These go with the old components (Prompt 4).
+  // applies is in story.spec.ts. These go with the old components.
   test.fixme(true, "To retire: the card carousel and the centred panel are gone. What still applies is in story.spec.ts");
   test("next and previous move the carousel", async ({ page, isMobile }) => {
     test.skip(isMobile, "the arrows are desktop controls; mobile swipes");
