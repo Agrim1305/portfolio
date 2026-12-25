@@ -676,6 +676,10 @@ mark {
   color: #4a5774;
   font-size: 15px;
 }
+.demo-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* ---- Decision Guard ---- */
 .guard label {
@@ -2674,6 +2678,10 @@ mark {
   justify-content: center;
   gap: 16px;
   padding: clamp(18px, 2vw, 30px);
+}
+/* Clear of the fade at the card's lower edge. */
+.skill-try > :last-child {
+  scroll-margin-bottom: 60px;
 }
 .skill-card [data-off] {
   display: none;

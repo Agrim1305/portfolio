@@ -113,6 +113,14 @@ test("the blind test runs all 30 tickets and gives its published result", async 
   await expect(card.locator(".blind [data-mark]")).toHaveCount(30);
 });
 
+test("on an iPhone's short screen, pressing a button brings the demo's answer into view", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 714 });
+  const card = await open(page, 1);
+  await card.getByRole("button", { name: "Delete the site" }).click();
+  await expect(card.getByText("Unknown tool.", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card).not.toHaveAttribute("data-more");
+});
+
 test("under reduced motion every line is told in full, and the blind test ends at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#skills");

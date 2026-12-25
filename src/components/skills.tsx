@@ -22,6 +22,14 @@ function coloured(line: string) {
   return [...out, line.slice(last)];
 }
 
+/* On a short phone a demo's answer starts below the card's edge, so pressing
+   one of its buttons brings the answer up. */
+function showAnswer(e: React.MouseEvent<HTMLElement>) {
+  if (!(e.target as Element).closest("button")) return;
+  const behavior = "step" in document.documentElement.dataset ? "smooth" : "auto";
+  e.currentTarget.lastElementChild?.scrollIntoView({ block: "nearest", behavior });
+}
+
 function Card({ skill, demo: Demo }: { skill: Skill; demo: () => React.ReactNode }) {
   const [tab, setTab] = useState(0);
   const { file, url, line, sample, note } = skill.code;
@@ -38,7 +46,7 @@ function Card({ skill, demo: Demo }: { skill: Skill; demo: () => React.ReactNode
           )}
         </div>
         {/* Both stay in place, so the card keeps its size and a demo its state. */}
-        <div className="skill-try" data-off={tab === 1 || undefined}>
+        <div className="skill-try" data-off={tab === 1 || undefined} onClick={showAnswer}>
           <Demo />
         </div>
         <div className="skill-code" data-off={tab === 0 || undefined}>
