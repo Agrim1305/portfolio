@@ -130,9 +130,11 @@ test.describe("section questions", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await home(page);
     await restOn(page, "court");
-    await expect(page.locator("#court .chapter[data-now]")).toBeVisible();
-    await expect(dot(page)).toBeVisible();
-    await expect(bubble(page)).toBeHidden();
+    for (const chapter of ["Leadership", "Competing"]) {
+      await page.locator("#court").getByRole("button", { name: chapter, exact: true }).click();
+      await expect(dot(page), chapter).toBeVisible();
+      await expect(bubble(page), chapter).toBeHidden();
+    }
   });
 
   test("a question still comes when the page starts up busy and hears late that the hero has gone", async ({ page }) => {

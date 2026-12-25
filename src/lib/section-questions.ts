@@ -67,6 +67,11 @@ function isContent(el: Element) {
   return s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none" || s.boxShadow !== "none";
 }
 
+/* The bubble is checked while hidden, 6px below its place (see dock.tsx), and
+   needs a little air above it once there. */
+const RISE = 6;
+const AIR = 8;
+
 /* Whether a box sits over content. Asks the page what it shows at a fine
    grid of points across the box, looking past `ignore` (the assistant's own
    corner). Decoration without pointer events never comes back from a hit
@@ -118,7 +123,11 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
       if (seen.size >= MAX_PER_VISIT && !seen.has(id)) return;
       flushSync(() => setQuestion({ id, text: QUESTIONS[id], seen: stay.current.seen }));
       const box = bubble.current?.getBoundingClientRect();
-      const clear = Boolean(box && corner.current && !coversContent(box, corner.current));
+      const clear = Boolean(
+        box &&
+          corner.current &&
+          !coversContent(new DOMRect(box.left, box.top - RISE - AIR, box.width, box.height + AIR), corner.current),
+      );
       setFits(clear);
       if (clear) see(id);
     };
