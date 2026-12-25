@@ -100,9 +100,9 @@ export function openAsk(message?: string) {
   window.dispatchEvent(new CustomEvent<string | undefined>(OPEN_EVENT, { detail: message }));
 }
 
-/* Aris asks the page to open a case study. The home page's Selected work
-   listens, cancels the event and opens its panel; where nothing does, the
-   chat goes to the case study's own page. */
+/* Aris asks the page to open a case study. The home page's story window
+   listens, cancels the event and opens it; where nothing does, the chat goes
+   to the case study's own page. */
 export const OPEN_CASE_EVENT = "ask:open-case";
 
 /* The hero's chat box, with Aris on its top edge. A chip or a typed question

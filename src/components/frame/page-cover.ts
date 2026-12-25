@@ -87,5 +87,5 @@ export function useGoTo() {
 }
 
 /* A click the browser should handle itself: a new tab, a download. */
-export const isPlainClick = (e: React.MouseEvent) =>
+export const isPlainClick = (e: MouseEvent | React.MouseEvent) =>
   e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;

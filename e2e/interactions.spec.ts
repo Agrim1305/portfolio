@@ -369,8 +369,7 @@ test.describe("ask Agrim", () => {
     });
   });
 
-  // Parked: the project cards and their panel come back in Prompt 3.
-  test.fixme("an open action from Aris opens that case study in the panel, without a page load", async ({ page }) => {
+  test("an open action from Aris opens that case study in the window, without a page load", async ({ page }) => {
     await page.route("/api/chat", (route) =>
       route.fulfill(
         reply(
@@ -498,7 +497,9 @@ test.describe("ask Agrim", () => {
 });
 
 test.describe("selected work", () => {
-  test.fixme(true, "Parked: the project cards and their panel come back in Prompt 3");
+  // The cards are now a section each and the panel a window, so what still
+  // applies is in story.spec.ts. These go with the old components (Prompt 4).
+  test.fixme(true, "Obsolete: tests of the card carousel and the centred panel");
   test("next and previous move the carousel", async ({ page, isMobile }) => {
     test.skip(isMobile, "the arrows are desktop controls; mobile swipes");
     await home(page);
@@ -562,36 +563,6 @@ test.describe("selected work", () => {
     await track.hover();
     await page.mouse.wheel(0, 500);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 200);
-  });
-
-  test("a card opens its case study in place, with the page's own URL", async ({ page }) => {
-    await home(page);
-    // The card sits off to the side until focus brings it into view.
-    const open = page.getByRole("link", { name: "Open case study for MetaPlay" });
-    await open.focus();
-    await expect(open).toBeInViewport();
-    await open.click();
-    const sheet = page.getByRole("dialog", { name: "MetaPlay" });
-    await expect(sheet).toBeVisible();
-    await expect(page).toHaveURL(/\/projects\/metaplay$/);
-    await expect(sheet).toContainText("MetaPlay started as a five-person university project");
-
-    await sheet.getByRole("button", { name: "Close case study" }).click();
-    await expect(sheet).toBeHidden();
-    await expect(page).toHaveURL(/\/$/);
-  });
-
-  test("keyboard: Enter opens, Escape closes and focus returns to the card", async ({ page }) => {
-    await home(page);
-    const link = page.getByRole("link", { name: "Open case study for Pacific Village Explorer" });
-    await link.focus();
-    await page.keyboard.press("Enter");
-    const sheet = page.getByRole("dialog", { name: "Pacific Village Explorer" });
-    await expect(sheet).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(sheet).toBeHidden();
-    await expect(link).toBeFocused();
-    await expect(page).toHaveURL(/\/$/);
   });
 
   test("the case study is a large centred panel, and focus stays inside it", async ({ page, isMobile }) => {
@@ -699,32 +670,6 @@ test.describe("selected work", () => {
     await expect(page.getByRole("link", { name: "Open case study for Pacific Village Explorer" })).toBeFocused();
   });
 
-  test("a wheel over an open case study scrolls the panel, not the page behind", async ({ page, isMobile }) => {
-    test.skip(isMobile, "no wheel on touch");
-    await home(page);
-    const open = page.getByRole("link", { name: "Open case study for Pacific Village Explorer" });
-    await open.focus();
-    await page.keyboard.press("Enter");
-    const body = page.locator(".panel-body");
-    await expect(body).toBeVisible();
-    await page.waitForTimeout(800);
-    const pageY = await page.evaluate(() => window.scrollY);
-    await page.mouse.move(720, 600);
-    await page.mouse.wheel(0, 400);
-    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
-    expect(await page.evaluate(() => window.scrollY)).toBe(pageY);
-  });
-
-  test("Back closes an open case study", async ({ page }) => {
-    await home(page);
-    const link = page.getByRole("link", { name: "Open case study for Adelaide Rising Stars" });
-    await link.focus();
-    await link.click();
-    await expect(page.getByRole("dialog", { name: "Adelaide Rising Stars" })).toBeVisible();
-    await page.goBack();
-    await expect(page.getByRole("dialog", { name: "Adelaide Rising Stars" })).toBeHidden();
-    await expect(page.locator("#top")).toBeAttached();
-  });
 });
 
 test("the page never scrolls sideways", async ({ page }) => {

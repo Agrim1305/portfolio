@@ -2,7 +2,7 @@
    role's story panel and (through the knowledge base) the chat assistant
    all read from this file. */
 
-import { starAsKnowledge, type Metric, type Star } from "./projects.ts";
+import { starAsKnowledge, type Metric, type Star, type Telling } from "./projects.ts";
 import {
   COACHING_PHOTO_CONSENT,
   awardPhoto,
@@ -27,6 +27,8 @@ export type Role = {
   beats?: typeof mergerStory;
   /** Told as Situation, Task, Action, Result instead of the description. */
   story?: Star;
+  /** The story in everyday words, told first. */
+  telling?: Telling;
 };
 
 export const roles: Role[] = [
@@ -44,6 +46,31 @@ export const roles: Role[] = [
       { value: "31", label: "merged pull requests" },
     ],
     photos: [],
+    telling: {
+      about:
+        "Viemo Capital is an Adelaide consulting firm that mentors and invests in early-stage startups. As its AI intern I built an assistant that sits in on meetings, answers out loud and keeps the notes.",
+      mark: "answers out loud",
+      situation: "In a meeting, nobody waits for a slow answer. And a note taker that quietly stops is worse than none.",
+      task: "Own it end to end: the voice pipeline, the data model, the debugging, and the cost.",
+      steps: [
+        {
+          title: "Made it answer in time",
+          line: "Speech in, answer out, in a median of 1.9 seconds.",
+          action: 0,
+        },
+        {
+          title: "Found a bug nobody could see",
+          line: "The notes froze after about four minutes. Nothing crashed, so nobody knew.",
+          action: 1,
+        },
+        {
+          title: "Measured every change",
+          line: "I built a tool that replays whole meetings and scores the result.",
+          action: 6,
+        },
+      ],
+      flow: ["Someone asks", "Speech becomes text", "Claude answers from the meeting", "It speaks, 1.9 s later"],
+    },
     story: {
       situation:
         "An assistant that listens to a live meeting has to do four hard things at once. It has to answer out loud fast enough to feel like conversation. It must not mistake its own voice for a question. Its summaries have to keep working as the meeting gets longer. And it is handling people's private conversations, so nothing can be processed or sent without their say.",

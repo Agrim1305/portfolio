@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { AskAgrim } from "@/components/ask-agrim";
 import { Contact } from "@/components/contact";
 import { NextButton } from "@/components/frame/next-button";
@@ -7,20 +6,22 @@ import { Page } from "@/components/frame/page";
 import { StepScroll } from "@/components/frame/step-scroll";
 import { Hero } from "@/components/hero";
 import { Nav } from "@/components/nav";
-import { roles } from "@/lib/experience";
+import { StoryWindow } from "@/components/story-window";
+import { Viemo } from "@/components/viemo";
 import { caseStudyPath, type Project } from "@/lib/projects";
 import { FIRST_PROJECT, leadProjects, moreProjects } from "@/lib/sections";
+import "./sections.css";
 
 function CaseLink({ project }: { project: Project }) {
   return (
-    <Link href={caseStudyPath(project.slug)} prefetch={false}>
-      How I built {project.title}
-    </Link>
+    <a href={caseStudyPath(project.slug)} data-expand={project.slug} aria-label={`How I built it: ${project.title}`}>
+      How I built it
+    </a>
   );
 }
 
-/* The frame of the redesign. Hero and Contact are finished; every section
-   between them is a placeholder in its right place, name and colours, with
+/* The redesign so far. Hero, Viemo Capital and Contact are finished; every
+   other section is a placeholder in its right place, name and colours, with
    copy already on the site. */
 export default function Home() {
   return (
@@ -29,19 +30,7 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <Page id="experience" title="Viemo Capital">
-          <ul className="page-list">
-            {roles.map((r) => (
-              <li key={r.id}>
-                <h3>
-                  {r.role}, {r.org}
-                </h3>
-                <p>{r.dates}</p>
-                <p>{r.description}</p>
-              </li>
-            ))}
-          </ul>
-        </Page>
+        <Viemo />
         {leadProjects.map((p) => {
           const id = `p-${p.slug}`;
           return (
@@ -99,6 +88,7 @@ export default function Home() {
       </main>
       <NextButton />
       <AskAgrim heroId="top" />
+      <StoryWindow />
       <StepScroll />
     </>
   );

@@ -130,5 +130,9 @@
   "href: /#leadership": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
   "href: /#court": "The top bar has five names and Resume, chosen by the owner for the 2027 redesign",
   "href: /#projects": "Work now opens the first project; the old address still lands there (2027 redesign)",
-  "href: /#top": "The wordmark now goes to / itself, the first screen (2027 redesign)"
+  "href: /#top": "The wordmark now goes to / itself, the first screen (2027 redesign)",
+  "/projects/metaplay > Pacific Village Explorer": "Redesign 2027, Prompt 3: a story links on to one next story, so this page's old previous or next project changed",
+  "/projects/metaplay > href: /projects/pacific-village-explorer": "Redesign 2027, Prompt 3: a story links on to one next story, so this page's old previous or next project changed",
+  "/projects/pacific-village-explorer > MetaPlay": "Redesign 2027, Prompt 3: a story links on to one next story, so this page's old previous or next project changed",
+  "/projects/pacific-village-explorer > href: /projects/metaplay": "Redesign 2027, Prompt 3: a story links on to one next story, so this page's old previous or next project changed"
 }

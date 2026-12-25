@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => returning(page));
 const scrollTo = (page: Page, id: string, by = 0) =>
   page.locator(`#${id}`).evaluate((el, by) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + by, behavior: "instant" }), by);
 
-// Parked: the project cards and their panel come back in Prompt 3.
+// Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
 test.fixme("a cover's stack word fits inside its cover at every width", async ({ page }) => {
   await page.goto("/");
   const words = page.locator("#projects article > div:first-child > span");
@@ -182,7 +182,7 @@ test.fixme("Built on court's stops show only their outline number, no photos", a
 test.describe("Selected work buttons", () => {
   const cards = (page: Page) => page.locator("#projects [aria-roledescription='slide']");
 
-  // Parked: the project cards and their panel come back in Prompt 3.
+  // Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
   test.fixme("one row per card: Open case study first, then Source, then the live link, all one height", async ({ page }) => {
     await page.goto("/");
     for (const [i, project] of projects.entries()) {
@@ -206,7 +206,7 @@ test.describe("Selected work buttons", () => {
     await expect(metaplay.getByRole("link", { name: "Live demo" })).toHaveAttribute("target", "_blank");
   });
 
-  // Parked: the project cards and their panel come back in Prompt 3.
+  // Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
   test.fixme("a link opens in a new tab and never the case study; Open case study still opens it", async ({ page, context }) => {
     await context.route(/github\.com|sydney\.edu\.au|onrender\.com|arstennisacademy/, (route) => route.fulfill({ body: "ok" }));
     await page.goto("/");
@@ -222,7 +222,7 @@ test.describe("Selected work buttons", () => {
     await expect(page).toHaveURL(/\/projects\/pacific-village-explorer$/);
   });
 
-  // Parked: the project cards and their panel come back in Prompt 3.
+  // Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
   test.fixme("the keyboard reaches them in order, with a clear focus ring", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("region", { name: "Selected work" }).focus();
@@ -238,7 +238,7 @@ test.describe("Selected work buttons", () => {
 
   test("the case study header keeps the same order and height", async ({ page }) => {
     await page.goto("/projects/metaplay");
-    const links = page.getByRole("main").getByRole("link").filter({ hasText: /^(Source|Live demo)/ });
+    const links = page.locator(".story-cover").getByRole("link").filter({ hasText: /^(Source|Live demo)/ });
     const boxes = await links.evaluateAll((els) => els.map((el) => ({ text: el.textContent!.trim(), box: el.getBoundingClientRect().toJSON() })));
     expect(boxes.map((b) => b.text)).toEqual(["Source", "Live demo"]);
     expect(boxes[1].box.height).toBeCloseTo(boxes[0].box.height, 0);

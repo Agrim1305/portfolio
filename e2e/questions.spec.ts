@@ -125,9 +125,7 @@ test.describe("section questions", () => {
     await expect(cloud(page)).toBeFocused();
   });
 
-  // Parked: needs Experience's full layout, which leaves no room for a
-  // bubble; it comes back in Prompt 3.
-  test.fixme("a dot's question shows on hover and on focus, sends on click, and Escape puts it away", async ({ page }) => {
+  test("a dot's question shows on hover and on focus, sends on click, and Escape puts it away", async ({ page }) => {
     await page.goto("/");
     await restOn(page, "experience");
     await expect(dot(page)).toBeVisible();

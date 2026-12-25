@@ -9,12 +9,19 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 
 /* ---- What the top bar and the "next" button follow ---- */
 
-type View = { id: string | null; more: boolean };
-const NOWHERE: View = { id: null, more: false };
+type View = {
+  id: string | null;
+  /** More to read below, inside the section. */
+  more: boolean;
+  /** The panel on screen, in a section told sideways, and how many follow. */
+  panel: number;
+  panelsLeft: number;
+};
+const NOWHERE: View = { id: null, more: false, panel: 0, panelsLeft: 0 };
 let view = NOWHERE;
 const watchers = new Set<() => void>();
 function setView(next: View) {
-  if (next.id === view.id && next.more === view.more) return;
+  if ((Object.keys(next) as (keyof View)[]).every((k) => next[k] === view[k])) return;
   view = next;
   if (next.id) {
     root().dataset.at = next.id;
@@ -27,13 +34,22 @@ const watch = (w: () => void) => {
   return () => void watchers.delete(w);
 };
 
-/* The section on screen, and whether it has more to read below. */
+/* The section on screen, and what is left of it. */
 export const useView = () => useSyncExternalStore(watch, () => view, () => NOWHERE);
 
 /* ---- The pages ---- */
 
 let pages: HTMLElement[] = [];
-const scroller = (i: number) => pages[i]?.querySelector<HTMLElement>(".page-scroll") ?? null;
+/* A section told sideways: a row of panels, each a screen wide and scrolling
+   by itself. A native scroller, so a sideways swipe, Tab and find in page all
+   turn it without help; a step turns it one panel. */
+const rowOf = (i: number) => pages[i]?.querySelector<HTMLElement>("[data-panels]") ?? null;
+let turningTo: number | null = null;
+const panelOf = (row: HTMLElement) => turningTo ?? Math.round(row.scrollLeft / row.clientWidth);
+const scroller = (i: number) => {
+  const row = rowOf(i);
+  return row ? (row.children[panelOf(row)] as HTMLElement) : (pages[i]?.querySelector<HTMLElement>(".page-scroll") ?? null);
+};
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 /* Room left to scroll inside a section, up (-1) or down (1). */
@@ -74,7 +90,11 @@ function update() {
   scroller(i)?.toggleAttribute("data-more", more);
   const rest = stepped() && goal === null && Math.abs(pages[i].offsetTop - window.scrollY) < 2;
   pages.forEach((p, j) => p.toggleAttribute("data-rest", rest && j === i));
-  setView({ id: pages[i].id, more });
+  if (goal === null) pages[i].dataset.in = "";
+  const row = stepped() ? rowOf(i) : null;
+  const panel = row ? panelOf(row) : 0;
+  if (row) [...row.children].forEach((el, j) => el.toggleAttribute("data-now", j === panel));
+  setView({ id: pages[i].id, more, panel, panelsLeft: row ? row.children.length - 1 - panel : 0 });
 }
 
 // Starts at once and lands softly: x1 .3, y1 .16, x2 .12, y2 1.
@@ -95,12 +115,59 @@ function curve(x: number) {
 function hold(y: number | null) {
   pages.forEach((p) => {
     const past = y === null ? 0 : y - p.offsetTop;
-    p.style.transform = past > 0 && past < p.offsetHeight ? `translateY(${past}px)` : "";
+    const under = past > 0 && past < p.offsetHeight;
+    const grows = "grow" in p.dataset && past < 0 && past > -window.innerHeight;
+    p.style.transform = under || grows ? `translateY(${past}px)` : "";
+    if ("grow" in p.dataset) grow(p, grows ? 1 + past / window.innerHeight : 1);
+    // It is on screen enough for its words to start arriving.
+    if (y !== null && Math.abs(past) < window.innerHeight * 0.6) p.dataset.in = "";
   });
 }
 
-function land(i: number) {
+/* A section that grows out of a card in the one above: `t` runs from 0, the
+   card, to 1, the whole screen. The section holds still at the top of the
+   screen and a window over it opens, so nothing inside is stretched. */
+function grow(p: HTMLElement, t: number) {
+  const inside = p.firstElementChild as HTMLElement;
+  if (t >= 1) {
+    p.style.clipPath = p.style.opacity = inside.style.opacity = inside.style.scale = "";
+    return;
+  }
+  const card = document.querySelector(p.dataset.grow!)!.getBoundingClientRect();
+  const e = t * t * (3 - 2 * t);
+  const away = 1 - e;
+  // Below the fold on a short screen: from the edge nearest to it.
+  const top = Math.min(card.top, window.innerHeight - 40);
+  const bottom = Math.max(0, window.innerHeight - card.bottom);
+  p.style.clipPath = `inset(${top * away}px ${(window.innerWidth - card.right) * away}px ${bottom * away}px ${card.left * away}px round ${26 * away}px)`;
+  p.style.opacity = `${clamp(t / 0.07, 0, 1)}`;
+  inside.style.opacity = `${clamp((t - 0.16) / 0.5, 0, 1)}`;
+  inside.style.scale = `${0.9 + 0.1 * e}`;
+}
+
+/* Runs one move, along the curve. */
+function run(duration: number, draw: (k: number) => void, end: () => void) {
+  let start = 0;
+  progress = 0;
+  const tick = (now: number) => {
+    start ||= now;
+    progress = Math.min(1, (now - start) / duration);
+    if (progress === 1) return end();
+    draw(curve(progress));
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+/* Drops whatever is moving. A row left part way snaps to its nearest panel. */
+function halt() {
   cancelAnimationFrame(frame);
+  if (turningTo !== null) rowOf(at())!.style.scrollSnapType = "";
+  turningTo = null;
+}
+
+function land(i: number) {
+  halt();
   hold(null);
   window.scrollTo({ top: pages[i].offsetTop, behavior: "instant" });
   goal = null;
@@ -111,34 +178,64 @@ function land(i: number) {
 }
 
 function glide(i: number) {
-  cancelAnimationFrame(frame);
+  halt();
   const from = window.scrollY;
   const to = pages[i].offsetTop;
   if (reduced() || Math.abs(to - from) < 2) return land(i);
   const screens = Math.abs(to - from) / window.innerHeight;
-  const duration = Math.min(1700, 860 + Math.max(0, screens - 1) * 90);
-  let start = 0;
   goal = i;
-  progress = 0;
+  run(
+    Math.min(1700, 860 + Math.max(0, screens - 1) * 90),
+    (k) => {
+      const y = from + (to - from) * k;
+      window.scrollTo({ top: y, behavior: "instant" });
+      hold(y);
+    },
+    () => land(i),
+  );
   update();
-  const tick = (now: number) => {
-    start ||= now;
-    progress = Math.min(1, (now - start) / duration);
-    if (progress === 1) return land(i);
-    const y = from + (to - from) * curve(progress);
-    window.scrollTo({ top: y, behavior: "instant" });
-    hold(y);
-    frame = requestAnimationFrame(tick);
-  };
-  frame = requestAnimationFrame(tick);
+}
+
+/* Turns the section on screen to one of its panels. */
+export function turn(panel: number) {
+  const i = at();
+  const row = rowOf(i);
+  if (!row) return;
+  if (goal !== null) land(i);
+  const from = row.scrollLeft;
+  const to = panel * row.clientWidth;
+  if (Math.abs(to - from) < 2) return;
+  // Snapping would fight every frame.
+  row.style.scrollSnapType = "none";
+  turningTo = panel;
+  goal = i;
+  const draw = (k: number) => row.scrollTo({ left: from + (to - from) * k, behavior: "instant" });
+  run(860, draw, () => {
+    draw(1);
+    land(i);
+  });
+  update();
+}
+
+/* Puts a section at the edge the visitor comes to it from. */
+function enter(i: number, dir: number) {
+  const row = rowOf(i);
+  if (row) row.scrollTo({ left: dir > 0 ? 0 : row.scrollWidth, behavior: "instant" });
+  const s = scroller(i);
+  if (s) s.scrollTop = dir > 0 ? 0 : s.scrollHeight;
 }
 
 function step(dir: number) {
+  const row = rowOf(at());
+  const panel = row ? panelOf(row) + dir : -1;
+  if (row && panel >= 0 && panel < row.children.length) {
+    turn(panel);
+    scroller(at())!.scrollTop = dir > 0 ? 0 : scroller(at())!.scrollHeight;
+    return;
+  }
   const i = at() + dir;
   if (i < 0 || i >= pages.length) return;
-  // A section is entered at the edge the visitor comes from.
-  const s = scroller(i);
-  if (s) s.scrollTop = dir > 0 ? 0 : s.scrollHeight;
+  enter(i, dir);
   glide(i);
 }
 
@@ -176,7 +273,7 @@ function slide(delta: number) {
 /* The "next" button: more of this section, then the next, then the top. */
 export function next() {
   if (room(at(), 1)) slide(scroller(at())!.clientHeight * 0.78);
-  else if (at() === pages.length - 1) glide(0);
+  else if (at() === pages.length - 1 && !view.panelsLeft) glide(0);
   else step(1);
 }
 
@@ -193,8 +290,8 @@ function focusOn(page: HTMLElement) {
 export function jumpTo(id: string) {
   const i = pages.findIndex((p) => p.id === id);
   if (i < 0) return;
-  const s = scroller(i);
-  if (s) s.scrollTop = 0;
+  halt();
+  enter(i, 1);
   focusOn(pages[i]);
   land(i);
 }
@@ -266,6 +363,7 @@ const onTouchEnd = () => {
 };
 
 const KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1 };
+const SIDE_KEYS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 function onKeyDown(e: KeyboardEvent) {
   if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || elsewhere() || covered()) return;
   const t = e.target instanceof Element ? e.target : null;
@@ -273,9 +371,14 @@ function onKeyDown(e: KeyboardEvent) {
   if (e.key === "Home" || e.key === "End") {
     e.preventDefault();
     const i = e.key === "Home" ? 0 : pages.length - 1;
-    const s = scroller(i);
-    if (s) s.scrollTop = e.key === "Home" ? 0 : s.scrollHeight;
+    enter(i, e.key === "Home" ? 1 : -1);
     return glide(i);
+  }
+  const side = rowOf(at()) && SIDE_KEYS[e.key];
+  if (side) {
+    e.preventDefault();
+    if (!e.repeat && (goal === null || progress > 0.72)) step(side);
+    return;
   }
   let dir = KEYS[e.key];
   if (!dir || (e.key === " " && t?.closest("button, a, summary"))) return;
@@ -307,6 +410,7 @@ function onClick(e: MouseEvent) {
   e.preventDefault();
   window.history.pushState(null, "", hash);
   focusOn(pages[i]);
+  enter(i, 1);
   glide(i);
 }
 
@@ -322,9 +426,7 @@ function onResize() {
   if (stepped() && pages.length) land(at());
   else update();
   // A section that scrolls must be reachable by keyboard.
-  pages.forEach((_, i) => {
-    const s = scroller(i);
-    if (!s) return;
+  document.querySelectorAll<HTMLElement>(".page-scroll, [data-panels] > *").forEach((s) => {
     if (stepped() && s.scrollHeight - s.clientHeight > 1) s.tabIndex = 0;
     else s.removeAttribute("tabindex");
   });
@@ -337,7 +439,8 @@ function followOldAddress() {
   if (hash.length < 2 || document.getElementById(hash.slice(1))) return;
   const section = sectionFor(hash);
   if (!section) return;
-  window.history.replaceState(null, "", `#${section.id}`);
+  // This one still has a story of its own (see story-window.tsx).
+  if (hash !== "#story-internship") window.history.replaceState(null, "", `#${section.id}`);
   jumpTo(section.id);
 }
 
@@ -386,7 +489,7 @@ export function startStepScroll() {
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
   return () => {
     clearTimeout(idle);
-    cancelAnimationFrame(frame);
+    halt();
     cancelAnimationFrame(slideFrame);
     hold(null);
     mq.removeEventListener("change", sync);
@@ -403,6 +506,7 @@ export function startStepScroll() {
     document.removeEventListener("click", onClick);
     document.removeEventListener("scroll", onScroll, { capture: true });
     root().removeAttribute("data-step");
+    pages.forEach((p) => p.removeAttribute("data-in"));
     goal = null;
     progress = 1;
     slideFrame = 0;

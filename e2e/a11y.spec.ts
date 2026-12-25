@@ -68,8 +68,7 @@ test.describe("one screen at a time", () => {
     for (const { id } of sections) {
       await page.goto(`/#${id}`);
       await expect(page.locator("html")).toHaveAttribute("data-at", id);
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-      expect(violations.map((v) => `${id}: ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+      expect(await violations(page), id).toEqual([]);
     }
   });
 });
