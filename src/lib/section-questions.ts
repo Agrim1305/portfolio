@@ -88,21 +88,6 @@ function coversContent(box: DOMRect, ignore: Element) {
   return false;
 }
 
-const CONTROLS = "a, button, input, textarea, select, summary";
-
-/* Whether a box sits over something to press, looking past `ignore`. */
-export function coversControl(box: DOMRect, ignore: Element) {
-  for (let i = 0; i <= 5; i++) {
-    for (let j = 0; j <= 5; j++) {
-      const hit = document
-        .elementsFromPoint(box.left + (box.width * i) / 5, box.top + (box.height * j) / 5)
-        .find((el) => !ignore.contains(el));
-      if (hit?.closest(CONTROLS)) return true;
-    }
-  }
-  return false;
-}
-
 /* Which section's question to offer, and whether it can show unprompted.
    Nothing is offered while the page moves; once it has been still for a
    moment, the section in view is checked: a question dismissed, sent, or

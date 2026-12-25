@@ -3,12 +3,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Sparkle, X } from "lucide-react";
 import { CLOUD_LABEL, Cloud, useReaction, type Mood } from "@/components/cloud";
-import { coversControl, useSectionQuestion } from "@/lib/section-questions";
+import { useSectionQuestion } from "@/lib/section-questions";
 
 // The cloud has flown from the hero to its dock, and the Ask card folded
 // into it, once the page has scrolled this far; under reduced motion the
 // two swap here instead.
 const DOCK_PX = 220;
+// The pill beside the docked cloud fades in from this share of the way.
+const PILL_FROM = 0.85;
 
 const easeInOut = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
 
@@ -72,10 +74,9 @@ function subscribeTravel(onChange: () => void) {
    the way in. Under reduced motion nothing travels: from md up the card
    fades out and the cloud fades in at 220px. On phones and on pages without
    a hero, the cloud fades in once the hero is out of view, or from the
-   start. Hovered or focused, a pill beside it gives its name (frame.css); on
-   phones a dot marks it until the chat has been opened. The first time the
-   cloud docks in a visit it says hello in a bubble. Neither ever covers a
-   control: they step aside while one is underneath. */
+   start. From md up a pill beside the cloud names it, and fades in as the
+   cloud lands; on phones a dot marks it until the chat has been opened. The
+   first time the cloud docks in a visit it says hello in a bubble. */
 export function Dock({
   heroId,
   open,
@@ -103,6 +104,7 @@ export function Dock({
   // Only while the cloud is in the corner: scrolled back up, it is the hero's.
   const greeting = hello && docked;
   const chatted = useSyncExternalStore(subscribeToNothing, chattedThisVisit, () => true);
+  const pillRef = useRef<HTMLSpanElement>(null);
   // What travels: the cloud, and once it has docked, the button around it.
   const travelRef = useRef<HTMLDivElement>(null);
   const cornerRef = useRef<HTMLDivElement>(null);
@@ -264,7 +266,8 @@ export function Dock({
     const slot = hero?.querySelector<HTMLElement>("#hero-cloud");
     const heroCloud = slot?.querySelector<HTMLElement>("[role='img']");
     const card = hero?.querySelector<HTMLElement>("#ask-card");
-    if (!travels || !cloud || !corner || !hero || !slot || !heroCloud || !card) return;
+    const pill = pillRef.current;
+    if (!travels || !cloud || !corner || !hero || !slot || !heroCloud || !card || !pill) return;
 
     // The cloud's centre and width at rest in the corner, from the corner's
     // layout box, which the cloud's transform never moves.
@@ -291,6 +294,10 @@ export function Dock({
       const y = along(from.y, via.y, dock.y);
       cloud.style.transform = `translate(${x - dock.x}px, ${y - dock.y}px) scale(${scale})`;
       cloud.style.setProperty("--scale", String(scale));
+      // The pill fades in over the last stretch, as the cloud lands.
+      const shown = Math.min(1, Math.max(0, (p - PILL_FROM) / (1 - PILL_FROM)));
+      pill.style.opacity = String(shown);
+      pill.style.visibility = shown ? "" : "hidden";
       setLanded(p === 1);
 
       // The card follows the cloud over the same stretch, shrinking and
@@ -315,41 +322,14 @@ export function Dock({
       window.removeEventListener("resize", onResize);
       cloud.style.transform = "";
       cloud.style.removeProperty("--scale");
+      pill.style.opacity = "";
+      pill.style.visibility = "";
       heroCloud.style.visibility = "";
       for (const prop of ["transform", "transform-origin", "opacity", "visibility", "pointer-events"]) {
         card.style.removeProperty(prop);
       }
     };
   }, [travels, heroId]);
-
-  // Out of the way of anything to press, as the page moves under the corner or
-  // a press changes what is there.
-  useEffect(() => {
-    if (!docked) return;
-    const corner = cornerRef.current!;
-    let frame = 0;
-    let after = 0;
-    const look = () => {
-      frame = 0;
-      for (const el of corner.children) {
-        if (el.id !== "dock-question") el.toggleAttribute("data-aside", coversControl(el.getBoundingClientRect(), corner));
-      }
-    };
-    const soon = () => {
-      frame ||= requestAnimationFrame(look);
-      clearTimeout(after);
-      after = window.setTimeout(look, 400);
-    };
-    soon();
-    const moves = ["scroll", "click", "resize"];
-    moves.forEach((type) => window.addEventListener(type, soon, { capture: true, passive: true }));
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(after);
-      moves.forEach((type) => window.removeEventListener(type, soon, { capture: true }));
-      for (const el of corner.children) el.removeAttribute("data-aside");
-    };
-  }, [docked, greeting]);
 
   const tooltip = Boolean(question && !fits);
   const bubbleShown = Boolean(question && (fits || peek));
@@ -443,6 +423,7 @@ export function Dock({
               a bright photo. */}
           <span
             id="dock-pill"
+            ref={pillRef}
             className="absolute right-[calc(100%-12px)] top-[56%] hidden h-10 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/12 bg-surface-raised/92 pl-3.5 pr-5 text-sm font-semibold text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_20px_50px_rgb(0_0_0/0.45)] backdrop-blur-xl md:flex"
           >
             <Sparkle aria-hidden className="size-4 fill-accent text-accent" />
