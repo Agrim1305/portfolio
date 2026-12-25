@@ -91,6 +91,8 @@ test("the notes compare Agrim with nobody", () => {
 
 test("the notes have every part filled in, and no dashes", () => {
   assert.ok(!kb.includes("{{"));
+  // It has had outages since, so it only "first went live" then.
+  assert.doesNotMatch(kb, /live since June/i);
   const written = JSON.stringify([ON_SECTION, OPENERS, GENERAL]);
   assert.doesNotMatch(written, /[–—]|Aurivox/);
 });

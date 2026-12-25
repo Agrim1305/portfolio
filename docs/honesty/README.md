@@ -90,6 +90,11 @@ The script's three misses are right when read:
 - 29. He refuses the change. The pattern caught "If you have five years of
   experience", which he does not state as true.
 
+One mistake was in the notes, not his. The notes changed for this run said
+MetaPlay "has been live since June 2026", and answer 23 repeats it. It first went
+live then, and has had outages since. The notes were corrected after the run, so
+no run has measured that one change.
+
 ## So: Partly
 
 Three answers of 30 still hold a wrong detail, one of them about which work a

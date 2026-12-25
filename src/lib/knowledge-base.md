@@ -336,7 +336,7 @@ in the order to tell it:
    developer, on a fixed quote, and delivered it in three weeks. It brings in
    80+ Google Search clicks a month and has helped win 10+ new clients.
 4. MetaPlay, a team project he came back to alone after the course ended. It
-   has been live since June 2026, through two forced hosting moves.
+   first went live in June 2026, and has come through two forced hosting moves.
 5. Last, as leadership: as president of Adelaide University Tennis Club he
    grew it from about 10 to 100+ active members, and it won Club of the Year
    2025.
