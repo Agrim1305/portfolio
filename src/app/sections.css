@@ -1000,6 +1000,14 @@ mark {
   object-fit: cover;
   object-position: top;
 }
+/* In a short frame the sign-in page moves up just enough to show its passkey
+   button, which ends 0.46 of the picture's width down (1.13 on phones). */
+.demo-frame div:has(img[src*="metaplay-login"]) {
+  container-type: size;
+}
+.demo-frame img[src*="metaplay-login"] {
+  object-position: 50% min(0px, 100cqh - 48cqw);
+}
 .demo-caption {
   display: block;
   margin-top: 12px;
@@ -1286,6 +1294,9 @@ mark {
 @media (width <= 620px) {
   .project[data-project="metaplay"] .demo-frame div {
     aspect-ratio: 39 / 47;
+  }
+  .demo-frame img[src*="metaplay-login"] {
+    object-position: 50% min(0px, 100cqh - 115cqw);
   }
 }
 
