@@ -58,12 +58,13 @@ function Lit({ text, words }: { text: string; words: string[] }) {
 export default function DecisionGuardDemo() {
   const { id } = useView();
   const here = id === "p-decision-guard";
-  // Where the first task will type itself, the box waits empty for it. This
-  // only ever renders in the browser (demo.tsx), so it can look.
+  // Where the first task will type itself, the box waits empty for it, with
+  // room kept for the answer. This only ever renders in the browser
+  // (demo.tsx), so it can look.
   const [waits] = useState(() => document.documentElement.hasAttribute("data-step"));
   const [text, setText] = useState(waits ? "" : TASKS[0]);
-  const [sample, setSample] = useState<string>();
-  const [stage, setStage] = useState(REASON);
+  const [sample, setSample] = useState(waits ? TASKS[0] : undefined);
+  const [stage, setStage] = useState(waits ? TYPING : REASON);
   const [said, setSaid] = useState("");
   const touched = useRef(!waits);
   const next = useRef(0);

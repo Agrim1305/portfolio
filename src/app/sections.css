@@ -1484,6 +1484,8 @@ mark {
   background: var(--search);
 }
 .map-counts dd {
+  min-width: 2.7em; /* four digits, so counting up never wraps the label */
+  text-align: right;
   font-size: clamp(24px, 2vw, 32px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1571,7 +1573,23 @@ mark {
 }
 @media (width <= 920px) and (height <= 780px) {
   .map {
-    height: 31svh;
+    height: 28svh;
+  }
+}
+/* Room for the answer's longer sentence, so the card keeps its size when it lands. */
+@media (920px < width < 1280px) {
+  .map-result {
+    min-height: 2.8em;
+  }
+}
+@media (width <= 620px) {
+  .map-result {
+    min-height: 2.7em;
+  }
+}
+@media (width <= 400px) {
+  .map-result {
+    min-height: 4.05em;
   }
 }
 @media (width <= 620px) {
