@@ -40,6 +40,7 @@ test("a gesture takes over from the title at once", async ({ page, isMobile }) =
   // A press that is no step still means the visitor has the page.
   await page.goto("about:blank");
   await arrive(page);
+  await page.waitForTimeout(250);
   await page.keyboard.press("Shift");
   await page.waitForTimeout(PACE.court.title + 900);
   await title(page);

@@ -1,11 +1,11 @@
 import { AskAgrim } from "@/components/ask-agrim";
+import { About } from "@/components/about";
 import { Certifications } from "@/components/certifications";
 import { Court } from "@/components/court";
 import { Contact } from "@/components/contact";
 import { Engineering } from "@/components/engineering";
 import { NextButton } from "@/components/frame/next-button";
 import { Opening } from "@/components/frame/opening";
-import { Page } from "@/components/frame/page";
 import { StepScroll } from "@/components/frame/step-scroll";
 import { Hero } from "@/components/hero";
 import { Mentorship } from "@/components/mentorship";
@@ -38,13 +38,7 @@ export default function Home() {
         <Certifications />
         <Mentorship />
         <Court />
-        <Page id="about" title="About me">
-          <p>
-            I build the way I play tennis, which is to say I care about the boring part. Fifteen years on court teaches
-            you that the good shots come out of a lot of unglamorous, repeatable work, and that following through when
-            it stops being fun is most of the game.
-          </p>
-        </Page>
+        <About />
         <Contact />
       </main>
       <NextButton />

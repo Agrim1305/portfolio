@@ -104,6 +104,7 @@ test("under reduced motion every line is told in full, and the blind test ends a
   // A long line of code scrolls in its own box, never the page.
   for (const tab of await page.locator("#skills").getByRole("button", { name: "Code", exact: true }).all()) await tab.click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await page.locator("#skills").getByRole("button", { name: "Try it", exact: true }).last().click();
   await page.getByRole("button", { name: "Run the test" }).click();
   await expect(page.getByText("8 of 10 warnings were right.")).toBeVisible();
 });

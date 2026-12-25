@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Mail } from "lucide-react";
 import { CopyEmail } from "@/components/frame/copy-email";
 import { Page } from "@/components/frame/page";
@@ -8,6 +9,7 @@ const EMAIL = "agrimsh22@gmail.com";
 export function Contact() {
   return (
     <Page id="contact" title="I'm looking for a team to build with.">
+      <Image src="/images/scenes/wave.svg" alt="" width={84} height={84} unoptimized className="contact-wave" />
       <p>An early-career software role, or a freelance project. I read every email.</p>
       <div className="contact-row">
         <div className="contact-email">
@@ -19,9 +21,16 @@ export function Contact() {
         </div>
         <SocialLinks />
       </div>
+      <dl className="work-rights">
+        <dt>Work rights</dt>
+        <dd>
+          Full working rights in Australia. Eligible for the subclass 485 Temporary Graduate visa, so no sponsorship is
+          needed.
+        </dd>
+      </dl>
       <footer>
         <span>© 2026 Agrim Sharma</span>
-        <span>Adelaide, with full working rights in Australia</span>
+        <span>Adelaide, South Australia</span>
       </footer>
     </Page>
   );

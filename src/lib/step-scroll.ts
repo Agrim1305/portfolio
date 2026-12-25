@@ -81,6 +81,12 @@ let landed = -Infinity;
 let current = 0;
 // How tall a section was when the last one landed.
 let tall = 0;
+// The section a link brought up, until the visitor moves: on the ordinary page
+// a demo loading above it would push it away.
+let kept: HTMLElement | null = null;
+const letGo = () => {
+  kept = null;
+};
 
 const at = () => goal ?? current;
 
@@ -297,6 +303,7 @@ export function jumpTo(id: string) {
   enter(i, 1);
   focusOn(pages[i]);
   land(i);
+  kept = pages[i];
 }
 
 /* ---- Input ---- */
@@ -435,6 +442,7 @@ function onResize() {
    shrink every section with no resize event: stay on the same one. */
 function onContent() {
   if (stepped() && goal === null && pages.length && pages[current].offsetHeight !== tall) land(current);
+  if (!stepped() && kept) window.scrollTo({ top: kept.offsetTop, behavior: "instant" });
   update();
   // A section that scrolls must be reachable by keyboard.
   document.querySelectorAll<HTMLElement>(".page-scroll, [data-panels] > *").forEach((s) => {
@@ -483,12 +491,17 @@ export function startStepScroll() {
   root().toggleAttribute("data-step", STEP_SCROLL && mq.matches);
   // Coming from another page the layout has just changed, so find the place
   // the address or the browser's Back asked for again.
-  if (!wasStepped && stepped() && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  const linked = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+  if (!wasStepped && stepped()) linked?.scrollIntoView({ behavior: "instant" });
+  // Not on Back or a reload, where the browser returns to the exact place.
+  if (linked && Math.abs(linked.getBoundingClientRect().top) < 2) kept = linked;
   current = nearest();
   onResize();
   followOldAddress();
 
   mq.addEventListener("change", sync);
+  const hands = ["wheel", "touchstart", "pointerdown", "keydown"];
+  hands.forEach((e) => window.addEventListener(e, letGo, { passive: true, capture: true }));
   window.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("touchstart", onTouchStart, { passive: true });
   window.addEventListener("touchmove", onTouchMove, { passive: false });
@@ -508,6 +521,8 @@ export function startStepScroll() {
     cancelAnimationFrame(slideFrame);
     hold(null);
     mq.removeEventListener("change", sync);
+    hands.forEach((e) => window.removeEventListener(e, letGo, { capture: true }));
+    letGo();
     window.removeEventListener("wheel", onWheel);
     window.removeEventListener("touchstart", onTouchStart);
     window.removeEventListener("touchmove", onTouchMove);

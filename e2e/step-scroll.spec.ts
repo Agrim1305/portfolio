@@ -298,7 +298,7 @@ test.describe("keys and the browser's own ways to move", () => {
     await expectAt(page, "certs");
     await page.locator(".next-button").click();
     await expectRest(page, "mentorship");
-    await expect(page.locator(".next-button")).toHaveText("Tennis");
+    await expect(page.locator(".next-button")).toHaveText("Read on");
     const { id } = await tallest(page, isMobile);
     await jump(page, id);
     await expect(page.locator(".next-button")).toHaveText("Read on");
@@ -329,7 +329,8 @@ async function expectOrdinary(page: Page) {
   const bad = await page.evaluate(() => {
     const out: string[] = [];
     document.querySelectorAll<HTMLElement>(".page :is(h1, h2, h3, p, li, a)").forEach((el) => {
-      if (getComputedStyle(el).display === "none" || el.closest("dialog")) return;
+      // A tab not chosen is one press away, not missing.
+      if (getComputedStyle(el).display === "none" || el.closest("dialog, [hidden]")) return;
       const r = el.getBoundingClientRect();
       if (!r.height || getComputedStyle(el).visibility !== "visible") out.push(`${el.textContent} is hidden`);
     });
