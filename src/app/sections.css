@@ -523,17 +523,16 @@ mark {
   line-height: 1.3;
 }
 .project-line i {
-  visibility: hidden;
+  -webkit-text-fill-color: transparent;
   font-style: normal;
 }
-.project-line [data-typing] i::before {
+.project-line i::before {
   content: "";
   position: absolute;
   width: 0.09em;
   height: 1.15em;
   margin-left: 0.04em;
   background: currentColor;
-  visibility: visible;
 }
 .project .project-about {
   max-width: 30em;

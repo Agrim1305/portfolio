@@ -126,9 +126,30 @@ test("with a modifier key held, the button is an ordinary link", async ({ page, 
   await page.goto("/#p-metaplay");
   const [tab] = await Promise.all([
     context.waitForEvent("page"),
-    page.getByRole("link", { name: "How I built it: MetaPlay" }).click({ modifiers: ["ControlOrMeta"] }),
+    // Held as long as a finger holds it: Chromium sometimes drops the new tab
+    // when the press and the release share a millisecond.
+    page.getByRole("link", { name: "How I built it: MetaPlay" }).click({ modifiers: ["ControlOrMeta"], delay: 80 }),
   ]);
-  await expect(tab).toHaveURL(/\/projects\/metaplay$/);
+  // A background tab loads slowly beside other tests.
+  await expect(tab).toHaveURL(/\/projects\/metaplay$/, { timeout: 15_000 });
   await expect(tab.getByRole("heading", { level: 1, name: "MetaPlay" })).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("the window and the page of its own tell the same story", async ({ page }) => {
+  const told = (el: Element) => el.textContent!.replace(/All projects|Try it/g, "");
+  for (const slug of ["metaplay", "adelaide-rising-stars"]) {
+    await page.goto(`/projects/${slug}`);
+    const own = page.locator("main .story");
+    for (const part of ["Situation", "Task", "Action", "Result"])
+      await expect(own.getByRole("heading", { name: part, exact: true })).toBeVisible();
+    const alone = await own.evaluate(told);
+    await page.goto(`/#p-${slug}`);
+    await page.locator(`#p-${slug}`).getByRole("link", { name: /^How I built it/ }).click();
+    const shown = page.getByRole("dialog").locator(".story");
+    await expect(shown).toBeVisible();
+    // The page also has its links under the title.
+    const links = await page.evaluate(() => [...document.querySelectorAll(".story-foot a[target]")].map((a) => a.textContent).join(""));
+    expect(alone.replace(links, "")).toBe(await shown.evaluate(told));
+  }
 });

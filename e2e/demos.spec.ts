@@ -299,7 +299,7 @@ test("if a demo's script fails to load, its screenshot stays and the page works"
   const guard = await open(page, "decision-guard");
   await page.waitForTimeout(800);
   await expect(guard.locator("input")).toHaveCount(0);
-  await expect(guard.locator(".demo-still")).toBeVisible();
+  await expect(guard.locator(".demo-still:visible")).toHaveCount(1);
   await page.keyboard.press("End");
   await expect(page.locator("html")).toHaveAttribute("data-at", "contact");
 });

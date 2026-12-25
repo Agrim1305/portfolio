@@ -5,7 +5,7 @@ import { returning } from "./visit";
    are native sideways rows: the vertical wheel is always the page's, a
    sideways swipe is the row's, and buttons and arrow keys move one stop. */
 
-test.fixme(true, "Parked: the sideways rows come back in Prompts 3 and 4");
+test.fixme(true, "Parked: the sideways rows come back in Prompt 4. Selected work is no longer one");
 test.beforeEach(({ page }) => returning(page));
 
 type Row = {

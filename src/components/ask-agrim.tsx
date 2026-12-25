@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUp, X } from "lucide-react";
 import { Cloud } from "@/components/cloud";
@@ -197,7 +197,8 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
     if (openRef.current) close();
     else show();
   });
-  useEffect(() => {
+  // Before the first paint after React starts, so no press falls in between.
+  useLayoutEffect(() => {
     const open = (e: Event) => onOpenEvent((e as CustomEvent<string | undefined>).detail);
     const key = (e: KeyboardEvent) => onKey(e);
     window.addEventListener(OPEN_EVENT, open);

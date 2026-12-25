@@ -150,17 +150,12 @@ test.describe("section questions", () => {
     );
   });
 
-  // Parked: the project cards and their panel come back in Prompt 3.
-  test.fixme("the Projects question names the card in view", async ({ page }) => {
+  test("the Projects question names the project on screen", async ({ page }) => {
     await page.goto("/");
-    await restOn(page, "projects");
-    await page.getByRole("button", { name: "Next project" }).click();
-    await expect(page.getByText("2 / 7")).toBeVisible();
-    await page.getByRole("button", { name: "Next project" }).click();
-    await expect(page.getByText("3 / 7")).toBeVisible();
-    await page.mouse.move(10, 10);
+    await restOn(page, "p-metaplay");
     await page.waitForTimeout(1500);
-    await expect(bubble(page)).toContainText("How was Concurrent Video Player built?");
+    await cloud(page).hover();
+    await expect(bubble(page)).toContainText("How was MetaPlay built?");
   });
 
   test("dismissed stays dismissed, and nothing shows while the chat is open or the page moves", async ({ page }) => {

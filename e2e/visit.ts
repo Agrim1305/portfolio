@@ -29,7 +29,9 @@ export async function drag(cdp: CDPSession, from: [number, number], to: [number,
 }
 
 /* A trackpad, as the browser hears it: one event a frame. Timed here, not
-   by the page, so a slow page gets them late, as it would for real. */
+   by the page, so a slow page gets them late, as it would for real. Each is
+   stamped with the moment it was due: if this process stalls, the page must
+   not see a pause no finger made. */
 export async function swipe(page: Page, deltas: number[]) {
   const cdp = await page.context().newCDPSession(page);
   const { width, height } = page.viewportSize()!;
@@ -39,7 +41,7 @@ export async function swipe(page: Page, deltas: number[]) {
     const due = start + i * 16;
     if (due > Date.now()) await new Promise((r) => setTimeout(r, due - Date.now()));
     sent.push(
-      cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: width / 2, y: height / 2, deltaX: 0, deltaY }),
+      cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: width / 2, y: height / 2, deltaX: 0, deltaY, timestamp: due / 1000 }),
     );
   }
   await Promise.all(sent);

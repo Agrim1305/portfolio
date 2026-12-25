@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { projects } from "../src/lib/projects";
+import { leadProjects } from "../src/lib/sections";
 import { returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
@@ -180,60 +180,58 @@ test.fixme("Built on court's stops show only their outline number, no photos", a
 });
 
 test.describe("Selected work buttons", () => {
-  const cards = (page: Page) => page.locator("#projects [aria-roledescription='slide']");
+  const LABELS: Record<string, RegExp> = {
+    Source: /^Source code for/,
+    "Watch the demo": /^Demo video/,
+    "Live demo": /^Open the app/,
+  };
 
-  // Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
-  test.fixme("one row per card: Open case study first, then Source, then the live link, all one height", async ({ page }) => {
+  test("one row a project: How I built it first, then its own links, all one height", async ({ page }) => {
     await page.goto("/");
-    for (const [i, project] of projects.entries()) {
-      const card = cards(page).nth(i);
-      const names = ["Open case study", ...project.links.map((l) => l.label)];
-      const buttons = card.getByRole("link").filter({ hasText: new RegExp(`^(${names.join("|")})`) });
-      await expect(buttons).toHaveCount(names.length);
-      const boxes = await buttons.evaluateAll((els) => els.map((el) => ({ text: el.textContent!.replace(/ for .*/, "").trim(), box: el.getBoundingClientRect().toJSON() })));
-      expect(boxes.map((b) => b.text)).toEqual(names);
-      for (const { box } of boxes) expect(box.height).toBeCloseTo(boxes[0].box.height, 0);
-      // Side by side wherever they share a line, and a line only breaks when
-      // the next one would not fit.
-      for (let j = 1; j < boxes.length; j++) {
-        const [a, b] = [boxes[j - 1].box, boxes[j].box];
-        if (Math.abs(a.top - b.top) < 1) expect(b.left).toBeGreaterThan(a.right);
-        else expect(b.top).toBeGreaterThan(a.bottom);
+    for (const project of leadProjects) {
+      const row = page.locator(`#p-${project.slug} .project-links`);
+      await expect(row.getByRole("link").first()).toHaveText("How I built it");
+      for (const link of project.links) {
+        const button = row.getByRole("link", { name: LABELS[link.label] ?? link.label });
+        await expect(button).toHaveAttribute("href", link.url);
+        await expect(button).toHaveAttribute("target", "_blank");
       }
-      if (project.privateNote) await expect(card.getByText(project.privateNote)).toBeAttached();
+      const boxes = await row.getByRole("link").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+      expect(boxes).toHaveLength(project.links.length + 1);
+      for (const [i, box] of boxes.entries()) {
+        expect(box.height).toBeCloseTo(boxes[0].height, 0);
+        expect(box.top).toBeCloseTo(boxes[0].top, 0);
+        if (i) expect(box.left).toBeGreaterThan(boxes[i - 1].right);
+        expect(box.right).toBeLessThanOrEqual(page.viewportSize()!.width);
+      }
     }
-    const metaplay = cards(page).nth(projects.findIndex((p) => p.slug === "metaplay"));
-    await expect(metaplay.getByRole("link", { name: "Live demo" })).toHaveAttribute("target", "_blank");
   });
 
-  // Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
-  test.fixme("a link opens in a new tab and never the case study; Open case study still opens it", async ({ page, context }) => {
-    await context.route(/github\.com|sydney\.edu\.au|onrender\.com|arstennisacademy/, (route) => route.fulfill({ body: "ok" }));
-    await page.goto("/");
-    // Off to the side until focus brings it into view.
-    const card = cards(page).nth(projects.findIndex((p) => p.slug === "pacific-village-explorer"));
-    await card.getByRole("link", { name: /Open case study/ }).focus();
-    const [tab] = await Promise.all([context.waitForEvent("page"), card.getByRole("link", { name: "Source" }).click()]);
-    expect(tab.url()).toContain("github.com");
+  test("a link opens in a new tab and never the case study; How I built it still opens it", async ({ page, context }) => {
+    await context.route(/github\.com/, (route) => route.fulfill({ body: "ok" }));
+    await page.goto("/#p-metaplay");
+    const row = page.locator("#p-metaplay .project-links");
+    const [tab] = await Promise.all([
+      context.waitForEvent("page"),
+      row.getByRole("link", { name: "Source code for MetaPlay" }).click(),
+    ]);
+    await expect(tab).toHaveURL(/github\.com/);
     await tab.close();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
-    await card.getByRole("link", { name: /Open case study/ }).click();
+    await row.getByRole("link", { name: /^How I built it/ }).click();
     await expect(page.locator("dialog[open]")).toHaveCount(1);
-    await expect(page).toHaveURL(/\/projects\/pacific-village-explorer$/);
+    await expect(page).toHaveURL(/\/projects\/metaplay$/);
   });
 
-  // Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
-  test.fixme("the keyboard reaches them in order, with a clear focus ring", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("region", { name: "Selected work" }).focus();
-    await page.keyboard.press("Tab");
-    const card = cards(page).first();
-    await expect(card.getByRole("link", { name: /Open case study/ })).toBeFocused();
-    await page.keyboard.press("Tab");
-    const source = card.getByRole("link", { name: "Source" });
-    await expect(source).toBeFocused();
-    await expect(source).toHaveCSS("outline-style", "solid");
-    await expect(source).toHaveCSS("outline-color", "rgb(255, 91, 46)");
+  test("the keyboard reaches them in order, with a clear focus ring", async ({ page }) => {
+    await page.goto("/#p-metaplay");
+    const links = page.locator("#p-metaplay .project-links").getByRole("link");
+    await links.first().focus();
+    for (const i of [1, 2]) {
+      await page.keyboard.press("Tab");
+      await expect(links.nth(i)).toBeFocused();
+      await expect(links.nth(i)).toHaveCSS("outline-style", "solid");
+    }
   });
 
   test("the case study header keeps the same order and height", async ({ page }) => {

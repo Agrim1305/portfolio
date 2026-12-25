@@ -6,8 +6,8 @@ import { useView } from "@/lib/step-scroll";
 const LETTER_MS = 26;
 
 /* A project's one line, typed out the first time its section comes up. The
-   whole line is in the server's HTML and is what a screen reader hears; the
-   untyped part keeps its place, so nothing moves. */
+   whole line is always there, for a screen reader and for find in page; the
+   untyped part is only unpainted, so nothing moves. */
 export function Typed({ section, className, children }: { section: string; className: string; children: string }) {
   const { id } = useView();
   const here = id === section;
@@ -29,11 +29,8 @@ export function Typed({ section, className, children }: { section: string; class
 
   return (
     <p className={className}>
-      <span className="sr-only">{children}</span>
-      <span aria-hidden data-typing={typed < children.length || undefined}>
-        {children.slice(0, typed)}
-        <i>{children.slice(typed)}</i>
-      </span>
+      {children.slice(0, typed)}
+      {typed < children.length && <i>{children.slice(typed)}</i>}
     </p>
   );
 }

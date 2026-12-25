@@ -233,7 +233,7 @@ test.describe("keys and the browser's own ways to move", () => {
     const find = (text: string) =>
       page.evaluate((t) => (window as unknown as { find: (t: string) => boolean }).find(t), text);
     await page.evaluate(() => getSelection()!.collapse(document.body, 0));
-    expect(await find("then it went offline")).toBe(true);
+    expect(await find("brought a dead university project back")).toBe(true);
     await expectRest(page, "p-metaplay");
     expect(await find("Partnering with AI in the Workplace")).toBe(true);
     await expectRest(page, "certs");
@@ -267,6 +267,7 @@ test.describe("keys and the browser's own ways to move", () => {
     await expectRest(page, "p-pathfinder");
     await page.goto("/projects/pathfinder");
     await page.goBack();
+    await expect(page.locator("html[data-at]")).toHaveCount(1);
     await expectRest(page, "p-pathfinder");
   });
 
