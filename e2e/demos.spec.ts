@@ -303,3 +303,15 @@ test("if a demo's script fails to load, its screenshot stays and the page works"
   await page.keyboard.press("End");
   await expect(page.locator("html")).toHaveAttribute("data-at", "contact");
 });
+
+test("Adelaide Rising Stars shows its clicks by date, and the case study the same figures", async ({ page, isMobile }) => {
+  const academy = await open(page, "adelaide-rising-stars");
+  const chart = /10 Oct, 20; 26 Oct, 30; 3 Nov, 40; 21 Nov, 50; 4 Dec, 60; 22 Dec, 83\.$/;
+  await expect(academy.getByRole("img", { name: chart })).toBeVisible();
+  await expect(academy.locator(".project-number")).toContainText("new clients since the site went live");
+  if (!isMobile) await expect(academy.locator(".client dl")).toContainText("up from 20");
+  await academy.getByRole("link", { name: "How I built it: Adelaide Rising Stars" }).click();
+  const story = page.getByRole("dialog");
+  await expect(story.getByRole("img", { name: chart })).toBeVisible();
+  await expect(story).toContainText("checked 24 December 2026");
+});

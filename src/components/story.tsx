@@ -5,6 +5,7 @@ import { roles } from "@/lib/experience";
 import {
   caseStudyPath,
   projects,
+  type Growth,
   type Metric,
   type Project,
   type ProjectMedia,
@@ -12,6 +13,7 @@ import {
   type Star,
   type Telling,
 } from "@/lib/projects";
+import { ClicksChart } from "@/components/clicks-chart";
 import { leadProjects, moreProjects } from "@/lib/sections";
 import "@/app/story.css";
 
@@ -150,6 +152,7 @@ function Story({
   star,
   numbers,
   media,
+  growth,
   pictures = [],
   engineers,
   level,
@@ -163,6 +166,7 @@ function Story({
   star: Star;
   numbers: Metric[];
   media?: ProjectMedia;
+  growth?: Growth;
   pictures?: (ProjectScreen & { caption?: string })[];
   engineers: React.ReactNode;
   /** The title's heading level: 1 on a page of its own, 2 in the window. */
@@ -252,6 +256,29 @@ function Story({
           </ol>
         </div>
       </section>
+
+      {growth && (
+        <section>
+          <div className="story-wrap">
+            <Part>What Google shows</Part>
+            <p className="story-big">{marked(growth.line, growth.mark)}</p>
+            <figure className="story-chart">
+              <ClicksChart clicks={growth.clicks} large />
+              <figcaption>{growth.source}</figcaption>
+            </figure>
+            <dl className="story-facts">
+              {growth.facts.map(({ value, label }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <Step className="story-next-job">What comes next</Step>
+            <p>{growth.next}</p>
+          </div>
+        </section>
+      )}
 
       <section className="story-result" data-part="Result">
         <div className="story-wrap">
@@ -351,6 +378,7 @@ export function StoryOf({ id, level }: { id: string; level: 1 | 2 }) {
       star={project}
       numbers={project.metrics ?? []}
       media={project.media}
+      growth={project.growth}
       pictures={[...(project.screens ?? []), ...(project.gallery ?? [])]}
       engineers={
         <>

@@ -31,9 +31,12 @@ area, deployed so anyone can use it.
 In his final semester he interned on a voice AI prototype at Viemo Capital,
 and he recently delivered his first paid freelance project, a website and
 enquiry system for Adelaide Rising Stars Tennis Academy, delivered in three
-weeks. As of November 2026 it brings in 50+ Google Search clicks a month,
-its Google Business Profile has 10 reviews, and it has helped win 10+ new
-clients. He has also started
+weeks. As of December 2026 it brings in 80+ Google Search clicks a month,
+its Google Business Profile has 10+ reviews, and it has helped win 10+ new
+clients. Clicks from Google Search went from 20 in the 28 days to 10 October
+to 83 in the 28 days to 22 December. The site has appeared in Google results
+3,600+ times since mid-September, Google search has sent it 220+ visits, and
+the academy's Google profile had 270+ views in November. He has also started
 two side products, Baseline (voice session logging for tennis coaches) and
 Receipt Extractor (automatic GST extraction from receipts); both are early.
 

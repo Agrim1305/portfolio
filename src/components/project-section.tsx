@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { ClicksChart } from "@/components/clicks-chart";
 import { Demo } from "@/components/demo";
 import { GithubIcon } from "@/components/social-links";
 import { marked, Out, shortTitle, THEMES } from "@/components/story";
 import { Typed } from "@/components/typed";
-import { caseStudyPath, type Project } from "@/lib/projects";
+import { caseStudyPath, type Growth, type Project, type ProjectMedia } from "@/lib/projects";
 import { FIRST_PROJECT, sections } from "@/lib/sections";
 
 const SCENES: Record<string, string> = {
@@ -14,6 +15,36 @@ const SCENES: Record<string, string> = {
 };
 // What a link is called here, where there is less room.
 const SHORT: Record<string, string> = { "Watch the demo": "Demo video", "Live demo": "Open the app" };
+
+/* A client's site has nothing to try, so its screen shows the site and what
+   happened next. */
+function Client({ media, growth }: { media: ProjectMedia; growth: Growth }) {
+  return (
+    <div className="client">
+      <div className="client-pictures">
+        <Image
+          src={media.src}
+          alt={media.alt}
+          width={media.width}
+          height={media.height}
+          sizes="(min-width: 921px) 60vw, 1px"
+        />
+        <figure>
+          <figcaption>Clicks from Google, in the 28 days before each date</figcaption>
+          <ClicksChart clicks={growth.clicks} />
+        </figure>
+      </div>
+      <dl>
+        {growth.short.map(({ value, label }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 /* A lead project's screen: what it is on one side, something to try on the
    other. */
@@ -78,18 +109,23 @@ export function ProjectSection({ project }: { project: Project }) {
             </div>
           </div>
           <div className="project-demo arrive" style={{ "--i": 1 } as React.CSSProperties}>
-            <Demo slug={project.slug} address={(host + pathname).replace(/\/$/, "")}>
-              {project.media && (
-                <Image
-                  src={project.media.src}
-                  alt={project.media.alt}
-                  width={project.media.width}
-                  height={project.media.height}
-                  sizes="(min-width: 921px) 60vw, 100vw"
-                  className="demo-still"
-                />
-              )}
+            {project.growth && project.media ? (
+              <Client media={project.media} growth={project.growth} />
+            ) : (
+              <Demo slug={project.slug} address={(host + pathname).replace(/\/$/, "")}>
+                {project.media && (
+                  <Image
+                    src={project.media.src}
+                    alt={project.media.alt}
+                    width={project.media.width}
+                    height={project.media.height}
+                    sizes="(min-width: 921px) 60vw, 100vw"
+                    className="demo-still"
+                  />
+    
+            )}
             </Demo>
+            )}
           </div>
         </div>
       </div>

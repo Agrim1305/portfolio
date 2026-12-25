@@ -32,6 +32,19 @@ export type ProjectMedia =
 
 /* A real capture of the project running, beyond the card's: a page in a
    browser or a terminal, shown whole in the case study. */
+/* Rounded-down figures, except the dated clicks, which are exact. */
+export type Growth = {
+  line: string;
+  mark: string;
+  /** Clicks from Google Search in the 28 days before each date. */
+  clicks: { date: string; day: number; clicks: number }[];
+  source: string;
+  /** The two beside the picture on the home page, and the four in the story. */
+  short: Omit<Metric, "proof">[];
+  facts: Omit<Metric, "proof">[];
+  next: string;
+};
+
 export type ProjectScreen = { src: string; alt: string; width: number; height: number };
 
 /* A piece of work told as Situation, Task, Action, Result. Case studies and
@@ -76,6 +89,8 @@ export type Project = Star & {
   /** The four with a screen of their own on the home page: its one line and
       the number beside the demo. */
   screen?: { line: string; number: Omit<Metric, "proof"> };
+  /** What Google shows about a client's site, by date. */
+  growth?: Growth;
   /** Short tag shown above the title, e.g. "Live · 2025". */
   status: string;
   period: string;
@@ -996,14 +1011,38 @@ export const projects: Project[] = [
       line: "My first client: I scoped it, designed it, built it and launched it.",
       number: { value: "10+", label: "new clients since the site went live" },
     },
+    growth: {
+      line: "Clicks from Google Search more than quadrupled in 11 weeks.",
+      mark: "more than quadrupled",
+      clicks: [
+        { date: "10 Oct", day: 0, clicks: 20 },
+        { date: "26 Oct", day: 16, clicks: 30 },
+        { date: "3 Nov", day: 24, clicks: 40 },
+        { date: "21 Nov", day: 42, clicks: 50 },
+        { date: "4 Dec", day: 55, clicks: 60 },
+        { date: "22 Dec", day: 73, clicks: 83 },
+      ],
+      source: "Clicks in the 28 days before each date. Google Search Console, checked 24 December 2026.",
+      short: [
+        { value: "4x", label: "the clicks from Google, in 11 weeks" },
+        { value: "80+", label: "clicks a month now, up from 20" },
+      ],
+      facts: [
+        { value: "3,600+", label: "times the site has appeared in Google results since mid-September" },
+        { value: "220+", label: "visits from Google search, more than from any other source" },
+        { value: "10+", label: "new clients the site has helped win" },
+        { value: "270+", label: "views of their Google profile in November" },
+      ],
+      next: "Most people still find the academy by searching for the head coach by name. So the next job is reaching parents who search for tennis coaching in Adelaide and have never heard of him.",
+    },
     status: "Live · Freelance, 2026",
     period: "Aug 2026 to Sep 2026",
     role: "Sole developer, from quote to delivery",
     oneLiner:
-      "Took a 100+ player tennis academy from no website to 50+ Google Search clicks a month and 10+ new clients, with a site delivered in three weeks.",
-    emphasis: "50+ Google Search clicks a month and 10+ new clients",
+      "Took a 100+ player tennis academy from no website to 80+ Google Search clicks a month and 10+ new clients, with a site delivered in three weeks.",
+    emphasis: "80+ Google Search clicks a month and 10+ new clients",
     summary:
-      "My first paid client. A fixed quote, three weeks, and a site that now brings a 100+ player academy 50+ Google Search clicks a month and has helped win 10+ new clients.",
+      "My first paid client. A fixed quote, three weeks, and a site that now brings a 100+ player academy 80+ Google Search clicks a month and has helped win 10+ new clients.",
     situation:
       "A tennis academy coaching 100+ players was advertising mostly through a WhatsApp group. The owners wanted a professional online presence that brings in new players, without taking on software they would have to run themselves.",
     task:
@@ -1036,13 +1075,13 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Delivered in three weeks on the fixed quote. The site scores 100 for SEO and 100 for accessibility in Lighthouse. As of November 2026 it brings in 50+ Google Search clicks a month, the Google Business Profile has 10 reviews, and it has helped win 10+ new clients.",
-    resultHighlights: ["50+ Google Search clicks a month", "10+ new clients"],
+      "Delivered in three weeks on the fixed quote. The site scores 100 for SEO and 100 for accessibility in Lighthouse. As of December 2026 it brings in 80+ Google Search clicks a month, the Google Business Profile has 10+ reviews, and it has helped win 10+ new clients. Clicks from Google Search grew from 20 in the 28 days to 10 October to 83 in the 28 days to 22 December.",
+    resultHighlights: ["80+ Google Search clicks a month", "10+ new clients"],
     metrics: [
-      { value: "3 wks", label: "quote to delivery" },
-      { value: "50+/mo", label: "Google Search clicks" },
-      { value: "10+", label: "new clients" },
-      { value: "10", label: "Google reviews" },
+      { value: "10+", label: "new clients since the site went live" },
+      { value: "4x", label: "the clicks from Google Search in 11 weeks, now 80+ a month" },
+      { value: "3 weeks", label: "from quote to live site" },
+      { value: "10+", label: "Google reviews" },
     ],
     learned:
       "Scoping is engineering. Saying no to the booking feature did more for the client than anything I built.",
