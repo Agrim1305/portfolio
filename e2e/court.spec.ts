@@ -79,19 +79,16 @@ test("no photo is cropped on a phone, and none lies under the chapter buttons at
   }
 });
 
-test("under reduced motion the title stays until the visitor moves on, and every chapter is there", async ({ page }) => {
+test("under reduced motion nothing moves by itself, and every chapter is on the page", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await arrive(page);
   await page.waitForTimeout(PACE.court.title + 900);
   await expect(court(page).getByRole("heading", { level: 2 })).toBeInViewport();
   await title(page);
-  for (const [i, heading] of ["I took over a sleeping club", "Competing taught me", "I explain one idea"].entries()) {
-    // The chapter buttons come with the first chapter.
-    if (i) await page.getByRole("group", { name: "Chapters" }).getByRole("button").nth(i).click();
-    else await page.locator(".next-button").click();
-    await chapter(page, i + 1);
-    await expect(court(page).getByRole("heading", { name: heading })).toBeInViewport();
+  for (const heading of ["I took over a sleeping club", "Competing taught me", "I explain one idea"]) {
+    await expect(court(page).getByRole("heading", { name: heading })).toBeVisible();
   }
+  await expect(court(page).locator("li").first()).toBeVisible();
 });
 
 test("chapters change in place: the row never slides sideways", async ({ page }) => {

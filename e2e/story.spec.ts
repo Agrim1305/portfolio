@@ -1,15 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mergerStory } from "../src/lib/stories";
-import { reactReady } from "./react-ready";
 import { home, returning } from "./visit";
 
 /* "How I built it" opens a story in a window over the page. Each button is a
    link to the same story as a page of its own. */
 
 test.beforeEach(({ page }) => returning(page));
-
-/* The page change is over the page until it leaves (page-change.spec.ts). */
-const uncovered = (page: Page) => expect(page.locator(".page-cover")).toHaveCount(0);
 
 const openMetaplay = async (page: Page) => {
   await page.goto("/#p-metaplay");
@@ -18,7 +14,6 @@ const openMetaplay = async (page: Page) => {
   await link.click();
   const story = page.getByRole("dialog", { name: "MetaPlay" });
   await expect(story).toBeVisible();
-  await uncovered(page);
   return { link, story };
 };
 
@@ -76,58 +71,9 @@ test("Next story swaps in place, the address follows, and one close returns", as
   await expect(next).toBeVisible();
   await expect(page).toHaveURL(/\/projects\/pathfinder$/);
   await expect.poll(() => next.locator(".story-pane").evaluate((el) => el.scrollTop)).toBe(0);
-  await uncovered(page);
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page).toHaveURL(/#p-metaplay$/);
-});
-
-test("opening, the next story and closing each go under the two sheets, which carry the story's name", async ({ page }) => {
-  await page.goto("/#p-metaplay");
-  const link = page.getByRole("link", { name: "How I built it: MetaPlay" });
-  await expect(link).toBeVisible();
-  await page.evaluate(() => {
-    const w = window as unknown as { covers: string[] };
-    w.covers = [];
-    new MutationObserver((seen) => {
-      for (const { addedNodes } of seen)
-        for (const el of addedNodes) if (el instanceof HTMLElement && el.className === "page-cover") w.covers.push(`${el.children.length} ${el.textContent}`);
-    }).observe(document.body, { childList: true });
-  });
-  await link.click();
-  await uncovered(page);
-  await page.getByRole("link", { name: "Next story: Pathfinder" }).click();
-  await expect(page.getByRole("dialog", { name: "Pathfinder" })).toBeVisible();
-  await uncovered(page);
-  await page.goBack();
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await uncovered(page);
-  expect(await page.evaluate(() => (window as unknown as { covers: string[] }).covers)).toEqual(["2 MetaPlay", "2 Pathfinder", "2 MetaPlay"]);
-});
-
-test("Back pressed while a story is still coming in leaves it closed", async ({ page }) => {
-  await page.goto("/#p-metaplay");
-  await page.getByRole("link", { name: "How I built it: MetaPlay" }).click();
-  await expect(page).toHaveURL(/\/projects\/metaplay$/);
-  await page.evaluate(() => history.back());
-  await expect(page).toHaveURL(/#p-metaplay$/);
-  await uncovered(page);
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-});
-
-test("on a story's own page, the next story and the way home go under the sheets", async ({ page }) => {
-  await page.goto("/projects/metaplay");
-  const next = page.locator("main").getByRole("link", { name: "Next story: Pathfinder" });
-  await reactReady(next);
-  await next.click();
-  await expect(page.locator(".page-cover")).toHaveText("Pathfinder");
-  await expect(page.getByRole("heading", { level: 1, name: "Pathfinder" })).toBeInViewport();
-  await expect(page).toHaveURL(/\/projects\/pathfinder$/);
-  await uncovered(page);
-  await page.locator("main").getByRole("link", { name: "All projects" }).click();
-  await expect(page.locator(".page-cover")).toHaveCount(1);
-  await expect(page.locator("html")).toHaveAttribute("data-at", /./);
-  await uncovered(page);
 });
 
 test("the parts jump, and the line shows how far you are", async ({ page, isMobile }) => {

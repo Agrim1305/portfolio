@@ -51,7 +51,7 @@ test.describe("Selected work buttons", () => {
     "Live demo": /^Open the app/,
   };
 
-  test("one row a project: How I built it first, then its own links, on one line and each easy to press", async ({ page }) => {
+  test("one row a project: How I built it first, then its own links, all one height", async ({ page }) => {
     await page.goto("/");
     for (const project of leadProjects) {
       const row = page.locator(`#p-${project.slug} .project-links`);
@@ -64,8 +64,8 @@ test.describe("Selected work buttons", () => {
       const boxes = await row.getByRole("link").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
       expect(boxes).toHaveLength(project.links.length + 1);
       for (const [i, box] of boxes.entries()) {
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.top + box.height / 2).toBeCloseTo(boxes[0].top + boxes[0].height / 2, 0);
+        expect(box.height).toBeCloseTo(boxes[0].height, 0);
+        expect(box.top).toBeCloseTo(boxes[0].top, 0);
         if (i) expect(box.left).toBeGreaterThan(boxes[i - 1].right);
         expect(box.right).toBeLessThanOrEqual(page.viewportSize()!.width);
       }

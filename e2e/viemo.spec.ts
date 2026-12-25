@@ -73,10 +73,10 @@ test("arrow keys, the names and the next button all turn it", async ({ page }) =
   await page.getByRole("button", { name: "Result", exact: true }).click();
   await expectPanel(page, 4);
   await expect(page.locator(".viemo-nav [aria-current]")).toHaveText("Result");
-  await expect(page.locator(".next-button")).toHaveAccessibleName("Decision Guard");
+  await expect(page.locator(".next-button")).toHaveText("Decision Guard");
   await page.getByRole("button", { name: "Situation", exact: true }).click();
   await expectPanel(page, 1);
-  await expect(page.locator(".next-button")).toHaveAccessibleName("Next");
+  await expect(page.locator(".next-button")).toHaveText("Next");
   await page.locator(".next-button").click();
   await expectPanel(page, 2);
 });
@@ -131,9 +131,8 @@ test("the wait runs at real speed and ends on the whole exchange", async ({ page
   await expect(talk.locator("[data-unsaid]")).toHaveCount(0);
 });
 
-test("on the ordinary page the panels follow each other, finished under reduced motion", async ({ page }) => {
+test("under reduced motion the panels follow each other, finished", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
   await home(page);
   await expect(page.locator(".viemo-talk")).not.toHaveAttribute("data-playing", /./);
   await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("1.9 s");

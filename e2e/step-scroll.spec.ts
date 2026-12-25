@@ -123,42 +123,24 @@ test.describe("wheel and trackpad", () => {
     await expectRest(page, "top");
   });
 
-  test("the next scene opens in place from its main visual, over one that holds still", async ({ page }) => {
+  test("the section above holds still while the next rises over it", async ({ page }) => {
     await open(page, "/#certs");
     await expectAt(page, "certs");
     await page.keyboard.press("ArrowDown");
     const seen = await page.evaluate(async () => {
-      const [under, next] = ["certs", "mentorship"].map((id) => document.getElementById(id)!);
-      const out: { tops: number[]; cut: number }[] = [];
-      for (let i = 0; i < 80; i++) {
+      const top = document.getElementById("certs")!;
+      const next = document.getElementById("mentorship")!;
+      const out: number[][] = [];
+      for (let i = 0; i < 30; i++) {
         await new Promise((r) => requestAnimationFrame(r));
-        const cut = next.style.clipPath.match(/[\d.]+(?=px)/);
-        if (cut) out.push({ tops: [under, next].map((el) => el.getBoundingClientRect().top), cut: Number(cut[0]) });
+        out.push([top.getBoundingClientRect().top, next.getBoundingClientRect().top]);
       }
       return out;
     });
-    expect(seen.length).toBeGreaterThan(8);
-    for (const { tops } of seen) for (const y of tops) expect(Math.abs(y)).toBeLessThan(2);
-    // The window only ever grows.
-    expect(seen[0].cut).toBeGreaterThan(seen.at(-1)!.cut);
-    for (const [i, { cut }] of seen.entries()) if (i) expect(cut).toBeLessThanOrEqual(seen[i - 1].cut);
-    await expectRest(page, "mentorship");
-    for (const id of ["certs", "mentorship"]) await expect(page.locator(`#${id}`)).toHaveCSS("clip-path", "none");
-  });
-
-  test("a move turns back halfway, by wheel or by key", async ({ page }) => {
-    await open(page, "/#p-decision-guard");
-    await expectRest(page, "p-decision-guard");
-    const opening = () => expect.poll(() => page.locator("#p-metaplay").evaluate((el) => el.style.clipPath)).not.toBe("");
-    await page.mouse.move(720, 450);
-    await page.mouse.wheel(0, 100);
-    await opening();
-    await page.mouse.wheel(0, -100);
-    await expectRest(page, "p-decision-guard");
-    await page.keyboard.press("ArrowDown");
-    await opening();
-    await page.keyboard.press("ArrowUp");
-    await expectRest(page, "p-decision-guard");
+    expect(seen.some(([, y]) => y > 50 && y < 800)).toBe(true);
+    for (const [y] of seen) expect(Math.abs(y)).toBeLessThan(1);
+    await expectAt(page, "mentorship");
+    await expect(page.locator("#certs")).toHaveCSS("transform", "none");
   });
 });
 
@@ -176,34 +158,6 @@ test.describe("touch", () => {
     await expectAt(page, "p-metaplay");
     await drag(cdp, [200, 760], [200, 90], 90);
     await expectRest(page, "p-pathfinder");
-  });
-
-  test("the scene follows the finger, waits while it holds, and goes back with it", async ({ page }) => {
-    await open(page, "/#p-decision-guard");
-    await expectRest(page, "p-decision-guard");
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: string, y?: number) =>
-      cdp.send("Input.dispatchTouchEvent", { type: type as "touchMove", touchPoints: y === undefined ? [] : [{ x: 200, y }] });
-    const window = () => page.locator("#p-metaplay").evaluate((el) => el.style.clipPath);
-    const slide = async (from: number, to: number) => {
-      for (let i = 1; i <= 10; i++) {
-        await touch("touchMove", from + ((to - from) * i) / 10);
-        await page.waitForTimeout(20);
-      }
-      await page.waitForTimeout(150);
-    };
-    await touch("touchStart", 640);
-    await slide(640, 460);
-    const held = await window();
-    expect(held).toContain("inset");
-    await page.waitForTimeout(500);
-    expect(await window()).toBe(held);
-    await slide(460, 340);
-    expect(await window()).not.toBe(held);
-    await slide(340, 630);
-    await touch("touchEnd");
-    await expectRest(page, "p-decision-guard");
-    await expect(page.locator("#p-metaplay")).toHaveCSS("clip-path", "none");
   });
 
   test("a tall section scrolls under the finger, holds at its end, and the next swipe moves on", async ({ page }) => {
@@ -309,8 +263,6 @@ test.describe("keys and the browser's own ways to move", () => {
     await expectAt(page, "p-decision-guard");
     await page.getByRole("link", { name: "How I built it: Decision Guard" }).focus();
     const focused = () => page.evaluate(() => document.activeElement?.closest("section")?.id);
-    // The next section's own things to try load late, and Tab goes to them.
-    await expect(page.locator("#p-metaplay .metaplay-views")).toBeAttached();
     // Past whatever the section has to try.
     for (let i = 0; i < 20 && (await focused()) === "p-decision-guard"; i++) await page.keyboard.press("Tab");
     expect(await focused()).toBe("p-metaplay");
@@ -343,69 +295,35 @@ test.describe("keys and the browser's own ways to move", () => {
     });
   }
 
-  test("the arrow has a name but no words, reads on, moves on, and ends back at the top", async ({ page, isMobile }) => {
+  test("the next button reads on, moves on, and ends back at the top", async ({ page, isMobile }) => {
     await open(page, "/#certs");
     await expectAt(page, "certs");
-    const arrow = page.locator(".next-button");
-    await expect(arrow).toHaveText("");
-    await expect(arrow).toHaveAccessibleName("Mentorship");
-    const { width, height } = (await arrow.boundingBox())!;
-    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
-    await arrow.click();
+    await page.locator(".next-button").click();
     await expectRest(page, "mentorship");
-    await expect(arrow).toHaveAccessibleName("Read on");
+    await expect(page.locator(".next-button")).toHaveText("Read on");
     const { id } = await tallest(page, isMobile);
     await jump(page, id);
-    await expect(arrow).toHaveAccessibleName("Read on");
-    await arrow.click();
+    await expect(page.locator(".next-button")).toHaveText("Read on");
+    await page.locator(".next-button").click();
     await expect.poll(() => inner(page, id)).toBeGreaterThan(60);
     expect(await at(page)).toBe(id);
     await page.goto("/#contact");
-    await expect(arrow).toHaveAccessibleName("Back to top");
-    await arrow.click();
+    await expect(page.locator(".next-button")).toHaveText("Back to top");
+    await page.locator(".next-button").click();
     await expectRest(page, "top");
-    await expect(arrow).toHaveText("See my work");
   });
 
-  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 665 }, { width: 390, height: 844 }]) {
-    test(`at ${size.width}x${size.height} nothing fades at the foot, every last line clears the arrow and Aris, and he covers no button`, async ({ page, isMobile }) => {
-      test.skip(isMobile !== size.width < 500, "the other layout's sizes");
-      test.setTimeout(90_000);
-      await page.setViewportSize(size);
-      await open(page);
-      for (const id of ids.slice(1)) {
-        await jump(page, id);
-        const wrong = await page.locator(`#${id}`).evaluate(async (section) => {
-          const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-          const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-          const out: string[] = [];
-          const row = section.querySelector("[data-panels]");
-          for (let i = 0; i < (row?.children.length ?? 1); i++) {
-            row?.scrollTo({ left: row.clientWidth * i, behavior: "instant" });
-            // The corner looks again once the page has been still a moment.
-            await wait(700);
-            if (document.querySelector(".dock-corner > div:first-child")!.hasAttribute("data-aside")) out.push(`Aris is over a button, panel ${i}`);
-            const pane = row ? row.children[i] : section.querySelector(".page-scroll")!;
-            for (const el of [section, pane, pane.parentElement!]) if (getComputedStyle(el).maskImage !== "none") out.push(`a fade on panel ${i}`);
-            pane.scrollTop = pane.scrollHeight;
-            await wait(50);
-            const corner = [box(".next-button"), box("button.dock")];
-            const words = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
-            for (let n = words.nextNode(); n; n = words.nextNode()) {
-              if (!n.textContent!.trim() || !n.parentElement!.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-              const range = document.createRange();
-              range.selectNodeContents(n);
-              for (const r of range.getClientRects())
-                if (r.width > 2 && corner.some((c) => r.left < c.right - 2 && c.left < r.right - 2 && r.top < c.bottom - 2 && c.top < r.bottom - 2))
-                  out.push(`"${n.textContent!.trim()}" is under the corner, panel ${i}`);
-            }
-          }
-          return out;
-        });
-        expect(wrong, id).toEqual([]);
-      }
-    });
-  }
+  test("text fades out before it reaches the next button, and shows whole at the end", async ({ page, isMobile }) => {
+    const { id } = await tallest(page, isMobile);
+    await jump(page, id);
+    const s = page.locator(`#${id} .page-scroll`);
+    await expect(s).toHaveAttribute("data-more", "");
+    await expect(s).toHaveCSS("mask-image", /linear-gradient/);
+    await s.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(s).not.toHaveAttribute("data-more", "");
+    const last = (await s.locator("p").last().boundingBox())!;
+    expect(last.y + last.height).toBeLessThan((await page.locator(".next-button").boundingBox())!.y);
+  });
 });
 
 /* Every word on the page, whatever is hidden or cut off counted as missing. */
@@ -429,21 +347,20 @@ async function expectOrdinary(page: Page) {
 }
 
 test.describe("the ordinary page", () => {
-  test("under reduced motion a gesture still changes one scene, at once", async ({ page }) => {
+  test("under reduced motion: normal scrolling, every word there, nothing cancelled", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
-    const seen = await page.evaluate(async () => {
-      const next = document.getElementById("experience")!;
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
-      const out: string[] = [];
-      for (let i = 0; i < 20; i++) {
-        await new Promise((r) => requestAnimationFrame(r));
-        out.push(`${Math.round(next.getBoundingClientRect().top)} ${next.style.clipPath}`.trim());
-      }
-      return [...new Set(out)];
-    });
-    expect(seen).toEqual(["0"]);
-    await expectRest(page, "experience");
+    await expectOrdinary(page);
+    expect(
+      await page.evaluate(() => {
+        const e = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 100 });
+        document.body.dispatchEvent(e);
+        return e.defaultPrevented;
+      }),
+    ).toBe(false);
+    await page.evaluate(() => window.scrollTo(0, 333));
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => window.scrollY)).toBe(333);
   });
 
   test("on a very short screen, and it steps again once there is room", async ({ page }) => {

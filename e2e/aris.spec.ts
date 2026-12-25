@@ -11,10 +11,8 @@ const HELLO = "Hi, I'm Aris. Ask me anything about Agrim's work.";
 
 const scrollTo = (page: Page, y: number) =>
   page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
-// The cloud docks once the hero is gone. Mentorship has nothing to press
-// under the corner on any layout, so the hello can show.
-const dock = (page: Page) =>
-  page.locator("#mentorship").evaluate((el: HTMLElement) => window.scrollTo({ top: el.offsetTop, behavior: "instant" }));
+// Far enough down that the cloud has docked, on every layout.
+const dock = (page: Page) => scrollTo(page, 2000);
 
 // The opening has its own tests (opening.spec.ts).
 test.beforeEach(({ page }) => page.addInitScript(() => sessionStorage.setItem("opened", "1")));
@@ -31,38 +29,47 @@ test("the chat, the hero's picture and the cloud are named Aris", async ({ page 
 });
 
 test.describe("the pill", () => {
-  test("from md up, the docked cloud is alone until it is hovered or focused, then Ask Aris shows beside it", async ({ page, isMobile }) => {
+  test("from md up, Ask Aris and the orange sparkle sit left of the docked cloud, in the same button", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones show the cloud only");
     await home(page);
+    // Up in the hero there is only the cloud.
     await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
-    await dock(page);
-    await expect(cloud(page)).toBeVisible();
     await expect(pill(page)).toBeHidden();
 
-    await cloud(page).hover();
+    await dock(page);
     await expect(pill(page)).toBeVisible();
     await expect(pill(page)).toHaveText("Ask Aris");
     await expect(pill(page)).toHaveCSS("opacity", "1");
-    await expect(pill(page)).toHaveCSS("transform", "none");
     await expect(pill(page).locator("svg")).toHaveCSS("color", "rgb(255, 91, 46)");
     const [tag, body] = [(await pill(page).boundingBox())!, (await cloud(page).boundingBox())!];
     expect(tag.x + tag.width).toBeGreaterThan(body.x);
     expect(tag.x + tag.width).toBeLessThanOrEqual(body.x + 13);
     expect(tag.y).toBeGreaterThan(body.y);
     expect(tag.y + tag.height).toBeLessThan(body.y + body.height);
+
     // Part of the cloud's button: clicking it opens the chat.
     await pill(page).click();
     await expect(chat(page)).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.mouse.move(10, 10);
+  });
 
-    // By keyboard too.
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
-    await expect(cloud(page)).toBeFocused();
+  test("fades in over the last stretch of the cloud's flight", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the cloud travels on wide screens");
+    // Too short a screen to step, so the page can rest partway.
+    await page.setViewportSize({ width: 1440, height: 560 });
+    await home(page);
+    await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
+    // Docked at 220px; the pill fades in from 85% of that.
+    await scrollTo(page, 220 * 0.925);
+    await expect.poll(async () => Number(await pill(page).evaluate((el) => getComputedStyle(el).opacity))).toBeGreaterThan(0.2);
+    expect(Number(await pill(page).evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.8);
+  });
+
+  test("under reduced motion it shows with the cloud once docked", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones show the cloud only");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await home(page);
+    await dock(page);
     await expect(pill(page)).toBeVisible();
-    await cloud(page).blur();
-    await expect(pill(page)).toBeHidden();
   });
 
   test("phones show the cloud only, with a dot until the chat has been opened this visit", async ({ page, isMobile }) => {
@@ -111,25 +118,11 @@ test.describe("hello", () => {
     await expect(hello(page)).toHaveCount(0);
   });
 
-  test("waits out of the way while it would cover something to press", async ({ page }) => {
-    await home(page);
-    await page.locator("#experience").evaluate((el: HTMLElement) => window.scrollTo({ top: el.offsetTop, behavior: "instant" }));
-    await expect(hello(page)).toHaveAttribute("data-aside", "");
-    await expect(hello(page)).toHaveCSS("opacity", "0");
-    await dock(page);
-    await expect(hello(page)).toHaveCSS("opacity", "1");
-  });
-
   test("puts itself away after 8 seconds, but not while the pointer is on it", async ({ page, isMobile }) => {
     await page.clock.install();
     await home(page);
     await dock(page);
-    // The corner slides in on the browser's own time, then looks what is under it.
-    await expect(page.locator(".dock-corner")).toHaveCSS("translate", /^(none|0px)$/);
-    await expect(async () => {
-      await page.clock.runFor(20);
-      await expect(hello(page)).not.toHaveAttribute("data-aside", { timeout: 100 });
-    }).toPass();
+    await expect(hello(page)).toBeVisible();
     await page.clock.runFor(7000);
     await expect(hello(page)).toBeVisible();
     if (!isMobile) {
@@ -206,7 +199,7 @@ test.describe("hello", () => {
     });
   });
 
-  test("passes axe with the hello showing", async ({ page }) => {
+  test("passes axe with the hello and the pill showing", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await home(page);
     await dock(page);

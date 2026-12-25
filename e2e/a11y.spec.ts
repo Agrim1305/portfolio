@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => returning(page));
 // Scan the settled page: mid-animation text would be measured at part opacity.
 test.use({ reducedMotion: "reduce" });
 
-async function violations(page: Page, within = "html") {
+async function violations(page: Page) {
   // Sheets still fade under reduced motion; let every finite animation end.
   await page.evaluate(() =>
     Promise.all(
@@ -20,7 +20,7 @@ async function violations(page: Page, within = "html") {
         .map((a) => a.finished.catch(() => {})),
     ),
   );
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).include(within).analyze();
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
@@ -35,8 +35,8 @@ for (const { id } of sections) {
   test(`#${id} passes axe`, async ({ page }) => {
     await page.goto("/");
     await page.locator(`#${id}`).evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
-    await expect(page.locator(`html[data-at="${id}"]`)).toHaveCount(1);
-    expect(await violations(page, `#${id}`)).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).include(`#${id}`).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 }
 

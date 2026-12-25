@@ -50,13 +50,13 @@ test.describe("Decision Guard", () => {
     const guard = await open(page, "decision-guard");
     const task = guard.getByLabel("Type a task for the team");
     await task.fill("Rewrite the app in Vue");
-    await expect(guard.locator(".guard-verdict")).toHaveText("Goes against a decision");
-    await expect(guard.locator(".guard-why")).toContainText("DEC-6, Frontend framework");
+    await expect(guard.locator(".guard-task")).toContainText("Goes against a decision");
+    await expect(guard.locator(".guard-found")).toContainText("DEC-6, Frontend framework");
     await expect(guard.getByRole("status")).toHaveText(/^Goes against a decision\. DEC-6, Frontend framework\./);
     await task.fill("");
-    await expect(guard.locator(".guard-verdict")).toHaveCount(0);
+    await expect(guard.locator(".guard-found")).toHaveCount(0);
     await task.fill("Order more coffee");
-    await expect(guard.locator(".guard-why")).toContainText("Nothing on file about this.");
+    await expect(guard.locator(".guard-found")).toContainText("Nothing on file about this.");
     await expect(guard.getByRole("status")).toHaveText("No conflict. Nothing on file about this.");
   });
 
@@ -72,8 +72,9 @@ test.describe("Decision Guard", () => {
       if (isMobile) await button.tap();
       else await button.press("Enter");
       await expect(guard.getByLabel("Type a task for the team")).toHaveValue(task);
-      await expect(guard.locator(".guard-why")).toContainText(answer);
-      await expect(guard.locator(".guard-why span")).toBeVisible();
+      await expect(guard.locator(".guard-found h3")).toHaveText(answer);
+      await expect(guard.locator(".guard-found h3")).toBeVisible();
+      await expect(guard.locator(".guard-code")).toBeVisible();
     }
   });
 
@@ -85,12 +86,12 @@ test.describe("Decision Guard", () => {
       "#p-decision-guard",
       `(() => {
         const up = (s) => [...host.querySelectorAll(s)].some((el) => getComputedStyle(el).visibility === "visible");
-        const parts = [".guard-checking", ".guard-verdict", ".guard-why b", ".guard-why span"].filter(up);
-        return host.querySelector("textarea").value === "${sample}" ? "typed " + parts.join(" ") : "typing " + parts.join(" ");
+        const parts = [".guard-checking", ".guard-task span", ".guard-found h3", ".guard-found dl"].filter(up);
+        return host.querySelector("input").value === "${sample}" ? "typed " + parts.join(" ") : "typing " + parts.join(" ");
       })()`,
     );
     await guard.getByRole("button", { name: sample }).click();
-    await expect(guard.locator(".guard-why span")).toBeVisible();
+    await expect(guard.locator(".guard-found dl")).toBeVisible();
     const steps = await seen();
     const from = steps.findIndex(([state]) => state === "typing ");
     // Nothing is given away while it types.
@@ -98,9 +99,9 @@ test.describe("Decision Guard", () => {
       "typing ",
       "typed ",
       "typed .guard-checking",
-      "typed .guard-verdict",
-      "typed .guard-verdict .guard-why b",
-      "typed .guard-verdict .guard-why b .guard-why span",
+      "typed .guard-task span",
+      "typed .guard-task span .guard-found h3",
+      "typed .guard-task span .guard-found h3 .guard-found dl",
     ]);
     const at = steps.slice(from).map(([, ms]) => ms);
     expect(at[1] - at[0]).toBeGreaterThan(sample.length * PACE.guard.letter - 80);
@@ -109,9 +110,9 @@ test.describe("Decision Guard", () => {
     lasts(at[5] - at[4], PACE.guard.reveal);
     // The visitor's own words take over at once, with the whole answer.
     await guard.getByRole("button", { name: "Fix the typo on the pricing page" }).click();
-    await expect(guard.locator(".guard-verdict")).toBeHidden();
+    await expect(guard.locator(".guard-found")).toBeHidden();
     await guard.getByLabel("Type a task for the team").fill("Rewrite the app in Vue");
-    expect(await guard.locator(".guard-why span").isVisible()).toBe(true);
+    expect(await guard.locator(".guard-found dl").isVisible()).toBe(true);
     await page.waitForTimeout(400);
     await expect(guard.getByLabel("Type a task for the team")).toHaveValue("Rewrite the app in Vue");
   });
@@ -248,7 +249,7 @@ test.describe("MetaPlay", () => {
     const metaplay = await open(page, "metaplay");
     for (const screen of ["Your shelf", "Discover", "Profile", "Sign in"]) {
       await metaplay.getByRole("button", { name: screen, exact: true }).click();
-      const picture = metaplay.locator(".metaplay-app img");
+      const picture = metaplay.locator(".demo-frame img");
       await expect(picture).toBeVisible();
       await expect
         .poll(() => picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, /-phone\.webp$/.test(img.currentSrc)]))
@@ -265,23 +266,18 @@ test.describe("MetaPlay", () => {
       await page.setViewportSize({ width, height });
       await expect
         .poll(() =>
-          metaplay.locator(".metaplay-app img").evaluate(
+          metaplay.locator(".demo-frame img").evaluate(
             (img: HTMLImageElement, [top, bottom]) => {
-              const box = img.getBoundingClientRect();
-              const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
-              // object-position, worked out by the browser on a ruler: a share
-              // of the space left over, plus a length.
+              const scale = img.clientWidth / img.naturalWidth;
+              const probe = getComputedStyle(img);
+              const frame = img.parentElement!.parentElement!.getBoundingClientRect();
+              // object-position, worked out by the browser on a ruler.
               const ruler = document.createElement("i");
-              const y = getComputedStyle(img).objectPosition.replace(/^\S+ /, "");
-              ruler.style.cssText = `position:absolute;top:0;height:${box.height - img.naturalHeight * scale}px;margin-top:${/%$/.test(y) ? 0 : y}`;
-              if (/%$/.test(y)) ruler.style.marginTop = `${((box.height - img.naturalHeight * scale) * parseFloat(y)) / 100}px`;
+              ruler.style.cssText = `position:absolute;top:0;left:0;height:0;margin-top:0;transform:translateY(${probe.objectPosition.slice(probe.objectPosition.indexOf(" "))})`;
               img.parentElement!.append(ruler);
-              const moved = parseFloat(getComputedStyle(ruler).marginTop);
+              const moved = ruler.getBoundingClientRect().top - frame.top;
               ruler.remove();
-              // Clear of the bar above and the arrow below, or on a phone of
-              // the words under the picture.
-              const arrow = document.querySelector(".next-button")!.getBoundingClientRect().top;
-              return top * scale + moved + box.top >= 60 && bottom * scale + moved + box.top <= Math.min(box.bottom, arrow);
+              return top * scale + moved >= 0 && bottom * scale + moved <= frame.height;
             },
             [top, bottom],
           ),
@@ -490,7 +486,7 @@ test("under reduced motion a demo shows its answer at once", async ({ page }) =>
   await page.goto("/");
   const guard = page.locator("#p-decision-guard");
   await guard.scrollIntoViewIfNeeded();
-  await expect(guard.locator(".guard-why")).toContainText("DEC-1");
+  await expect(guard.locator(".guard-found")).toContainText("DEC-1");
   const metaplay = page.locator("#p-metaplay");
   await metaplay.getByRole("button", { name: "Attack it" }).click();
   await expect(metaplay.locator('.attack-checks [data-passed="true"]')).toHaveCount(5);
@@ -506,7 +502,7 @@ test("if a demo's script fails to load, its screenshot stays and the page works"
   });
   const guard = await open(page, "decision-guard");
   await page.waitForTimeout(800);
-  await expect(guard.locator("textarea")).toHaveCount(0);
+  await expect(guard.locator("input")).toHaveCount(0);
   await expect(guard.locator(".demo-still:visible")).toHaveCount(1);
   await page.keyboard.press("End");
   await expect(page.locator("html")).toHaveAttribute("data-at", "contact");
