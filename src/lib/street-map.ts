@@ -1,4 +1,5 @@
 import graph from "../vendor/pathfinder/graph.js";
+import { PACE } from "./pace.ts";
 
 /* The street map behind "Try the search": Pathfinder's own searches, drawn on
    three canvases (the streets; every corner a search checked; the route and
@@ -207,6 +208,8 @@ export function createStreetMap(host: HTMLElement, streets: Streets, g: Graph, o
         const x = toX((pts[0] + endX) / 2);
         const y = toY((pts[1] + endY) / 2);
         if (x < 46 || x > width - 46 || y < 18 || y > height - 30) return;
+        // "Play again" is there.
+        if (x < 160 && y < 70) return;
         if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < 74)) return;
         if ([from, to].some((v) => Math.hypot(cornerX(v) - x, cornerY(v) - 14 - y) < 62)) return;
         // Neither in the middle, where the route is, nor at the edge.
@@ -248,8 +251,8 @@ export function createStreetMap(host: HTMLElement, streets: Streets, g: Graph, o
     c.textAlign = "left";
     c.textBaseline = "middle";
     const w = c.measureText(name).width + 18;
-    // Clear of the zoom buttons, top right.
-    const left = clamp(x - w / 2, 6, width - w - (y < 180 ? 62 : 6));
+    // Clear of "Play again", top left, and the zoom buttons, top right.
+    const left = clamp(x - w / 2, y < 95 ? 122 : 6, width - w - (y < 180 ? 62 : 6));
     const top = clamp(above ? y - 38 : y + 14, 6, height - 30);
     c.fillStyle = INK;
     c.beginPath();
@@ -316,30 +319,31 @@ export function createStreetMap(host: HTMLElement, streets: Streets, g: Graph, o
     on.onStart();
     on.onCount(0, 0);
     const [wide, aimed] = [dijkstra.order.length, astar.order.length];
-    const lasts = clamp(wide * 1.5, 1700, 2900);
     let start = 0;
     let found = 0;
     let drawn = 0;
     const frame = (now: number) => {
       if (me !== run) return;
       start ||= now;
-      const checked = Math.min(wide, Math.floor((wide * (now - start)) / lasts));
+      const checked = Math.min(wide, Math.floor((wide * (now - start)) / PACE.search.search));
       if (checked > drawn) {
         drawDots(dijkstra, ORANGE, drawn, checked);
         drawDots(astar, BLUE, 0, checked);
         drawn = checked;
         on.onCount(Math.min(aimed, checked), checked);
       }
-      if (checked >= aimed) {
-        found ||= now;
-        drawTop(clamp((now - found) / 700, 0.02, 0.999));
+      if (checked < wide) return requestAnimationFrame(frame);
+      found ||= now;
+      const share = (now - found) / PACE.search.route;
+      if (share < 1) {
+        drawTop(Math.max(0.02, share));
+        return requestAnimationFrame(frame);
       }
-      if (checked < wide || now - found < 720) return requestAnimationFrame(frame);
       drawTop(1);
       on.onDone({ dijkstra, astar });
     };
     // A beat to see where the trip starts and ends.
-    window.setTimeout(() => requestAnimationFrame(frame), 300);
+    window.setTimeout(() => requestAnimationFrame(frame), PACE.search.look);
   }
 
   const zoomed = () => zoom > 1.01;
@@ -471,6 +475,8 @@ export function createStreetMap(host: HTMLElement, streets: Streets, g: Graph, o
 
   return {
     go,
+    /** The same trip, from the start. */
+    again: () => trip && go(trip),
     zoomBy,
     fit: () => zoomBy(1 / MAX_ZOOM),
     /** Looks around, for the arrow keys. False when there is nowhere to go. */

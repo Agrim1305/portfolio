@@ -672,6 +672,10 @@ mark {
   font-weight: 660;
   white-space: nowrap;
 }
+/* Its room is kept, so the buttons below stay where they are. */
+.guard-task [data-later] {
+  visibility: hidden;
+}
 .guard-task [data-alert] {
   background: #ffe2b0;
   color: #6b3a00;
@@ -681,6 +685,29 @@ mark {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 14px;
   min-height: min(272px, 34vh);
+}
+/* A sample's answer comes in parts: the decision, then the reason. */
+.guard-answer[data-stage] {
+  position: relative;
+}
+.guard-answer:is([data-stage="0"], [data-stage="1"], [data-stage="2"]) {
+  border-radius: 8px;
+  background: #f4f6fa;
+}
+.guard-answer:is([data-stage="0"], [data-stage="1"], [data-stage="2"]) .guard-found,
+.guard-answer:not([data-stage="4"]) :is(.guard-found > :not(h3), .guard-code) {
+  visibility: hidden;
+}
+.guard-checking {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: #17233d;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
 }
 .guard-found,
 .guard-code {
@@ -868,6 +895,10 @@ mark {
   .demo-choices button {
     flex: none;
     min-height: 44px;
+  }
+  /* The middle of a tall answer is below the fold. */
+  .guard-checking {
+    align-items: start;
   }
   .guard label {
     font-size: 16.5px;
@@ -1121,11 +1152,12 @@ mark {
   transition: background-color 0.2s;
 }
 .attack-checks [data-now] {
-  background: #e9eefb;
+  background: #dfe8ff;
+  box-shadow: inset 0 0 0 2px #3f6fe0;
   color: #17233d;
 }
 .attack-checks [data-now] i {
-  background-color: #6d8fe0;
+  background-color: #3f6fe0;
 }
 .attack-checks [data-passed="true"] {
   background: #e9f7ee;
@@ -1334,7 +1366,7 @@ mark {
 }
 .map {
   position: relative;
-  height: clamp(230px, 45vh, 520px);
+  height: clamp(230px, min(45vh, 100svh - 495px), 520px);
   overflow: hidden;
   border-radius: 10px;
   background: #f1f4f8;
@@ -1379,6 +1411,12 @@ mark {
 .map[data-zoomed] > p {
   display: none;
 }
+.map-again {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 0 14px;
+}
 .map-zoom {
   position: absolute;
   top: 10px;
@@ -1388,6 +1426,9 @@ mark {
 }
 .map-zoom button {
   width: 44px;
+}
+.map-again,
+.map-zoom button {
   height: 44px;
   border-radius: 10px;
   background: #fff;
@@ -1398,6 +1439,7 @@ mark {
   font-size: 15px;
   font-weight: 640;
 }
+.map-again:hover,
 .map-zoom button:hover {
   background: #eaf0fb;
 }
@@ -1457,12 +1499,17 @@ mark {
 .map-result {
   display: block;
   min-height: 1.4em;
-  margin-top: 14px;
+  margin-top: 12px;
   font-size: 17px;
   line-height: 1.4;
 }
 .map-result b {
   font-weight: 660;
+}
+.map-pace {
+  color: #56637d;
+  font-size: 14.5px;
+  line-height: 1.4;
 }
 .demo-credit {
   margin-top: 4px;
@@ -1475,10 +1522,10 @@ mark {
     max-height: calc(100svh - 438px);
   }
   .map {
-    height: 38vh;
+    height: 35vh;
   }
   .map-result {
-    margin-top: 9px;
+    margin-top: 8px;
     font-size: 16px;
   }
 }
@@ -1518,7 +1565,6 @@ mark {
     font-size: 22px;
   }
   .map-result {
-    margin-top: 9px;
     font-size: 15px;
     line-height: 1.35;
   }

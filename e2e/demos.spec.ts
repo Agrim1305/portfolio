@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PACE } from "../src/lib/pace";
 import { returning } from "./visit";
 
 /* What visitors can try inside the lead projects. */
@@ -9,6 +10,39 @@ async function open(page: Page, slug: string) {
   await page.goto(`/#p-${slug}`);
   await expect(page.locator("html")).toHaveAttribute("data-at", `p-${slug}`);
   return page.locator(`#p-${slug}`);
+}
+
+/* The searches are slowed down on purpose: how long one takes, and slack. */
+const SEARCH = { timeout: PACE.search.look + PACE.search.search + PACE.search.route + 5000 };
+
+/* Notes when each new state first shows, on the page's own clock: `read` is
+   run in the page at every change, and the times come back in order. */
+async function timeline(page: Page, section: string, read: string) {
+  await page.evaluate(
+    ([section, read]) => {
+      const seen: [string, number][] = ((window as unknown as { seen: unknown }).seen = []);
+      const host = document.querySelector(section)!;
+      const look = new Function("host", `return ${read}`) as (host: Element) => string;
+      const note = () => {
+        const now = look(host);
+        if (now !== seen.at(-1)?.[0]) seen.push([now, performance.now()]);
+      };
+      new MutationObserver(note).observe(host, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+      });
+    },
+    [section, read],
+  );
+  return () => page.evaluate(() => (window as unknown as { seen: [string, number][] }).seen);
+}
+
+/* A step lasts at least its time (less a frame), and not much longer. */
+function lasts(ms: number, wanted: number) {
+  expect(ms).toBeGreaterThan(wanted - 40);
+  expect(ms).toBeLessThan(wanted + 700);
 }
 
 test.describe("Decision Guard", () => {
@@ -39,7 +73,48 @@ test.describe("Decision Guard", () => {
       else await button.press("Enter");
       await expect(guard.getByLabel("Type a task for the team")).toHaveValue(task);
       await expect(guard.locator(".guard-found h3")).toHaveText(answer);
+      await expect(guard.locator(".guard-found h3")).toBeVisible();
+      await expect(guard.locator(".guard-code")).toBeVisible();
     }
+  });
+
+  test("a sample shows its answer a part at a time, and typing over it is instant", async ({ page }) => {
+    const guard = await open(page, "decision-guard");
+    const sample = "Push the hotfix directly to main";
+    const seen = await timeline(
+      page,
+      "#p-decision-guard",
+      `(() => {
+        const up = (s) => [...host.querySelectorAll(s)].some((el) => getComputedStyle(el).visibility === "visible");
+        const parts = [".guard-checking", ".guard-task span", ".guard-found h3", ".guard-found dl"].filter(up);
+        return host.querySelector("input").value === "${sample}" ? "typed " + parts.join(" ") : "typing " + parts.join(" ");
+      })()`,
+    );
+    await guard.getByRole("button", { name: sample }).click();
+    await expect(guard.locator(".guard-found dl")).toBeVisible();
+    const steps = await seen();
+    const from = steps.findIndex(([state]) => state === "typing ");
+    // Nothing is given away while it types.
+    expect(steps.slice(from).map(([state]) => state)).toEqual([
+      "typing ",
+      "typed ",
+      "typed .guard-checking",
+      "typed .guard-task span",
+      "typed .guard-task span .guard-found h3",
+      "typed .guard-task span .guard-found h3 .guard-found dl",
+    ]);
+    const at = steps.slice(from).map(([, ms]) => ms);
+    expect(at[1] - at[0]).toBeGreaterThan(sample.length * PACE.guard.letter - 80);
+    lasts(at[3] - at[2], PACE.guard.checking);
+    lasts(at[4] - at[3], PACE.guard.reveal);
+    lasts(at[5] - at[4], PACE.guard.reveal);
+    // The visitor's own words take over at once, with the whole answer.
+    await guard.getByRole("button", { name: "Fix the typo on the pricing page" }).click();
+    await expect(guard.locator(".guard-found")).toBeHidden();
+    await guard.getByLabel("Type a task for the team").fill("Rewrite the app in Vue");
+    expect(await guard.locator(".guard-found dl").isVisible()).toBe(true);
+    await page.waitForTimeout(400);
+    await expect(guard.getByLabel("Type a task for the team")).toHaveValue("Rewrite the app in Vue");
   });
 
   test("arrow keys inside the box move the cursor, not the page", async ({ page }) => {
@@ -62,6 +137,37 @@ test.describe("MetaPlay", () => {
     await expect(answer).toContainText("Blocked");
     await expect(answer).toContainText("already used");
     await expect(metaplay.locator('.attack-checks [data-passed="false"]')).toHaveText(/New, and never used before/);
+  });
+
+  test("the checks go one at a time, and stop on the one that fails", async ({ page }) => {
+    const metaplay = await open(page, "metaplay");
+    await metaplay.getByRole("button", { name: "Attack it" }).click();
+    await expect(metaplay.getByRole("status")).toContainText("Checking 2 of 5");
+    const seen = await timeline(
+      page,
+      "#p-metaplay",
+      `(() => {
+        const now = [...host.querySelectorAll(".attack-checks li")].findIndex((li) => li.hasAttribute("data-now")) + 1;
+        const failed = host.querySelector('.attack-checks [data-passed="false"]') ? " failed" : "";
+        return host.querySelector(".attack-answer").textContent.slice(0, 15).trim() + " / " + now + failed;
+      })()`,
+    );
+    // Another choice takes over at once, from the first check.
+    await metaplay.getByRole("button", { name: "Change one number" }).click();
+    await expect(metaplay.getByRole("status")).toContainText("Blocked");
+    const steps = await seen();
+    const from = steps.findIndex(([state]) => state === "Checking 1 of 5 / 1");
+    expect(steps.slice(from).map(([state]) => state)).toEqual([
+      "Checking 1 of 5 / 1",
+      "Checking 2 of 5 / 2",
+      "Checking 3 of 5 / 3",
+      "Checking 4 of 5 / 4",
+      "Checking 4 of 5 / 0 failed",
+      "Blocked Somethi / 0 failed",
+    ]);
+    const at = steps.slice(from).map(([, ms]) => ms);
+    for (const i of [1, 2, 3, 4]) lasts(at[i] - at[i - 1], PACE.attack.check);
+    lasts(at[5] - at[4], PACE.attack.failed);
   });
 
   test("every attack is blocked, and says why", async ({ page, isMobile }) => {
@@ -110,6 +216,35 @@ test.describe("MetaPlay", () => {
     }
   });
 
+  test("the sign-in picture shows its whole passkey button", async ({ page, isMobile }) => {
+    const metaplay = await open(page, "metaplay");
+    await metaplay.getByRole("button", { name: "Sign in", exact: true }).click();
+    // Where the button is in each picture.
+    const [top, bottom] = isMobile ? [772, 880] : [613, 661];
+    for (const [width, height] of isMobile ? [[390, 844], [375, 667]] : [[1440, 900], [1280, 665], [1440, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          metaplay.locator(".demo-frame img").evaluate(
+            (img: HTMLImageElement, [top, bottom]) => {
+              const scale = img.clientWidth / img.naturalWidth;
+              const probe = getComputedStyle(img);
+              const frame = img.parentElement!.parentElement!.getBoundingClientRect();
+              // object-position, worked out by the browser on a ruler.
+              const ruler = document.createElement("i");
+              ruler.style.cssText = `position:absolute;top:0;left:0;height:0;margin-top:0;transform:translateY(${probe.objectPosition.slice(probe.objectPosition.indexOf(" "))})`;
+              img.parentElement!.append(ruler);
+              const moved = ruler.getBoundingClientRect().top - frame.top;
+              ruler.remove();
+              return top * scale + moved >= 0 && bottom * scale + moved <= frame.height;
+            },
+            [top, bottom],
+          ),
+        )
+        .toBe(true);
+    }
+  });
+
   test("the proof links to one fixed commit, and says what it does not cover", async ({ page }) => {
     const metaplay = await open(page, "metaplay");
     await metaplay.getByRole("button", { name: "See the proof" }).click();
@@ -140,35 +275,63 @@ test.describe("Pathfinder", () => {
     await pathfinder.getByRole("button", { name: "Try the search" }).click();
     const result = pathfinder.getByRole("status");
     await expect(result).toHaveText("Both searches start together, at the same speed.");
-    await expect(result).toHaveText(/^Same 860 metre walk, with 86% less searching\./);
+    await expect(pathfinder).toContainText("Slowed down so you can see it.");
+    await expect(result).toHaveText(/^Same 860 metre walk, with 86% less searching\./, SEARCH);
     await expect(pathfinder.locator(".map-counts dd")).toHaveText(["253", "1,777"]);
     const other = pathfinder.getByRole("button", { name: "Hindmarsh Square to Victoria Square" });
     if (isMobile) await other.tap();
     else await other.press("Enter");
-    await expect(result).toHaveText(/^Same 1\.1 km walk/);
+    await expect(result).toHaveText(/^Same 1\.1 km walk/, SEARCH);
     await pathfinder.getByRole("button", { name: "Surprise me" }).click();
     await expect(result).toHaveText(/^Both/);
-    await expect(result).toHaveText(/^Same .+ less searching/);
+    await expect(result).toHaveText(/^Same .+ less searching/, SEARCH);
     await expect(pathfinder.getByRole("link", { name: "OpenStreetMap contributors" })).toBeVisible();
+  });
+
+  test("the search is slow enough to follow, and plays again", async ({ page }) => {
+    const pathfinder = await open(page, "pathfinder");
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    const result = pathfinder.getByRole("status");
+    const checked = pathfinder.locator(".map-counts dd").last();
+    await expect(checked).not.toHaveText("0");
+    const seen = await timeline(
+      page,
+      "#p-pathfinder",
+      `(() => {
+        const checked = host.querySelectorAll(".map-counts dd")[1].textContent;
+        if (host.querySelector(".map-result").textContent.startsWith("Same")) return "done";
+        return checked === "0" ? "look" : checked === "1,777" ? "route" : "search";
+      })()`,
+    );
+    // It starts over at once, even in the middle of a search.
+    await pathfinder.getByRole("button", { name: "Play again" }).click();
+    await expect(result).toHaveText(/^Same 860/, SEARCH);
+    const steps = await seen();
+    const from = steps.findIndex(([state]) => state === "look");
+    expect(steps.slice(from).map(([state]) => state)).toEqual(["look", "search", "route", "done"]);
+    const at = steps.slice(from).map(([, ms]) => ms);
+    lasts(at[1] - at[0], PACE.search.look);
+    lasts(at[2] - at[1], PACE.search.search);
+    lasts(at[3] - at[2], PACE.search.route);
   });
 
   test("tapping the map moves the finish", async ({ page, isMobile }) => {
     const pathfinder = await open(page, "pathfinder");
     await pathfinder.getByRole("button", { name: "Try the search" }).click();
-    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/, SEARCH);
     const map = pathfinder.locator(".map");
     const position = { x: 60, y: 120 };
     if (isMobile) await map.tap({ position });
     else await map.click({ position });
     await expect(pathfinder.getByRole("status")).toHaveText(/^Both/);
-    await expect(pathfinder.getByRole("status")).toHaveText(/^Same (?!860)/);
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same (?!860)/, SEARCH);
     await expect(pathfinder.locator('.demo-choices [aria-pressed="true"]')).toHaveCount(0);
   });
 
   test("the buttons zoom, and the arrow keys look around a zoomed map", async ({ page }) => {
     const pathfinder = await open(page, "pathfinder");
     await pathfinder.getByRole("button", { name: "Try the search" }).click();
-    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/, SEARCH);
     const picture = () => pathfinder.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.toDataURL());
     const map = pathfinder.getByRole("img", { name: /^Street map/ });
     const whole = await picture();
@@ -190,7 +353,7 @@ test.describe("Pathfinder", () => {
     test.skip(isMobile, "a mouse");
     const pathfinder = await open(page, "pathfinder");
     await pathfinder.getByRole("button", { name: "Try the search" }).click();
-    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/, SEARCH);
     const map = pathfinder.locator(".map");
     await map.hover();
     await page.keyboard.down("Control");
@@ -217,7 +380,7 @@ test.describe("Pathfinder", () => {
     test.skip(!isMobile || browserName !== "chromium", "touch");
     const pathfinder = await open(page, "pathfinder");
     await pathfinder.getByRole("button", { name: "Try the search" }).click();
-    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/, SEARCH);
     const map = pathfinder.locator(".map");
     const box = (await map.boundingBox())!;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];

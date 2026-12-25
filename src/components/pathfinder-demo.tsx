@@ -110,6 +110,11 @@ function TrySearch({ streets }: { streets: Streets }) {
           <canvas />
           <canvas />
         </div>
+        {!isStill() && (
+          <button type="button" className="map-again" onClick={() => map.current?.again()}>
+            Play again
+          </button>
+        )}
         <div className="map-zoom" role="group" aria-label="Map zoom">
           <button type="button" aria-label="Zoom in" disabled={!zoom.in} onClick={() => map.current?.zoomBy(1.8)}>
             <span aria-hidden>+</span>
@@ -147,6 +152,7 @@ function TrySearch({ streets }: { streets: Streets }) {
           "Both searches start together, at the same speed."
         )}
       </output>
+      {!isStill() && <p className="map-pace">Slowed down so you can see it.</p>}
     </>
   );
 }

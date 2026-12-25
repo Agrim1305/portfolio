@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PACE } from "@/lib/pace";
 import { useView } from "@/lib/step-scroll";
 import { originalTerms } from "@/vendor/decision-guard/check/terms";
 import { buildEngine } from "@/vendor/decision-guard/matcher";
@@ -41,6 +42,12 @@ const RULES: Record<string, string> = {
   "under-review": "That decision is under review, so it cannot raise a warning.",
 };
 
+/* How much of a sample's answer is showing (3 is the decision; the styles hide
+   what is still to come). A visitor's own task goes straight to the end. */
+const [TYPING, CHECKING, VERDICT, REASON] = [0, 1, 2, 4];
+
+const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /* The task as typed, with the words that matched lit up. */
 function Lit({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return text;
@@ -51,53 +58,65 @@ function Lit({ text, words }: { text: string; words: string[] }) {
 export default function DecisionGuardDemo() {
   const { id } = useView();
   const here = id === "p-decision-guard";
-  const [text, setText] = useState(TASKS[0]);
+  // Where the first task will type itself, the box waits empty for it. This
+  // only ever renders in the browser (demo.tsx), so it can look.
+  const [waits] = useState(() => document.documentElement.hasAttribute("data-step"));
+  const [text, setText] = useState(waits ? "" : TASKS[0]);
+  const [sample, setSample] = useState<string>();
+  const [stage, setStage] = useState(REASON);
   const [said, setSaid] = useState("");
-  const touched = useRef(false);
-  const typing = useRef(0);
+  const touched = useRef(!waits);
+  const next = useRef(0);
 
-  const task = text.trim();
+  // A sample is checked whole, not at every letter it types.
+  const task = (sample ?? text).trim();
   const result = useMemo(() => (task ? (engine.checkChange(task) as Receipt) : null), [task]);
   const verdict = !result ? "" : result.alert ? "Goes against a decision" : "No conflict";
   const reason = !result ? "" : result.decision ? (RULES[result.rule ?? ""] ?? "") : "Nothing on file about this.";
 
-  /* Types a task in, checking it at every letter, as a visitor would. */
-  function type(task: string) {
-    clearInterval(typing.current);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setText(task);
-    let n = 0;
-    typing.current = window.setInterval(() => {
-      setText(task.slice(0, ++n));
-      if (n === task.length) clearInterval(typing.current);
-    }, 34);
+  /* Types a sample in, then shows its answer a part at a time. */
+  function play(sample: string) {
+    clearTimeout(next.current);
+    setSample(sample);
+    if (isStill()) {
+      setText(sample);
+      return setStage(REASON);
+    }
+    const later = (step: () => void, ms: number) => (next.current = window.setTimeout(step, ms));
+    const show = (stage: number) => {
+      setStage(stage);
+      if (stage < REASON) later(() => show(stage + 1), stage === CHECKING ? PACE.guard.checking : PACE.guard.reveal);
+    };
+    const type = (letters: number) => {
+      setText(sample.slice(0, letters));
+      later(() => (letters < sample.length ? type(letters + 1) : show(CHECKING)), PACE.guard.letter);
+    };
+    setStage(TYPING);
+    type(0);
   }
 
   // The first task types itself once, unless the visitor got there first.
   useEffect(() => {
-    if (!here || touched.current || !document.documentElement.hasAttribute("data-step")) return;
+    if (!here || touched.current) return;
     const wait = window.setTimeout(() => {
       if (touched.current) return;
       touched.current = true;
-      type(TASKS[0]);
-    }, 900);
+      play(TASKS[0]);
+    }, PACE.guard.arrive);
     return () => clearTimeout(wait);
   }, [here]);
-  useEffect(() => () => clearInterval(typing.current), []);
+  useEffect(() => () => clearTimeout(next.current), []);
 
-  // Said once the typing stops, not at every letter, and not on arrival.
+  // Said once the whole answer shows, not at every letter, and not on arrival.
   const asked = useRef(false);
   useEffect(() => {
-    if (!asked.current || !verdict) return;
+    if (!asked.current || !verdict || stage < REASON) return;
     const wait = window.setTimeout(
       () => setSaid(`${verdict}. ${result?.decision ? `${result.decision.id}, ${result.decision.title}. ` : ""}${reason}`),
       700,
     );
     return () => clearTimeout(wait);
-  }, [text, verdict, reason, result]);
-  const ask = () => {
-    touched.current = asked.current = true;
-    clearInterval(typing.current);
-  };
+  }, [text, verdict, reason, result, stage]);
 
   const most = Math.max(1, ...(result?.candidates.map((c) => c.score) ?? []));
   return (
@@ -111,21 +130,28 @@ export default function DecisionGuardDemo() {
           autoComplete="off"
           spellCheck={false}
           onChange={(e) => {
-            ask();
+            touched.current = asked.current = true;
+            clearTimeout(next.current);
+            setSample(undefined);
+            setStage(REASON);
             setText(e.target.value);
           }}
         />
-        {verdict && <span data-alert={result?.alert || undefined}>{verdict}</span>}
+        {verdict && (
+          <span data-alert={result?.alert || undefined} data-later={stage < VERDICT || undefined}>
+            {verdict}
+          </span>
+        )}
       </div>
       <div className="demo-choices" role="group" aria-label="Tasks to try">
         {TASKS.map((t) => (
           <button
             key={t}
             type="button"
-            aria-pressed={text === t}
+            aria-pressed={task === t}
             onClick={() => {
-              ask();
-              type(t);
+              touched.current = asked.current = true;
+              play(t);
             }}
           >
             {t}
@@ -133,7 +159,9 @@ export default function DecisionGuardDemo() {
         ))}
       </div>
       <output className="sr-only">{said}</output>
-      <div className="guard-answer">
+      {/* Every part is laid out from the start, so nothing moves as they show. */}
+      <div className="guard-answer" data-stage={stage}>
+        {stage === CHECKING && <p className="guard-checking">Checking your team&apos;s decisions</p>}
         {result && (
           <>
             <div className="guard-found" data-alert={result.alert || undefined}>
@@ -195,7 +223,7 @@ export default function DecisionGuardDemo() {
       </div>
       <p className="demo-note">
         This is the app&apos;s real matching code, checking {decisions.length} sample decisions.
-        {result && ` It took ${Math.max(0.01, result.latencyMs).toFixed(2)} ms in your browser.`}
+        {result && stage === REASON && ` It took ${Math.max(0.01, result.latencyMs).toFixed(2)} ms in your browser.`}
       </p>
     </div>
   );

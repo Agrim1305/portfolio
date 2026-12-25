@@ -3,6 +3,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppScreens, Choices, ScreenShot } from "@/components/demo-parts";
+import { PACE } from "@/lib/pace";
 import { CHECKS, createSignIn, REFUSALS, toHex, type Attack, type Signed, type Verdict } from "@/lib/passkey";
 
 const REPO = "https://github.com/Agrim1305/Metaplay/blob/facbed5d4c5d74362922a1b918b64ac897d11a39";
@@ -45,14 +46,14 @@ const ATTACKS: [string, Attack][] = [
   ["Copied key", "copied-key"],
   ["No one there", "no-person"],
 ];
-const CHECK_MS = 170;
 
 function AttackIt() {
   const [server, setServer] = useState<Awaited<ReturnType<typeof createSignIn>>>();
   const [attack, setAttack] = useState<number | null>(0);
   const [signed, setSigned] = useState<Signed>();
   const [text, setText] = useState("");
-  // One try's answer, and how many of its checks have been shown so far.
+  // One try's answer, and how many of its checks have been shown so far. A
+  // failed check counts one more: the moment held on it.
   const [verdict, setVerdict] = useState<Verdict>();
   const [shown, setShown] = useState(0);
   const [broken, setBroken] = useState(false);
@@ -60,7 +61,7 @@ function AttackIt() {
 
   const answer = useCallback((v: Verdict) => {
     setVerdict(v);
-    setShown(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? CHECKS.length : 0);
+    setShown(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Infinity : 0);
   }, []);
 
   const attempt = useCallback(
@@ -93,12 +94,15 @@ function AttackIt() {
   }, [attempt]);
 
   const steps = verdict ? (verdict.refusedBy ?? CHECKS.length - 1) + 1 : 0;
-  const done = verdict !== undefined && shown >= steps;
+  const failed = verdict !== undefined && shown === steps && verdict.refusedBy !== null;
+  const done = verdict !== undefined && shown >= steps && !failed;
+  // The check on show, held on the one that failed.
+  const now = Math.min(shown, Math.max(0, steps - 1));
   useEffect(() => {
     if (!verdict || done) return;
-    const next = window.setTimeout(() => setShown(shown + 1), CHECK_MS);
+    const next = window.setTimeout(() => setShown(shown + 1), failed ? PACE.attack.failed : PACE.attack.check);
     return () => clearTimeout(next);
-  }, [verdict, shown, done]);
+  }, [verdict, shown, done, failed]);
 
   // A browser with no WebCrypto: the project's screenshot stands in (demo.tsx).
   if (broken) throw new Error("This browser cannot sign the message");
@@ -159,7 +163,11 @@ function AttackIt() {
               </span>
             </>
           ) : verdict || attack !== null ? (
-            <span aria-hidden>Checking</span>
+            <span aria-hidden>
+              Checking {now + 1} of {CHECKS.length}
+              <br />
+              {CHECKS[now]}
+            </span>
           ) : (
             <span>You changed the message. Now try to sign in.</span>
           )}
@@ -168,7 +176,7 @@ function AttackIt() {
           {CHECKS.map((check, i) => {
             const passed = verdict && i < Math.min(shown, steps) ? verdict.passed[i] : undefined;
             return (
-              <li key={check} data-passed={passed} data-now={(verdict && i === shown && !done) || undefined}>
+              <li key={check} data-passed={passed} data-now={(verdict && i === shown && !done && !failed) || undefined}>
                 <i aria-hidden />
                 {check}
                 {passed !== undefined && <span className="sr-only">{passed ? ": passed" : ": failed"}</span>}
