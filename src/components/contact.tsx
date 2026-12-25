@@ -11,7 +11,7 @@ export function Contact() {
     <Page id="contact" title="I'm looking for a team to build with.">
       <Image src="/images/scenes/wave.svg" alt="" width={84} height={84} unoptimized className="contact-wave" />
       <p>An early-career software role, or a freelance project. I read every email.</p>
-      <div className="contact-row" data-visual>
+      <div className="contact-row">
         <div className="contact-email">
           <a href={`mailto:${EMAIL}`}>
             <Mail aria-hidden />

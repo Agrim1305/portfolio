@@ -57,7 +57,7 @@ export function Certifications() {
           Verify on LinkedIn
         </Out>
       </div>
-      <div data-visual className="wallet" role="group" aria-label="Certificates">
+      <div className="wallet" role="group" aria-label="Certificates">
         {CERTIFICATIONS.map(({ name, from, logo }, i) => (
           <button
             key={name}

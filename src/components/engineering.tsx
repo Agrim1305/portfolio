@@ -46,7 +46,7 @@ export function Engineering() {
         live setup.
       </p>
       <Choices label="Problems" names={PROBLEMS.map((p) => p.name)} chosen={at} onChoose={(i) => show(i, false)} className="lab-tabs" />
-      <div className="lab-picture" data-visual>
+      <div className="lab-picture">
         <canvas ref={canvas} aria-hidden />
         <div ref={words} aria-hidden />
         <button type="button" onClick={() => pause(!paused)} aria-label={paused ? "Play the drawing" : "Pause the drawing"}>

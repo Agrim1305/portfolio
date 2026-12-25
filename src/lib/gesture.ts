@@ -18,8 +18,6 @@ const NOTCH_AGAIN_MS = 260;
 // on into the section it landed in.
 const CARRY_ON_MS = 320;
 const CARRY_ON_EVENTS = 6;
-// The other way, at least this size, turns a moving step round.
-const BACK_PX = 4;
 
 export type WheelState = {
   time: number;
@@ -48,18 +46,15 @@ export const newWheelState = (): WheelState => ({
 export type WheelView = {
   /** A step is on its way and still early enough to hold everything back. */
   busy: boolean;
-  /** Which way a step is moving now: 1, -1, or 0 for not at all. */
-  going: number;
   /** Milliseconds since the last step landed; null while one is moving. */
   sinceLanding: number | null;
   /** The section can still scroll inside itself in this direction. */
   room: boolean;
 };
 
-/* What one wheel event should do: move a step, turn the one on its way back,
-   scroll inside the section, or nothing. Updates `s`. `time` is
-   event.timeStamp, `delta` is in pixels. */
-export function readWheel(s: WheelState, time: number, delta: number, view: WheelView): "step" | "back" | "inner" | "hold" {
+/* What one wheel event should do: move a step, scroll inside the section, or
+   nothing. Updates `s`. `time` is event.timeStamp, `delta` is in pixels. */
+export function readWheel(s: WheelState, time: number, delta: number, view: WheelView): "step" | "inner" | "hold" {
   const size = Math.abs(delta);
   const dir = Math.sign(delta);
   const gap = time - s.time;
@@ -108,13 +103,6 @@ export function readWheel(s: WheelState, time: number, delta: number, view: Whee
     s.used = "inner";
   }
 
-  // Turning back is all this gesture does: its tail must not go on to a step.
-  if (view.going && dir === -view.going && s.used !== "step") {
-    s.travelled += size;
-    if (s.travelled < BACK_PX) return "hold";
-    s.used = "step";
-    return "back";
-  }
   if (view.busy) {
     s.used = "step";
     return "hold";

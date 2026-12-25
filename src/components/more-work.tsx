@@ -13,13 +13,14 @@ const SCENES: Record<string, string> = {
 export function MoreWork() {
   return (
     <Page id="more" title="More work">
-      <ul className="more" data-visual>
-        {moreProjects.map((p) => {
+      <ul className="more">
+        {moreProjects.map((p, i) => {
           const { cover, accent, ink } = THEMES[p.slug];
           return (
             <li
               key={p.slug}
-              style={{ "--cover": cover, "--accent-1": accent, "--on-accent": ink } as React.CSSProperties}
+              className="arrive"
+              style={{ "--i": i, "--cover": cover, "--accent-1": accent, "--on-accent": ink } as React.CSSProperties}
             >
               <div className="more-scene">
                 <Image src={SCENES[p.slug]} alt="" aria-hidden fill sizes="(min-width: 921px) 33vw, 100vw" />

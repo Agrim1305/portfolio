@@ -123,7 +123,7 @@ export function HowIWork() {
   const [at, setAt] = useState(0);
   const step = STEPS[at];
   return (
-    <div className="work" data-visual>
+    <div className="work">
       <div className="work-head">
         <h3>How I work</h3>
         <p>One real feature, from idea to live: signing in to MetaPlay without a password.</p>
