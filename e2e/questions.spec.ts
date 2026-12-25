@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
-import { returning } from "./visit";
+import { home, returning } from "./visit";
 
 // These have no question of their own.
 const QUIET = ["top", "more", "checks", "skills", "certs"];
@@ -60,7 +60,7 @@ for (const [width, height] of [
 
     test("each section offers its question once, a bubble only where nothing is under it, otherwise a dot, and three a visit at most", async ({ page, isMobile }) => {
       test.skip(isMobile, "the wide-screen layout");
-      await page.goto("/");
+      await home(page);
       let seen = 0;
       for (const id of SECTIONS) {
         await restOn(page, id);
@@ -115,7 +115,7 @@ test.describe("section questions", () => {
   });
 
   test("tapping a bubble opens the chat and sends its question", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await restOn(page, "contact");
     await bubble(page).getByRole("button", { name: "Is he eligible to work in Australia?" }).click();
     const chat = page.getByRole("dialog", { name: "Aris" });
@@ -126,8 +126,26 @@ test.describe("section questions", () => {
     await expect(cloud(page)).toBeFocused();
   });
 
+  test("a question still comes when the page starts up busy and hears late that the hero has gone", async ({ page }) => {
+    // Holds a first "on screen" report until the next one, as a busy page does.
+    await page.addInitScript(() => {
+      window.IntersectionObserver = class extends IntersectionObserver {
+        constructor(tell: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          const held: IntersectionObserverEntry[] = [];
+          super((reports, me) => {
+            held.push(...reports);
+            if (held.length > 1 || !held[0].isIntersecting) tell(held.splice(0), me);
+          }, options);
+        }
+      };
+    });
+    await home(page);
+    await restOn(page, "experience");
+    await expect(dot(page)).toBeVisible();
+  });
+
   test("a dot's question shows on hover and on focus, sends on click, and Escape puts it away", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await restOn(page, "experience");
     await expect(dot(page)).toBeVisible();
     await expect(bubble(page)).toBeHidden();
@@ -151,7 +169,7 @@ test.describe("section questions", () => {
   });
 
   test("the Projects question names the project on screen", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await restOn(page, "p-metaplay");
     await page.waitForTimeout(1500);
     await cloud(page).hover();
@@ -159,7 +177,7 @@ test.describe("section questions", () => {
   });
 
   test("dismissed stays dismissed, and nothing shows while the chat is open or the page moves", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await restOn(page, "contact");
     await expect(bubble(page)).toBeVisible();
     await page.mouse.wheel(0, -60);
@@ -182,7 +200,7 @@ test.describe("section questions", () => {
   });
 
   test("passes axe with a bubble showing", async ({ page }) => {
-    await page.goto("/");
+    await home(page);
     await restOn(page, "contact");
     await expect(bubble(page)).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include("button.dock").include("#dock-question").analyze();

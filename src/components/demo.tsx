@@ -26,7 +26,7 @@ export function Demo({ slug, address, children }: { slug: string; address: strin
   const [near, setNear] = useState(false);
   const mark = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "50% 0px" });
+    const seen = new IntersectionObserver((all) => all.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "50% 0px" });
     seen.observe(mark.current!.closest("section")!);
     return () => seen.disconnect();
   }, []);

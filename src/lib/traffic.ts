@@ -383,8 +383,8 @@ export function runTraffic(canvas: HTMLCanvasElement, words: HTMLElement) {
   });
   size.observe(canvas);
   const seen = new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.isIntersecting;
+    (reports) => {
+      visible = reports.at(-1)!.isIntersecting;
       wake();
     },
     { rootMargin: "-1px" }, // as in dock.tsx: touching the edge is not in view

@@ -202,8 +202,8 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
 
   const size = new ResizeObserver(fit);
   size.observe(canvas);
-  const seen = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  const seen = new IntersectionObserver((reports) => {
+    visible = reports.at(-1)!.isIntersecting;
     wake();
   }, { rootMargin: "-1px" }); // as in dock.tsx: touching the edge is not in view
   seen.observe(canvas);

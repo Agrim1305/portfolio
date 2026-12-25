@@ -225,8 +225,9 @@ export function Dock({
     const hero = heroId && document.getElementById(heroId);
     if (!hero) return;
     // A pixel in from the edges: with the next section at rest the hero ends
-    // exactly at the screen's top, which would still count as in view.
-    const io = new IntersectionObserver(([entry]) => setHeroGone(!entry.isIntersecting), { rootMargin: "-1px" });
+    // exactly at the screen's top, which would still count as in view. A busy
+    // page gets several reports at once, oldest first: only the last is true.
+    const io = new IntersectionObserver((seen) => setHeroGone(!seen.at(-1)!.isIntersecting), { rootMargin: "-1px" });
     io.observe(hero);
     return () => io.disconnect();
   }, [heroId]);
