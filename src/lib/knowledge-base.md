@@ -12,6 +12,8 @@ Agrim Sharma is a software engineer and Computer Science graduate of
 Adelaide University (Artificial Intelligence major, completed December
 2026). Based in Adelaide, South Australia. Completed an AI engineering
 internship at Viemo Capital, Aug to Nov 2026, as part of his final semester.
+Viemo Capital is an Adelaide consulting firm that mentors and invests in
+early-stage startups.
 Returned in December 2026 as a software engineering contributor, on flexible
 hours. Available now for graduate roles in software engineering, AI, data,
 and analytics.
@@ -23,10 +25,12 @@ Holds a 15% International Merit Scholarship.
 ## About
 
 Agrim focuses on full-stack web development and applied AI, and likes
-building things real people end up using. His main project is MetaPlay, a full-stack web app
-where people can search, track, and review games, built end to end
-including the database, login system with Google sign-in, and an admin
-area, deployed so anyone can use it.
+building things real people end up using. His strongest project is Decision
+Guard, which checks new work in Jira against the decisions a team has already
+made. The project he has kept going longest is MetaPlay, a full-stack web app
+where people can search, track, and review games. It has a database, sign-in
+with a password, Google or a passkey, and an admin area, and it is deployed so
+anyone can use it.
 
 In his final semester he interned on a voice AI prototype at Viemo Capital,
 and he recently delivered his first paid freelance project, a website and
@@ -83,6 +87,33 @@ researched and scoped as the next step, not shipped. Cutting the village
 view was a deliberate scope decision: it is what let the team ship a demo
 that worked inside the 44 hours.
 
+### What a visitor can try on this site
+
+- Viemo Capital: an example of one question and one answer, played with the
+  real 1.9 second wait between them. It is an example, not a recording of the
+  product.
+- Decision Guard: type a task, or pick a sample. The app's real matching code
+  checks it against its own sample decisions, in the visitor's browser, and
+  shows the decision it goes against, who to ask, and the rule that fired.
+- MetaPlay: "The app" shows screens of the real app with a sample account.
+  "Attack it" makes a real signed sign-in message in the visitor's browser and
+  runs five checks on it. The visitor can replay it, change it, or sign it on a
+  fake website, and see which check stops it. "See the proof" shows the results
+  of Agrim's 1,200 simulated attacks, and links to the code.
+- Pathfinder: "The app" plays a recording of the real app. "Try the search"
+  runs A* and Dijkstra side by side on the real streets of central Adelaide.
+  The visitor can move the finish. It is slowed down on purpose, so each step
+  can be seen.
+- Adelaide Rising Stars: nothing to try, because it is a client's site. It
+  shows the site and a chart of its clicks from Google.
+- What I can do: five things to try, one for each skill, each with the real
+  code behind it: a row of cards that snaps into place, the check that decides
+  what Aris may open, a route finder on a grid, a server that refuses to start
+  without its database, and Decision Guard's blind test.
+- How I engineer: pick one of five problems from MetaPlay, watch it happen,
+  then press "Fix it". It also opens "Security, AI and data", which lists the
+  risks Agrim has handled and marks the ones he has only partly covered.
+
 ### Wumpus World agent (coursework, not public)
 
 A logic-based agent for the course's Wumpus World assignment. It builds a
@@ -115,6 +146,24 @@ and tracks progress over time. Skills: Communication, Mentoring, Planning.
 
 More on retail: the two IGA stores were Elizabeth Downs and Hutt Street.
 Skills: Customer Service, Teamwork.
+
+---
+
+## System design: how Agrim engineers
+
+Five problems he found in MetaPlay, his own app, and what he did about each.
+Every number comes from tests on his laptop, on a copy of the live setup. None
+of it is live traffic, and it does not show how many real users the app has.
+
+{{ENGINEERING}}
+
+The whole sign-in makes 8 round trips to the database, one after another. The
+last step makes 6 of them. Agrim measured three fixes for that wait, and
+picked moving the database next to the app. He has not moved it yet, so the
+live app does not have that speed today. The limit on how many people sign in
+at once, the shared store and the shared count of wrong tries are built and
+tested, and switched off until the app needs them. The fix for one sign-in
+being used twice is part of the app, with nothing to switch on.
 
 ---
 
@@ -203,7 +252,16 @@ roles where both come together: software that real people use, with AI or
 data doing meaningful work inside it.
 
 **What's your strongest project and why?**
-MetaPlay. It's the project Agrim took furthest past the point most
+Decision Guard. It is where his judgement shows best. It checks Jira tickets,
+and the plans of AI coding agents, against decisions a team has already made.
+He chose plain rules over a language model, so every warning can show the line
+it came from, and he chose to stay quiet when unsure. Then he tested it on 30
+tickets he had not written: 8 of its 10 alerts were right, it caught 8 of the
+15 real conflicts, and he published every miss. He built it alone for
+Atlassian's Codegeist 2026 hackathon.
+
+**What makes MetaPlay worth looking at?**
+It's the project Agrim took furthest past the point most
 students stop: a five-person team project that ended when the course
 did, which he then came back to alone, fixed end-to-end, connected to
 live external data (the RAWG API), and deployed to production. It's the

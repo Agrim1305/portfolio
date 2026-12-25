@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { answer } from "./aris-tools.ts";
 import type { Chat } from "./chat-request.ts";
+import { engineeringAsKnowledge } from "./engineering.ts";
 import { experienceAsKnowledge } from "./experience.ts";
 import { projectsAsKnowledge } from "./projects.ts";
 
@@ -14,15 +15,16 @@ const MAX_TOKENS = 600;
 
 let cachedKnowledgeBase: string | null = null;
 
-function loadKnowledgeBase(): string {
+export function loadKnowledgeBase(): string {
   if (cachedKnowledgeBase) return cachedKnowledgeBase;
   const kbPath = path.join(process.cwd(), "src", "lib", "knowledge-base.md");
-  // Project and role facts are generated from the same data that renders
+  // Project, role and engineering facts are generated from the same data that renders
   // the site, so the assistant and the pages can never disagree about them.
   cachedKnowledgeBase = fs
     .readFileSync(kbPath, "utf-8")
     .replace("{{PROJECTS}}", projectsAsKnowledge())
-    .replace("{{EXPERIENCE}}", experienceAsKnowledge());
+    .replace("{{EXPERIENCE}}", experienceAsKnowledge())
+    .replace("{{ENGINEERING}}", engineeringAsKnowledge());
   return cachedKnowledgeBase;
 }
 

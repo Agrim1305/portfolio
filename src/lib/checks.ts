@@ -3,7 +3,8 @@ import { METAPLAY } from "./engineering.ts";
 /* What the "Security, AI and data" window says. Every row was checked against
    the code it links to, at that commit. A row says "Partly" where the code
    doesn't back all of it. */
-const SITE = "https://github.com/Agrim1305/portfolio/blob/2a96d5d9a42563c48f166721cadbfb655c53d090/";
+const REPO = "https://github.com/Agrim1305/portfolio/blob/";
+const SITE = REPO + "2a96d5d9a42563c48f166721cadbfb655c53d090/";
 export const DECISION_GUARD = "https://github.com/Agrim1305/decision-guard/blob/652e6b0122b7abc6b4135c3f4fdf4c4759565944/";
 
 export type Principle = { name: string; idea: string; used: string; code: string; url: string };
@@ -218,7 +219,7 @@ export const AI: Risk[] = [
     status: "Built in",
     could: "If it can act, it can act wrongly.",
     did: "Aris has four tools: look up a project, open its page, show a section, and start an email that only you can send. My code checks each request before anything happens.",
-    proof: { label: "See the code", url: SITE + "src/lib/aris-tools.ts#L55-L68" },
+    proof: { label: "See the code", url: REPO + "ff6c8c3049fd6caa37c9c2dd023e0a3991e757c0/src/lib/aris-tools.ts#L116-L144" },
   },
   {
     name: "Making things up",

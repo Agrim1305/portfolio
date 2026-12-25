@@ -102,3 +102,10 @@ export const PROBLEMS: Problem[] = [
     notes: "docs/scale/README.md",
   },
 ];
+
+/* The same five, for Aris's notes. */
+export const engineeringAsKnowledge = () =>
+  PROBLEMS.map(
+    ({ name, broken, fixed, counts }) =>
+      `- ${name}. Before: ${broken.number}. ${broken.line} After: ${fixed.number}. ${fixed.line} (What the number counts: ${counts}.)`,
+  ).join("\n");
