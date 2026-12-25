@@ -48,10 +48,10 @@ export function Sheet({
         e.preventDefault();
         onClose();
       }}
-      // Also fires, a moment late, after the caller closes the sheet itself:
-      // `open` is false by then, or the sheet is already up again.
+      // Also fires after the caller closes the sheet itself; `open` is false
+      // by then, so it is not reported twice.
       onClose={() => {
-        if (open && !ref.current?.open) onClose();
+        if (open) onClose();
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

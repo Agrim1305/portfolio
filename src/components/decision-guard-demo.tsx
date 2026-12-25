@@ -34,10 +34,9 @@ const RULES: Record<string, string> = {
   "under-review": "That decision is under review, so it cannot raise a warning.",
 };
 
-/* How much of a sample's answer is showing (2 is the verdict, 3 the decision;
-   the styles hide what is still to come). A visitor's own task goes straight to
-   the end. */
-const [TYPING, CHECKING, REASON] = [0, 1, 4];
+/* How much of a sample's answer is showing (3 is the decision; the styles hide
+   what is still to come). A visitor's own task goes straight to the end. */
+const [TYPING, CHECKING, VERDICT, REASON] = [0, 1, 2, 4];
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

@@ -136,8 +136,8 @@ function ClubMark() {
 const stepping = () => "step" in document.documentElement.dataset;
 
 /* The title holds for a moment, then the court turns to its first chapter by
-   itself: once each time the section comes up, only if the visitor does
-   nothing, and never under reduced motion. Time counts only while the title is really on screen. */
+   itself: once each time the section comes up, and only if the visitor does
+   nothing. Time counts only while the title is really on screen. */
 function useFirstChapter(here: boolean, panel: number) {
   const tried = useRef(false);
   useEffect(() => {
@@ -147,7 +147,7 @@ function useFirstChapter(here: boolean, panel: number) {
     }
     if (tried.current) return;
     tried.current = true;
-    if (panel !== 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (panel !== 0) return;
     let frame = 0;
     let last = 0;
     let shown = 0;
