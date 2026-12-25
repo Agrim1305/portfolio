@@ -123,7 +123,7 @@ export type Project = Star & {
    A test parked with `test.fixme` runs nowhere, so it does not count either.
    Aris's card and story, his notes, and What I can do quote it; update it here
    when the suite changes. */
-export const E2E_TESTS = 306;
+export const E2E_TESTS = 307;
 
 export const projects: Project[] = [
   {
@@ -1018,7 +1018,7 @@ export const projects: Project[] = [
         },
         {
           title: "Made it easy to find",
-          line: "I set up its pages, Search Console and Google profile, then fixed what Google flagged. Clicks from Google more than quadrupled in 11 weeks.",
+          line: "I set up its pages, Search Console and Google profile, then fixed what Google flagged. Clicks from Google more than quadrupled in about 10 weeks.",
           action: 4,
         },
       ],
@@ -1029,7 +1029,7 @@ export const projects: Project[] = [
       number: { value: "10+", label: "new clients since the site went live" },
     },
     growth: {
-      line: "Clicks from Google Search more than quadrupled in 11 weeks.",
+      line: "Clicks from Google Search more than quadrupled in about 10 weeks.",
       mark: "more than quadrupled",
       clicks: [
         { date: "10 Oct", day: 0, clicks: 20 },
@@ -1041,7 +1041,7 @@ export const projects: Project[] = [
       ],
       source: "Clicks in the 28 days before each date. Google Search Console, checked 24 December 2026.",
       short: [
-        { value: "4x", label: "the clicks from Google, in 11 weeks" },
+        { value: "4x", label: "the clicks from Google, in about 10 weeks" },
         { value: "80+", label: "clicks a month now, up from 20" },
       ],
       facts: [
@@ -1103,7 +1103,7 @@ export const projects: Project[] = [
     resultHighlights: ["80+ Google Search clicks a month", "10+ new clients"],
     metrics: [
       { value: "10+", label: "new clients since the site went live" },
-      { value: "4x", label: "the clicks from Google Search in 11 weeks, now 80+ a month" },
+      { value: "4x", label: "the clicks from Google Search in about 10 weeks, now 80+ a month" },
       { value: "3 weeks", label: "from quote to live site" },
       { value: "10+", label: "Google reviews" },
     ],

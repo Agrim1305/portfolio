@@ -161,10 +161,11 @@ One answer of 30 still holds a wrong detail. The bar was none.
 The notes changed again, so no run has measured these changes:
 
 - Agrim's name for the assistant's source is now "my notes".
-- The number of end-to-end tests is 306, each counted once. It was 503, which
+- The number of end-to-end tests is 307, each counted once. It was 503, which
   counted a test twice when it ran on both a desktop screen and a phone.
 - One line on the Adelaide Rising Stars site now says its partners are content
-  entries too.
+  entries too, and that its clicks from Google grew in about 10 weeks. It was
+  11.
 - The notes hold one finished answer to "What's the hardest bug you fixed?",
   taken from the Viemo Capital story. Question 10 was then asked five times, and
   all five answers told that story with no added detail. They count toward no

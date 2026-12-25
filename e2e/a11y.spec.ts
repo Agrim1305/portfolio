@@ -47,6 +47,17 @@ for (const slug of ["metaplay", "pacific-village-explorer"]) {
   });
 }
 
+test("a page that does not exist says so, passes axe and leads home", async ({ page }) => {
+  for (const path of ["/projects/not-a-project", "/not-a-page"]) {
+    expect((await page.goto(path))!.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist.");
+  }
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole("link", { name: "Back to the home page" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Agrim Sharma" })).toBeVisible();
+});
+
 test("mobile menu passes axe", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the menu sheet only exists below lg");
   await page.goto("/");
