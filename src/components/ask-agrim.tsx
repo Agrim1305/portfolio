@@ -220,6 +220,14 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
 
   const focusChat = () => (isTouch() ? windowRef : inputRef).current?.focus({ preventScroll: true });
 
+  // Left to focus the box itself, Safari on an iPhone scrolls the page to make
+  // room for the keyboard, though this window makes its own.
+  function focusInPlace(e: React.TouchEvent<HTMLInputElement>) {
+    if (document.activeElement === e.currentTarget) return;
+    e.preventDefault();
+    e.currentTarget.focus({ preventScroll: true });
+  }
+
   function close() {
     if (!openRef.current) return;
     setOpen(false);
@@ -593,6 +601,7 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
           >
             <input
               ref={inputRef}
+              onTouchEnd={focusInPlace}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask a question..."
