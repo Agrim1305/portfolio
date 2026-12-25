@@ -2206,6 +2206,9 @@ mark {
   margin-bottom: 14px;
   color: #cbd7ee;
 }
+.checks-window .checks-window-in > p a {
+  display: inline;
+}
 .checks-window p a {
   color: #fff;
   font-weight: 640;
@@ -2223,8 +2226,8 @@ mark {
   background: #1a2740;
 }
 .check-tabs button {
+  justify-content: center;
   min-height: 48px;
-  text-align: center;
   padding: 0 22px;
   border-radius: 7px;
   color: #b7c5e2;
@@ -2425,8 +2428,13 @@ mark {
   border-radius: 14px;
   background: #17243d;
 }
+/* The line above has letters that hang below it. */
+.check-data h3 {
+  line-height: 1.24;
+}
 .check-data mark {
   --hl: #8a3a12;
+  padding-block: 0;
 }
 .check-data h4 {
   margin-top: 16px;
