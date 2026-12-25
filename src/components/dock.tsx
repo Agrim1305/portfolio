@@ -419,12 +419,11 @@ export function Dock({
         >
           {/* Outside the button's box, so the cloud's travel, which measures
               the corner, is unchanged; the cloud sits over its right end. A
-              near-solid fill rather than glass, so the label stays legible over
-              a bright photo. */}
+              solid fill, so the label stays legible over a bright photo. */}
           <span
             id="dock-pill"
             ref={pillRef}
-            className="absolute right-[calc(100%-12px)] top-[56%] hidden h-10 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/12 bg-surface-raised/92 pl-3.5 pr-5 text-sm font-semibold text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_20px_50px_rgb(0_0_0/0.45)] backdrop-blur-xl md:flex"
+            className="absolute right-[calc(100%-12px)] top-[56%] hidden h-10 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/12 bg-surface-raised pl-3.5 pr-5 text-sm font-semibold text-ink shadow-[0_2px_6px_rgb(0_0_0/0.3)] md:flex"
           >
             <Sparkle aria-hidden className="size-4 fill-accent text-accent" />
             Ask Aris
@@ -443,7 +442,7 @@ export function Dock({
       {/* After the cloud, so Tab goes from the cloud to its bubble. */}
       {greeting && (
         <div id="dock-hello" className="pointer-events-auto absolute bottom-full right-0 w-[228px] pb-2.5">
-          <div className="dock-hello relative rounded-2xl rounded-br-md bg-ink text-paper shadow-[0_18px_40px_rgb(0_0_0/0.45)]">
+          <div className="dock-hello relative rounded-2xl rounded-br-md bg-ink text-paper shadow-[0_2px_6px_rgb(0_0_0/0.3)]">
             <button
               type="button"
               onClick={() =>
@@ -477,7 +476,7 @@ export function Dock({
             bubbleShown ? "pointer-events-auto visible opacity-100" : "invisible translate-y-1.5 opacity-0"
           }`}
         >
-          <div className="relative rounded-2xl rounded-br-md bg-ink text-paper shadow-[0_18px_40px_rgb(0_0_0/0.45)]">
+          <div className="relative rounded-2xl rounded-br-md bg-ink text-paper shadow-[0_2px_6px_rgb(0_0_0/0.3)]">
             <button
               id="dock-question-text"
               type="button"

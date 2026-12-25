@@ -279,15 +279,11 @@ html[data-step] {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  /* Room for the floating button, under the last line and under whatever
-     Tab or find in page brings up. */
+  /* The words run to the screen's edge, under the floating button and Aris.
+     Room for both, under the last line and under whatever Tab or find in page
+     brings up. */
   padding-bottom: 128px;
   scroll-padding: 96px 0 150px;
-}
-/* While there is more to read, the text fades out before it reaches the
-   floating button. */
-[data-step] .page-scroll[data-more] {
-  mask-image: linear-gradient(#000 calc(100% - 132px), transparent calc(100% - 74px));
 }
 .page-scroll:focus-visible {
   outline-offset: -6px;
@@ -780,7 +776,7 @@ html[data-step] {
   padding: 0 8px 0 22px;
   border-radius: 40px;
   background: var(--bar);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 6px rgb(0 0 0 / 0.3);
   color: #f2f4f8;
   font-size: 16px;
   font-weight: 620;
@@ -814,6 +810,10 @@ html[data-step] {
 .cloud-body {
   fill: var(--aris);
   transition: fill 0.3s;
+}
+/* In the corner he sits on top of the words, so he gets an edge of his own. */
+.dock:not([inert]) .cloud-body {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
 }
 /* Orange on the orange section would be lost. */
 [data-at="contact"] .dock-corner .cloud {

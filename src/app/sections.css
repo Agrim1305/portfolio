@@ -327,9 +327,6 @@ mark {
 [data-panels] > :focus-visible {
   outline-offset: -4px;
 }
-[data-step] [data-panels] > [data-more] {
-  mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
-}
 [data-step] .viemo-nav {
   display: block;
 }
@@ -3576,6 +3573,7 @@ mark {
   display: grid;
   align-content: safe center;
   padding-block: 88px 150px;
+  scroll-padding: 96px 0 150px;
 }
 [data-step] .court-nav {
   position: absolute;
@@ -3583,6 +3581,8 @@ mark {
   left: var(--gutter);
   display: flex;
   gap: 8px;
+  /* Only its buttons are pressed: the photos show between them. */
+  pointer-events: none;
   transition: opacity 0.5s, visibility 0.5s;
 }
 [data-step] #court:not([data-chapter]) .court-nav {
@@ -3590,6 +3590,7 @@ mark {
   opacity: 0;
 }
 .court-nav button {
+  pointer-events: auto;
   min-height: 44px;
   padding-inline: 15px;
   border-radius: 30px;
@@ -3669,9 +3670,6 @@ mark {
     gap: 14px;
     align-content: start;
   }
-  [data-step] .court-panels > .chapter[data-more] {
-    mask-image: linear-gradient(#000 calc(100% - 158px), transparent calc(100% - 122px));
-  }
   [data-step] .chapter .pill {
     margin-top: 12px;
   }
@@ -3687,7 +3685,7 @@ mark {
   }
   .court-nav button {
     padding-inline: 13px;
-    background: rgb(5 14 30 / 0.92);
+    background: #050e1e;
     font-size: 15px;
   }
 }

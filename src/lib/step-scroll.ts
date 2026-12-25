@@ -95,7 +95,6 @@ function update() {
   if (goal === null) current = nearest();
   const i = at();
   const more = stepped() && room(i, 1);
-  scroller(i)?.toggleAttribute("data-more", more);
   const rest = stepped() && goal === null && Math.abs(pages[i].offsetTop - window.scrollY) < 2;
   pages.forEach((p, j) => p.toggleAttribute("data-rest", rest && j === i));
   if (goal === null) pages[i].dataset.in = "";
@@ -300,14 +299,14 @@ function focusOn(page: HTMLElement) {
 }
 
 /* On a short screen a demo's answer starts below the edge, so pressing one of
-   its buttons brings the answer up, clear of the fade there, but never so far
-   that the buttons go under the bar at the top. */
+   its buttons brings the answer up, clear of the floating button, but never so
+   far that the buttons go under the bar at the top. */
 export function bringUp(answer: Element | null, buttons?: Element) {
   if (!answer) return;
   const inside = stepped() ? scroller(at()) : null;
   const edge = inside ? inside.getBoundingClientRect().bottom : window.innerHeight;
   const spare = buttons ? buttons.getBoundingClientRect().top - 90 : Infinity;
-  const past = Math.min(answer.getBoundingClientRect().bottom + 60 - edge, spare);
+  const past = Math.min(answer.getBoundingClientRect().bottom + 80 - edge, spare);
   if (past <= 0) return;
   if (inside) slide(past);
   else window.scrollBy(0, past);

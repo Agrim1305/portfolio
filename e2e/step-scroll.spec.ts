@@ -313,16 +313,67 @@ test.describe("keys and the browser's own ways to move", () => {
     await expectRest(page, "top");
   });
 
-  test("text fades out before it reaches the next button, and shows whole at the end", async ({ page, isMobile }) => {
-    const { id } = await tallest(page, isMobile);
-    await jump(page, id);
-    const s = page.locator(`#${id} .page-scroll`);
-    await expect(s).toHaveAttribute("data-more", "");
-    await expect(s).toHaveCSS("mask-image", /linear-gradient/);
-    await s.evaluate((el) => (el.scrollTop = el.scrollHeight));
-    await expect(s).not.toHaveAttribute("data-more", "");
-    const last = (await s.locator("p").last().boundingBox())!;
-    expect(last.y + last.height).toBeLessThan((await page.locator(".next-button").boundingBox())!.y);
+  test("the words run to the screen's edge under the button and Aris, and end clear of both", async ({ page, isMobile }) => {
+    await open(page);
+    const chapters = isMobile ? [2, 3] : [];
+    const places = [
+      ["mentorship", "#mentorship .page-scroll"],
+      ["about", "#about .page-scroll"],
+      ...chapters.map((n) => ["court", `#court [data-panels] > :nth-child(${n})`]),
+    ];
+    if (!isMobile) await page.setViewportSize({ width: 1280, height: 688 });
+    for (const [id, selector] of places) {
+      await jump(page, id);
+      const s = page.locator(selector);
+      if (id === "court") {
+        await page.locator("#court .court-nav button").nth(selector.includes("(2)") ? 0 : 1).click();
+        await expect(s).toHaveAttribute("data-now", "");
+        await expect(page.locator("#court")).toHaveAttribute("data-rest", "");
+      }
+      await expect(page.locator(".next-button")).toHaveText("Read on");
+      await s.evaluate((el) => (el.scrollTop = (el.scrollHeight - el.clientHeight) / 2));
+      await expect(s).toHaveCSS("mask-image", "none");
+      // The bottom row of the screen, and the gap between the two, are the
+      // section's own.
+      const missed = await s.evaluate((el) => {
+        const button = document.querySelector(".next-button")!.getBoundingClientRect();
+        const aris = document.querySelector(".dock")!.getBoundingClientRect();
+        const pill = document.querySelector("#dock-pill")!.getBoundingClientRect();
+        const left = pill.width ? pill.left : aris.left;
+        const points = [
+          [20, innerHeight - 3],
+          [innerWidth / 2, innerHeight - 3],
+          [innerWidth - 20, innerHeight - 3],
+          [(button.right + left) / 2, button.top + button.height / 2],
+        ];
+        return points.filter(([x, y]) => !el.contains(document.elementFromPoint(x, y)));
+      });
+      expect(missed, `${id}: something else takes the click`).toEqual([]);
+
+      await s.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await expect(page.locator(".next-button")).not.toHaveText("Read on");
+      const last = await s.evaluate((el) =>
+        Math.max(...[...el.querySelectorAll("p, img, a, figcaption, button")].map((e) => e.getBoundingClientRect().bottom)),
+      );
+      expect(last, `${id}: its last line`).toBeLessThan((await page.locator(".next-button").boundingBox())!.y);
+    }
+  });
+
+  test("whatever Tab reaches comes up clear of the button and Aris", async ({ page, isMobile }) => {
+    if (!isMobile) await page.setViewportSize({ width: 1280, height: 688 });
+    await open(page, "/#about");
+    await expectAt(page, "about");
+    await page.locator("#about .page-scroll").focus();
+    const foot = (await page.locator(".next-button").boundingBox())!.y;
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("Tab");
+      const focus = await page.evaluate(() => {
+        const el = document.activeElement!;
+        return { inside: Boolean(el.closest("#about")), bottom: el.getBoundingClientRect().bottom };
+      });
+      if (!focus.inside) break;
+      expect(focus.bottom).toBeLessThan(foot);
+    }
   });
 });
 
