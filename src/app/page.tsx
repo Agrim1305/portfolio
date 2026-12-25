@@ -11,7 +11,7 @@ import { Hero } from "@/components/hero";
 import { Mentorship } from "@/components/mentorship";
 import { MoreWork } from "@/components/more-work";
 import { Nav } from "@/components/nav";
-import { ProjectScene, ProjectSection } from "@/components/project-section";
+import { ProjectSection } from "@/components/project-section";
 import { Skills } from "@/components/skills";
 import { StoryWindow } from "@/components/story-window";
 import { Viemo } from "@/components/viemo";
@@ -29,10 +29,9 @@ export default function Home() {
       <main>
         <Hero />
         <Viemo />
-        {/* A project whose demo's facts are told in its story keeps its screen clear. */}
-        {leadProjects.map((p) =>
-          p.telling.demo ? <ProjectScene key={p.slug} project={p} /> : <ProjectSection key={p.slug} project={p} />,
-        )}
+        {leadProjects.map((p) => (
+          <ProjectSection key={p.slug} project={p} />
+        ))}
         <MoreWork />
         <Engineering />
         <Skills />

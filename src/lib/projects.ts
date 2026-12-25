@@ -81,8 +81,6 @@ export type Telling = {
   steps: { title: string; line: string; action?: number }[];
   /** How it works, left to right. */
   flow?: string[];
-  /** Its demo on the home page, and every fact that screen has no room for. */
-  demo?: { title: string; text: string[]; facts: [term: string, fact: string][] };
 };
 
 export type Project = Star & {
@@ -276,25 +274,6 @@ export const projects: Project[] = [
         },
       ],
       flow: ["A new Jira ticket", "Search finds the closest decisions", "Four rules run in order", "An alert, with its evidence"],
-      demo: {
-        title: "One check, in full",
-        text: [
-          "The box on the home page is the app's real matching code, checking 11 sample decisions in your browser. The screen only shows the verdict and the reason. This is everything the code saw for one task.",
-          "When no old decision shares a task's words, it says nothing and gets out of the way.",
-        ],
-        facts: [
-          ["Task", "Switch STT to self-hosted Whisper"],
-          ["Verdict", "Goes against a decision"],
-          ["Decision", "DEC-1, Real-time transcription vendor"],
-          ["They chose", "Deepgram streaming API"],
-          ["Evidence", "Rejected option: Self-hosted Whisper (GPU cost and 2 to 3 second latency in our tests)"],
-          ["Ask", "Priya N."],
-          ["Rule", "rejected-option. It proposes something the team turned down."],
-          ["Words that matched", "self-hosted, Whisper"],
-          ["Closest decisions", "DEC-1 scored 8.7, DEC-8 scored 2.1"],
-          ["Time taken", "Under a millisecond, on my laptop"],
-        ],
-      },
     },
     screen: {
       line: "I wrote a rule engine that spots when new work breaks an old decision.",
@@ -530,19 +509,6 @@ export const projects: Project[] = [
         },
       ],
       flow: ["Live game data", "My server", "PostgreSQL", "Your shelf"],
-      demo: {
-        title: "What you can try",
-        text: [
-          "The screens on the home page are the real app, with a sample account. In Attack it, real signatures are made and checked in your browser. Nothing there is scripted.",
-          "I ran the 1,200 attacks against the real server on my own machine, 120 of each kind. That only covers the attacks I wrote. They also found a real hole, which I fixed.",
-        ],
-        facts: [
-          ["Your shelf", "Every game you are playing, want to play, or have finished."],
-          ["Discover", "Search a live list of more than 500,000 games."],
-          ["Profile", "Your level, badges and scores, worked out from what you play."],
-          ["Sign in", "A password, Google, or a passkey. The passkey is the part I attacked."],
-        ],
-      },
     },
     screen: {
       line: "I brought a dead university project back, and kept it alive.",

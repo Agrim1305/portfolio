@@ -269,25 +269,6 @@ function Story({
         </section>
       )}
 
-      {telling.demo && (
-        <section>
-          <div className="story-wrap">
-            <Part>{telling.demo.title}</Part>
-            {telling.demo.text.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-            <dl className="story-list">
-              {telling.demo.facts.map(([term, fact]) => (
-                <div key={term}>
-                  <dt>{term}</dt>
-                  <dd>{fact}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-      )}
-
       {growth && (
         <section>
           <div className="story-wrap">

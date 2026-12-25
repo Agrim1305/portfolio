@@ -3,17 +3,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PACE } from "@/lib/pace";
 import { useView } from "@/lib/step-scroll";
+import { originalTerms } from "@/vendor/decision-guard/check/terms";
 import { buildEngine } from "@/vendor/decision-guard/matcher";
 import { sampleDecisions } from "@/vendor/decision-guard/sample";
 
 /* Decision Guard's own engine (src/vendor/decision-guard), on the sample
-   decisions it ships with, answering whatever the visitor types: one large
-   line, and the verdict under it. The rest of what it knows is in the story
-   (`telling.demo` in projects.ts). */
+   decisions it ships with, answering whatever the visitor types. */
 
-type Receipt = { alert: boolean; rule?: string; decision?: { id: string; title: string } };
+type Receipt = {
+  alert: boolean;
+  latencyMs: number;
+  candidates: { id: string; score: number }[];
+  rule?: string;
+  matched?: string[];
+  evidence?: string;
+  decision?: { id: string; title: string; owner: string; chosen: string };
+};
 
-const engine = buildEngine(sampleDecisions());
+const decisions = sampleDecisions();
+const engine = buildEngine(decisions);
 
 const TASKS = [
   "Switch STT to self-hosted Whisper",
@@ -39,6 +47,13 @@ const RULES: Record<string, string> = {
 const [TYPING, CHECKING, VERDICT, REASON] = [0, 1, 2, 4];
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* The task as typed, with the words that matched lit up. */
+function Lit({ text, words }: { text: string; words: string[] }) {
+  if (!words.length) return text;
+  const any = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "i");
+  return text.split(any).map((part, i) => (i % 2 ? <u key={i}>{part}</u> : part));
+}
 
 export default function DecisionGuardDemo() {
   const { id } = useView();
@@ -104,54 +119,32 @@ export default function DecisionGuardDemo() {
     return () => clearTimeout(wait);
   }, [text, verdict, reason, result, stage]);
 
+  const most = Math.max(1, ...(result?.candidates.map((c) => c.score) ?? []));
   return (
-    <div className="guard">
-      <div className="guard-line" data-long={(sample ?? text).length > 56 || undefined}>
-        <label htmlFor="guard-task">Type a task for the team</label>
-        {/* The hidden copy gives the box its height: the whole task's, so nothing
-            moves while a sample types itself. */}
-        <div className="guard-task">
-          <span aria-hidden>{sample ?? text} </span>
-          <textarea
-            id="guard-task"
-            value={text}
-            rows={1}
-            maxLength={160}
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-            onChange={(e) => {
-              touched.current = asked.current = true;
-              clearTimeout(next.current);
-              setSample(undefined);
-              setStage(REASON);
-              setText(e.target.value.replace(/\s*\n\s*/g, " "));
-            }}
-          />
-        </div>
-      </div>
-      <output className="sr-only">{said}</output>
-      <div className="guard-answer" data-stage={stage}>
-        {stage === CHECKING && <p className="guard-checking">Checking your team&apos;s decisions</p>}
-        {result && (
-          <>
-            <p className="guard-verdict" data-alert={result.alert || undefined}>
-              {verdict}
-            </p>
-            <p className="guard-why">
-              {result.decision && (
-                <b>
-                  {!result.alert && "Closest: "}
-                  {result.decision.id}, {result.decision.title}.
-                </b>
-              )}{" "}
-              <span>{reason}</span>
-            </p>
-          </>
+    <div className="demo guard">
+      <label htmlFor="guard-task">Type a task for the team</label>
+      <div className="guard-task">
+        <input
+          id="guard-task"
+          value={text}
+          maxLength={160}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => {
+            touched.current = asked.current = true;
+            clearTimeout(next.current);
+            setSample(undefined);
+            setStage(REASON);
+            setText(e.target.value);
+          }}
+        />
+        {verdict && (
+          <span data-alert={result?.alert || undefined} data-later={stage < VERDICT || undefined}>
+            {verdict}
+          </span>
         )}
       </div>
-      <div className="guard-samples" role="group" aria-label="Tasks to try">
+      <div className="demo-choices" role="group" aria-label="Tasks to try">
         {TASKS.map((t) => (
           <button
             key={t}
@@ -166,6 +159,73 @@ export default function DecisionGuardDemo() {
           </button>
         ))}
       </div>
+      <output className="sr-only">{said}</output>
+      {/* Every part is laid out from the start, so nothing moves as they show. */}
+      <div className="guard-answer" data-stage={stage}>
+        {stage === CHECKING && <p className="guard-checking">Checking your team&apos;s decisions</p>}
+        {result && (
+          <>
+            <div className="guard-found" data-alert={result.alert || undefined}>
+              {result.decision ? (
+                <>
+                  <h3>
+                    {!result.alert && "Closest: "}
+                    {result.decision.id}, {result.decision.title}
+                  </h3>
+                  <p>{reason}</p>
+                  <dl>
+                    <div>
+                      <dt>They chose</dt>
+                      <dd>{result.decision.chosen}</dd>
+                    </div>
+                    {result.rule !== "retrieval" && (
+                      <div>
+                        <dt>Evidence</dt>
+                        <dd>{result.evidence}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Ask</dt>
+                      <dd>{result.decision.owner}</dd>
+                    </div>
+                  </dl>
+                </>
+              ) : (
+                <>
+                  <h3>{reason}</h3>
+                  <p>So it says nothing, and gets out of the way.</p>
+                </>
+              )}
+            </div>
+            <div className="guard-code">
+              <h3>What the code saw</h3>
+              <p>
+                <Lit text={task} words={originalTerms(task, result.matched)} />
+              </p>
+              {result.candidates.length ? (
+                <ul>
+                  {result.candidates.slice(0, 3).map((c) => (
+                    <li key={c.id}>
+                      <span>{c.id}</span>
+                      <i style={{ "--share": `${(c.score / most) * 100}%` } as React.CSSProperties} />
+                      <b>{c.score.toFixed(1)}</b>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No old decision shares its words.</p>
+              )}
+              <p>
+                Rule: <code>{result.rule ?? "none"}</code>
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+      <p className="demo-note">
+        This is the app&apos;s real matching code, checking {decisions.length} sample decisions.
+        {result && stage === REASON && ` It took ${Math.max(0.01, result.latencyMs).toFixed(2)} ms in your browser.`}
+      </p>
     </div>
   );
 }

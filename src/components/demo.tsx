@@ -21,9 +21,8 @@ class Safely extends Component<{ still: React.ReactNode; children: React.ReactNo
 
 /* A project's demo. Its script and data are fetched once the visitor is one
    section away; until then, and if they fail, the project's screenshot
-   (`children`) stands there. `address` is where the real app lives, for a demo
-   that shows it. */
-export function Demo({ slug, address = "", children }: { slug: string; address?: string; children: React.ReactNode }) {
+   (`children`) stands there. `address` is where the real app lives. */
+export function Demo({ slug, address, children }: { slug: string; address: string; children: React.ReactNode }) {
   const [near, setNear] = useState(false);
   const mark = useRef<HTMLSpanElement>(null);
   useEffect(() => {

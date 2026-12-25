@@ -3,19 +3,41 @@
 import { ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isPlainClick, useGoTo } from "@/components/frame/page-cover";
-import { Choices, ScreenShot } from "@/components/demo-parts";
+import { AppScreens, Choices, ScreenShot } from "@/components/demo-parts";
 import { PACE } from "@/lib/pace";
 import { CHECKS, createSignIn, REFUSALS, toHex, type Attack, type Signed, type Verdict } from "@/lib/passkey";
 
 const REPO = "https://github.com/Agrim1305/Metaplay/blob/facbed5d4c5d74362922a1b918b64ac897d11a39";
 
 const SCREENS = [
-  ["Your shelf", "home", "MetaPlay home page with five games on the Playing shelf"],
-  ["Discover", "discover", "MetaPlay Discover page with search, filters and game covers"],
-  ["Profile", "profile", "A MetaPlay profile at level 3 with badges"],
-  ["Sign in", "login", "The MetaPlay sign-in page with a passkey button"],
+  {
+    name: "Your shelf",
+    caption: "Every game you are playing, want to play, or have finished.",
+    picture: (
+      <ScreenShot src="/images/demos/metaplay-home" alt="MetaPlay home page with five games on the Playing shelf" />
+    ),
+  },
+  {
+    name: "Discover",
+    caption: "Search a live list of more than 500,000 games.",
+    picture: (
+      <ScreenShot
+        src="/images/demos/metaplay-discover"
+        alt="MetaPlay Discover page with search, filters and game covers"
+      />
+    ),
+  },
+  {
+    name: "Profile",
+    caption: "Your level, badges and scores, worked out from what you play.",
+    picture: <ScreenShot src="/images/demos/metaplay-profile" alt="A MetaPlay profile at level 3 with badges" />,
+  },
+  {
+    name: "Sign in",
+    caption: "A password, Google, or a passkey. The passkey is the part I attacked.",
+    picture: <ScreenShot src="/images/demos/metaplay-login" alt="The MetaPlay sign-in page with a passkey button" />,
+  },
 ];
-const [ATTACK, PROOF] = [SCREENS.length, SCREENS.length + 1];
 
 const ATTACKS: [string, Attack][] = [
   ["Sign in normally", "none"],
@@ -105,73 +127,78 @@ function AttackIt() {
 
   const inside = verdict?.refusedBy === null;
   return (
-    <div className="attack" data-in={done ? inside : undefined}>
+    <>
       <Choices
         label="Ways to sign in"
         names={ATTACKS.map(([name]) => name)}
         chosen={attack}
         onChoose={attempt}
-        className="attack-ways"
+        className="demo-choices"
       />
-      <output className="attack-answer">
-        {done ? (
-          <>
-            <b>{inside ? "You are in" : "Blocked"}</b>{" "}
-            <span>
-              {inside
-                ? 'All five checks passed. Press "Try to sign in" again and see what happens.'
-                : verdict.readable
-                  ? REFUSALS[verdict.refusedBy!]
-                  : "The server cannot read this message any more."}
+      <div className="attack">
+        <div className="attack-message">
+          <label htmlFor="attack-text">The signed message. Change anything you like.</label>
+          <textarea
+            id="attack-text"
+            value={text}
+            maxLength={600}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+            onChange={(e) => {
+              latest.current++;
+              setText(e.target.value);
+              setAttack(null);
+              setChecking(false);
+              setVerdict(undefined);
+            }}
+          />
+          <p>
+            Signature <code>{signed && toHex(signed.signature).slice(0, 26)}</code>
+          </p>
+          <button type="button" className="pill" onClick={tryToSignIn}>
+            Try to sign in
+          </button>
+        </div>
+        <output className="attack-answer" data-in={done ? inside : undefined}>
+          {done ? (
+            <>
+              <b>{inside ? "You are in" : "Blocked"}</b>{" "}
+              <span>
+                {inside
+                  ? 'All five checks passed. Press "Try to sign in" again and see what happens.'
+                  : verdict.readable
+                    ? REFUSALS[verdict.refusedBy!]
+                    : "The server cannot read this message any more."}
+              </span>
+            </>
+          ) : checking ? (
+            <span aria-hidden>
+              Checking {now + 1} of {CHECKS.length}
+              <br />
+              {CHECKS[now]}
             </span>
-          </>
-        ) : checking ? (
-          <span aria-hidden>
-            Checking {now + 1} of {CHECKS.length}
-            <br />
-            {CHECKS[now]}
-          </span>
-        ) : (
-          <span>You changed the message. Now try to sign in.</span>
-        )}
-      </output>
-      <div className="attack-message">
-        <label htmlFor="attack-text">The signed message. Change anything you like.</label>
-        <textarea
-          id="attack-text"
-          value={text}
-          maxLength={600}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoComplete="off"
-          onChange={(e) => {
-            latest.current++;
-            setText(e.target.value);
-            setAttack(null);
-            setChecking(false);
-            setVerdict(undefined);
-          }}
-        />
-        <p>
-          Signature <code>{signed && toHex(signed.signature).slice(0, 26)}</code>
-        </p>
-        <button type="button" className="pill" onClick={tryToSignIn}>
-          Try to sign in
-        </button>
+          ) : (
+            <span>You changed the message. Now try to sign in.</span>
+          )}
+        </output>
+        <ol className="attack-checks">
+          {CHECKS.map((check, i) => {
+            const passed = verdict && i < Math.min(shown, steps) ? verdict.passed[i] : undefined;
+            return (
+              <li key={check} data-passed={passed} data-now={(checking && i === now && !done && !failed) || undefined}>
+                <i aria-hidden />
+                {check}
+                {passed !== undefined && <span className="sr-only">{passed ? ": passed" : ": failed"}</span>}
+              </li>
+            );
+          })}
+        </ol>
       </div>
-      <ol className="attack-checks">
-        {CHECKS.map((check, i) => {
-          const passed = verdict && i < Math.min(shown, steps) ? verdict.passed[i] : undefined;
-          return (
-            <li key={check} data-passed={passed} data-now={(checking && i === now && !done && !failed) || undefined}>
-              <i aria-hidden />
-              {check}
-              {passed !== undefined && <span className="sr-only">{passed ? ": passed" : ": failed"}</span>}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+      <p className="demo-note">
+        Real signatures, made and checked in your browser. Nothing here is scripted, so edit the message and see.
+      </p>
+    </>
   );
 }
 
@@ -192,7 +219,7 @@ const KINDS = [
 function Proof() {
   const goTo = useGoTo();
   return (
-    <div className="proof">
+    <>
       <p className="proof-total">
         <b>0 of 1,200</b>{" "}
         <span>attacks got in. I ran them against the real server on my own machine, 120 of each kind.</span>
@@ -204,20 +231,21 @@ function Proof() {
           </li>
         ))}
       </ul>
-      <p className="proof-note">It only covers the attacks I wrote. They also found a real hole, which I fixed.</p>
       <div className="proof-links">
         {[
           ["Read the attack code", "test/passkeys.attacks.check.js"],
           ["See the raw results", "docs/passkeys/results.md"],
         ].map(([name, file]) => (
-          <a key={file} href={`${REPO}/${file}`} target="_blank" rel="noopener noreferrer" className="quiet">
+          <a key={file} href={`${REPO}/${file}`} target="_blank" rel="noopener noreferrer" className="pill">
             {name}
             <ArrowUpRight aria-hidden />
           </a>
         ))}
+      </div>
+      <p className="demo-note">
+        It only covers the attacks I wrote. They also found a real hole, which I fixed. That story is under{" "}
         <a
           href="#checks"
-          className="quiet"
           onClick={(e) => {
             if (!isPlainClick(e)) return;
             e.preventDefault();
@@ -226,41 +254,26 @@ function Proof() {
         >
           How I engineer
         </a>
-      </div>
-    </div>
+        .
+      </p>
+    </>
   );
 }
 
-/* The real app across the whole screen. Attacking it, or seeing the proof,
-   takes the whole screen over (sections.css); the names below stay put, so
-   focus does too. */
-export default function MetaplayDemo() {
-  const [view, setView] = useState(0);
-  const scene = useRef<HTMLDivElement>(null);
-  function show(next: number) {
-    setView(next);
-    scene.current!.closest(".page-scroll")!.scrollTop = 0;
-  }
-  const [, file, alt] = SCREENS[view] ?? [];
+export default function MetaplayDemo({ address }: { address: string }) {
+  const [tab, setTab] = useState(0);
   return (
-    <div ref={scene} className="metaplay" data-over={view >= ATTACK || undefined}>
-      {view === ATTACK ? (
-        <AttackIt />
-      ) : view === PROOF ? (
-        <Proof />
-      ) : (
-        // Keyed, so a new screen never shows the last one while it loads.
-        <div key={file} className="metaplay-app" data-screen={file}>
-          <ScreenShot src={`/images/demos/metaplay-${file}`} alt={alt} />
-        </div>
-      )}
+    <div className="demo">
       <Choices
         label="MetaPlay"
-        names={[...SCREENS.map(([name]) => name), "Attack it", "See the proof"]}
-        chosen={view}
-        onChoose={show}
-        className="metaplay-views"
+        names={["The app", "Attack it", "See the proof"]}
+        chosen={tab}
+        onChoose={setTab}
+        className="demo-tabs"
       />
+      {tab === 0 && <AppScreens address={address} screens={SCREENS} note="The real app, with a sample account." />}
+      {tab === 1 && <AttackIt />}
+      {tab === 2 && <Proof />}
     </div>
   );
 }
