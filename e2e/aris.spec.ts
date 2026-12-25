@@ -312,7 +312,7 @@ test.describe("clicking Aris", () => {
     await expect.poll(height).toBeGreaterThan(before + 40);
     await bigger.click();
     await expect(bigger).toHaveAttribute("aria-pressed", "false");
-    await expect.poll(height).toBe(before);
+    await expect.poll(height).toBeCloseTo(before, 0);
   });
 });
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { leadProjects } from "../src/lib/sections";
-import { returning } from "./visit";
+import { returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -112,8 +112,11 @@ test.describe("Selected work buttons", () => {
 test("More work's three cards are equal and overlap nothing, from 320 to 1920 wide", async ({ page, isMobile }) => {
   test.skip(isMobile, "sets its own widths");
   await page.goto("/#more");
+  // The cards slide in one after another once the page is live.
+  await expect(page.locator("#more[data-in]")).toHaveCount(1);
   for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [921, 700], [1280, 665], [1440, 900], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
+    await settled(page.locator(".more"));
     const cards = await page.locator(".more > li").evaluateAll((els) =>
       els.map((el) => ({
         box: el.getBoundingClientRect().toJSON(),
