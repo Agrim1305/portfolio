@@ -140,3 +140,10 @@ test("under reduced motion the panels follow each other, finished", async ({ pag
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
   expect(new Set(tops).size).toBe(5);
 });
+
+test("on an iPhone in Safari, no panel is cut off", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's screen, less Safari's bars");
+  await page.setViewportSize({ width: 402, height: 714 });
+  await open(page);
+  expect(await row(page).locator("> *").evaluateAll((els) => els.map((el) => el.scrollHeight - el.clientHeight))).toEqual([0, 0, 0, 0, 0]);
+});

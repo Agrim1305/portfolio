@@ -493,10 +493,11 @@ mark {
     font-size: 17px;
   }
   .viemo-cards {
-    gap: 7px;
+    gap: 6px;
   }
   .viemo-cards li {
-    padding: 10px 16px;
+    gap: 2px;
+    padding: 8px 16px;
   }
   .viemo-cards h4 {
     font-size: 18px;
@@ -3985,5 +3986,12 @@ mark {
   }
   #contact footer {
     margin-top: 16px;
+  }
+}
+
+/* The narrowest phones: three buttons take two lines. */
+@media (width <= 360px) {
+  .project-links {
+    flex-wrap: wrap;
   }
 }

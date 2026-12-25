@@ -206,3 +206,12 @@ test("on an iPhone in Safari, nothing runs off the side and every last word clea
   });
   expect(bad).toEqual([]);
 });
+
+test("at 320px wide, nothing runs off the side", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's width");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await expect(page.locator("html[data-at]")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
