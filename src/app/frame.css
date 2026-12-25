@@ -27,6 +27,26 @@
   }
 }
 
+/* ---- Skip link ----
+   The first Tab stop, over the top bar, and off screen until it has focus. */
+.skip-link {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding-inline: 26px;
+  border-radius: 40px;
+  background: #f2f4f8;
+  color: var(--bar);
+  font-weight: 600;
+}
+.skip-link:not(:focus) {
+  translate: 0 calc(-100% - 20px);
+}
+
 /* ---- Top bar ---- */
 .nav {
   position: fixed;

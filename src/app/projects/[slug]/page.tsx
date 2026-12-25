@@ -50,8 +50,11 @@ export default async function ProjectPage({
 
   return (
     <>
+      <a href="#main" className="skip-link">
+        Skip to the main content
+      </a>
       <Nav />
-      <main className="story-page">
+      <main id="main" className="story-page">
         <StoryOf id={slug} level={1} />
       </main>
       <Footer />

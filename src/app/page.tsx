@@ -22,6 +22,9 @@ export default function Home() {
   return (
     <>
       <Opening />
+      <a href="#top" className="skip-link">
+        Skip to the main content
+      </a>
       <Nav />
       <main>
         <Hero />
