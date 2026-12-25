@@ -20,7 +20,7 @@ const PROJECTS = [
   ["Pacific", "#0a6f8c"],
 ];
 
-/* The same row this site's own photo rows are built on. */
+/* A native sideways scroller (see row.ts). */
 function SnapRow() {
   const { ref, ends, step } = useRow();
   return (

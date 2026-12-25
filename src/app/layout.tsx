@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Google_Sans, IBM_Plex_Sans, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Google_Sans, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import { bootScript } from "@/lib/boot-script";
 import "./globals.css";
 import "./frame.css";
@@ -15,17 +15,6 @@ const googleSans = Google_Sans({
   preload: false,
   // Next has no metrics for it yet to match a fallback to.
   adjustFontFallback: false,
-});
-
-// The case study pages' italic accent words only, so the upright cut is never loaded.
-// Not preloaded: it isn't needed for the first paint to read correctly, and
-// the size-matched fallback keeps the swap from shifting the layout.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  style: "italic",
-  weight: "500",
-  preload: false,
 });
 
 // Both taken word for word from the first screen.
@@ -64,7 +53,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       <body
-        className={`${plex.variable} ${jetbrains.variable} ${googleSans.variable} ${newsreader.variable} font-sans antialiased`}
+        className={`${plex.variable} ${jetbrains.variable} ${googleSans.variable} font-sans antialiased`}
       >
         {children}
       </body>
