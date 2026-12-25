@@ -2261,7 +2261,7 @@ mark {
   font-weight: 560;
   text-align: left;
 }
-.check-rows li > button:hover {
+.check-rows li > button:not([aria-expanded="true"]):hover {
   background: #17243d;
 }
 .check-rows li > [aria-expanded="true"] {
