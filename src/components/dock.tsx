@@ -102,6 +102,7 @@ export function Dock({
   const [hello, setHello] = useState(false);
   // Only while the cloud is in the corner: scrolled back up, it is the hero's.
   const greeting = hello && docked;
+  const [helloAside, setHelloAside] = useState(false);
   const chatted = useSyncExternalStore(subscribeToNothing, chattedThisVisit, () => true);
   // What travels: the cloud, and once it has docked, the button around it.
   const travelRef = useRef<HTMLDivElement>(null);
@@ -174,10 +175,10 @@ export function Dock({
     return () => clearTimeout(t);
   }, [docked, open, chatted]);
   useEffect(() => {
-    if (!hello || peek) return;
+    if (!hello || peek || helloAside) return;
     const t = setTimeout(() => setHello(false), HELLO_MS);
     return () => clearTimeout(t);
-  }, [hello, peek]);
+  }, [hello, peek, helloAside]);
 
   // Now and then, while docked and idle, the eyes glance toward the middle of
   // the page and back. Never under reduced motion.
@@ -322,8 +323,8 @@ export function Dock({
     };
   }, [travels, heroId]);
 
-  // Out of the way of anything to press, as the page moves under the corner or
-  // a press changes what is there.
+  // Out of the way of anything to press, as the page moves under the corner, a
+  // press changes what is there, or either comes to rest.
   useEffect(() => {
     if (!docked) return;
     const corner = cornerRef.current!;
@@ -332,7 +333,9 @@ export function Dock({
     const look = () => {
       frame = 0;
       for (const el of corner.children) {
-        if (el.id !== "dock-question") el.toggleAttribute("data-aside", coversControl(el.getBoundingClientRect(), corner));
+        if (el.id === "dock-question") continue;
+        const aside = el.toggleAttribute("data-aside", coversControl(el.getBoundingClientRect(), corner));
+        if (el.id === "dock-hello") setHelloAside(aside);
       }
     };
     const soon = () => {
@@ -341,7 +344,7 @@ export function Dock({
       after = window.setTimeout(look, 400);
     };
     soon();
-    const moves = ["scroll", "click", "resize"];
+    const moves = ["scroll", "click", "resize", "transitionend"];
     moves.forEach((type) => window.addEventListener(type, soon, { capture: true, passive: true }));
     return () => {
       cancelAnimationFrame(frame);

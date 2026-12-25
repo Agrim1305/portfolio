@@ -344,7 +344,7 @@ mark {
 
 @media (width > 920px) and (height <= 760px) {
   [data-step] .viemo-in {
-    padding-block: 88px 76px;
+    padding-block: 84px 88px;
   }
   .viemo-claim {
     font-size: min(3.9vw, 48px);
