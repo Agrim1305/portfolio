@@ -104,7 +104,7 @@ test("turning back is a new gesture", () => {
 test("old addresses still land, and every top bar name leads somewhere", () => {
   const to = (hash: string) => sectionFor(hash)?.id;
   assert.equal(to("#projects"), "p-decision-guard");
-  assert.equal(to("#leadership"), "experience");
+  assert.equal(to("#leadership"), "court");
   assert.equal(to("#google"), "mentorship");
   assert.equal(to("#story-retail"), "experience");
   assert.equal(to("#nowhere"), undefined);

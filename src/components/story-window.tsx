@@ -6,15 +6,15 @@ import { OPEN_CASE_EVENT } from "@/components/ask-agrim";
 import { isPlainClick } from "@/components/frame/page-cover";
 import { Sheet } from "@/components/sheet";
 import { isStory, Out, PARTS, StoryOf, storyLinks, storyTitle } from "@/components/story";
-import { caseStudyPath } from "@/lib/projects";
+import { caseStudyPath, projects } from "@/lib/projects";
+import { ROLE_STORY, sectionFor } from "@/lib/sections";
 
-const INTERNSHIP = "#story-internship";
-const addressOf = (id: string) => (id === "internship" ? INTERNSHIP : caseStudyPath(id));
+const addressOf = (id: string) => (projects.some((p) => p.slug === id) ? caseStudyPath(id) : `#story-${id}`);
 
 /* The story the address bar names, if any. */
 function storyInAddress() {
   const { hash, pathname } = window.location;
-  const id = hash === INTERNSHIP ? "internship" : pathname.match(/^\/projects\/([^/]+)$/)?.[1];
+  const id = hash.match(ROLE_STORY)?.[1] ?? pathname.match(/^\/projects\/([^/]+)$/)?.[1];
   return isStory(id) ? id : null;
 }
 
@@ -68,7 +68,7 @@ export function StoryWindow() {
 
   function close() {
     if (pushed.current) return window.history.back(); // popstate closes it
-    window.history.replaceState(null, "", "#experience");
+    window.history.replaceState(null, "", `#${sectionFor(`story-${open}`)!.id}`);
     setOpen(null);
   }
 
@@ -107,8 +107,9 @@ export function StoryWindow() {
     const address = () => onAddress();
     const click = (e: MouseEvent) => onClick(e);
     const aris = (e: Event) => onAris(e);
-    // A shared link straight to the internship's story.
-    if (window.location.hash === INTERNSHIP) queueMicrotask(() => setOpen("internship"));
+    // A shared link straight to a role's story.
+    const linked = window.location.hash.match(ROLE_STORY)?.[1];
+    if (linked) queueMicrotask(() => setOpen(linked));
     window.addEventListener("popstate", address);
     document.addEventListener("click", click);
     window.addEventListener(OPEN_CASE_EVENT, aris);

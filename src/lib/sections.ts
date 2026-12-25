@@ -59,13 +59,18 @@ export const FIRST_PROJECT = `p-${LEAD_PROJECTS[0].slug}`;
 const MOVED: Record<string, string> = {
   work: FIRST_PROJECT,
   projects: FIRST_PROJECT,
-  leadership: "experience",
+  leadership: "court",
+  "story-president": "court",
+  "story-coaching": "court",
   google: "mentorship",
 };
+
+/* The roles whose story opens at an address of its own. */
+export const ROLE_STORY = /^#story-(internship|president|coaching)$/;
 
 /* The section an address points at, or undefined for one we don't know. */
 export function sectionFor(hash: string): Section | undefined {
   const id = hash.replace(/^#/, "");
-  const target = id.startsWith("story-") ? "experience" : (MOVED[id] ?? id);
+  const target = MOVED[id] ?? (id.startsWith("story-") ? "experience" : id);
   return sections.find((s) => s.id === target);
 }

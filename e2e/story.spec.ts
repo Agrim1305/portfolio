@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mergerStory } from "../src/lib/stories";
 import { home, returning } from "./visit";
 
 /* "How I built it" opens a story in a window over the page. Each button is a
@@ -118,6 +119,47 @@ test("the internship's story opens from its button and from a shared link", asyn
   await open.click();
   await expect(story).toBeVisible();
   await expect(page).toHaveURL(/#story-internship$/);
+});
+
+for (const { id, name, says, photos, next } of [
+  {
+    id: "president",
+    name: "One tennis club",
+    says: ["Found the common ground", "10 to 100+", "$7,000+", "Club of the Year"],
+    photos: 5,
+    next: "Next story: Coaching",
+  },
+  {
+    id: "coaching",
+    name: "Coaching",
+    says: ["Explain it again, differently", "50+", "courts run at once"],
+    photos: 1,
+    next: "Next story: Decision Guard",
+  },
+]) {
+  test(`the ${id} story opens from its shared link, whole, and closes onto Built on court`, async ({ page }) => {
+    await page.goto(`/#story-${id}`);
+    const story = page.getByRole("dialog", { name });
+    await expect(story).toBeVisible();
+    await expect(story.getByRole("heading", { level: 3 })).toContainText(["Situation", "Task", "Action", "Result", "The full story"]);
+    for (const text of says) await expect(story).toContainText(text);
+    // Every photo, never cropped, and nothing pretends to be code.
+    await expect(story.locator("figure img")).toHaveCount(photos);
+    await expect(story).not.toContainText("For engineers");
+    await expect(story.getByRole("link", { name: next })).toBeAttached();
+    await page.keyboard.press("Escape");
+    await expect(story).toBeHidden();
+    await expect(page.locator("html")).toHaveAttribute("data-at", "court");
+  });
+}
+
+test("the merger is told in full under the short story", async ({ page }) => {
+  await page.goto("/#story-president");
+  const story = page.getByRole("dialog", { name: "One tennis club" });
+  for (const { label, text } of mergerStory) {
+    await story.locator("summary", { hasText: label }).click();
+    await expect(story.getByText(text)).toBeVisible();
+  }
 });
 
 test("with a modifier key held, the button is an ordinary link", async ({ page, context, isMobile }) => {

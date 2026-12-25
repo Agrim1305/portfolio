@@ -15,6 +15,14 @@ export const awardPhoto: Photo = {
   height: 675,
 };
 
+export const mergerPhoto: Photo = {
+  src: "/images/leadership/12-merger-meeting.webp",
+  alt: "Agrim shaking hands with the other club's leaders",
+  caption: "Special general meeting on the merger",
+  width: 645,
+  height: 510,
+};
+
 // The club in pictures, after the merger story's beats.
 export const clubPhotos: Photo[] = [
   {
@@ -24,13 +32,7 @@ export const clubPhotos: Photo[] = [
     width: 2000,
     height: 1333,
   },
-  {
-    src: "/images/leadership/12-merger-meeting.webp",
-    alt: "Agrim shaking hands with the other club's leaders",
-    caption: "Special general meeting on the merger",
-    width: 645,
-    height: 510,
-  },
+  mergerPhoto,
   {
     src: "/images/leadership/15-social-tennis.webp",
     alt: "Selfie with the social tennis group",

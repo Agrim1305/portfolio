@@ -4,105 +4,6 @@ import { returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
-// Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
-test.fixme("a cover's stack word fits inside its cover at every width", async ({ page }) => {
-  await page.goto("/");
-  const words = page.locator("#projects article > div:first-child > span");
-  expect(await words.count()).toBeGreaterThan(0);
-  for (const fits of await words.evaluateAll((els) =>
-    els.map((el) => el.getBoundingClientRect().right <= el.parentElement!.getBoundingClientRect().right),
-  )) {
-    expect(fits).toBe(true);
-  }
-});
-
-// Parked: the club story comes back in Prompt 4.
-test.fixme("Leadership shows only its award photo; the four club photos follow the beats in the President story", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#leadership img")).toHaveCount(1);
-  await expect(page.locator("#leadership img")).toHaveAttribute("alt", "Adelaide University Sport Club of the Year cheque presentation");
-
-  await page.getByRole("button", { name: "Read the whole story" }).click();
-  const sheet = page.getByRole("dialog", { name: "President" });
-  await expect(sheet).toBeVisible();
-  // The award photo opens the story, whole, with its caption under it; the
-  // other four follow the beats.
-  const figures = sheet.locator("figure");
-  await expect(figures.first().locator("figcaption")).toHaveText("Club of the Year · Adelaide University Sport, 2025");
-  // Never under the title: above it on a phone, beside it from lg up.
-  const opener = (await figures.first().boundingBox())!;
-  const title = (await sheet.getByRole("heading", { name: "President" }).boundingBox())!;
-  expect(title.y >= opener.y + opener.height - 1 || title.x + title.width <= opener.x + 1).toBe(true);
-  const gallery = sheet.locator("figure:not(.panel-hero)");
-  await expect(gallery).toHaveCount(4);
-  await expect(gallery.locator("figcaption")).toHaveText([
-    "Club of the Year, Adelaide University Sport, November 2025",
-    "Special general meeting on the merger",
-    "Social tennis nights",
-    "Presenting club awards at the AGM",
-  ]);
-  const lastBeat = (await sheet.getByRole("heading", { name: "Result" }).locator("..").boundingBox())!;
-  for (const box of await gallery.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))) {
-    expect(box).toBeGreaterThan(lastBeat.y + lastBeat.height);
-  }
-});
-
-test.describe("the merger beats", () => {
-  test.fixme(true, "Parked: the club story comes back in Prompt 4");
-  const beats = (page: Page) => page.locator("#leadership ol > li");
-
-  test("the section holds no beats, only the one way into the whole story", async ({ page }) => {
-    await page.goto("/");
-    await expect(beats(page)).toHaveCount(0);
-    await expect(page.locator("#leadership").getByRole("button", { name: "Read the whole story" })).toHaveCount(1);
-  });
-
-  test("the whole story stacks every beat in full, at the panel's width, 32px apart", async ({ page }) => {
-    await page.goto("/");
-    await page.locator("#leadership").getByRole("button", { name: "Read the whole story" }).click();
-    const sheet = page.getByRole("dialog", { name: "President" });
-    await expect(sheet).toBeVisible();
-    const { list, boxes } = await sheet.locator("ol").evaluate((ol) => ({
-      list: ol.getBoundingClientRect().toJSON(),
-      boxes: [...ol.children].map((li) => {
-        const p = li.querySelector("p")!;
-        const r = li.getBoundingClientRect();
-        return {
-          label: li.querySelector("h4")!.textContent,
-          left: r.left,
-          width: r.width,
-          top: r.top,
-          bottom: r.bottom,
-          gap: p.getBoundingClientRect().top - li.querySelector("h4")!.getBoundingClientRect().bottom,
-          // The text's width in ch, the width of a "0" in its own font.
-          measure: (() => {
-            const zero = document.createElement("span");
-            zero.textContent = "0";
-            p.append(zero);
-            const ch = zero.getBoundingClientRect().width;
-            zero.remove();
-            return p.getBoundingClientRect().width / ch;
-          })(),
-          full: p.scrollHeight <= p.clientHeight + 1,
-          fades: getComputedStyle(p).maskImage !== "none",
-        };
-      }),
-    }));
-    expect(boxes.map((b) => b.label)).toEqual(["Situation and task", "What I did", "Result"]);
-    for (const [i, b] of boxes.entries()) {
-      // One column, the panel's width, in order, 32px apart.
-      expect(b.left).toBeCloseTo(list.left, 0);
-      expect(b.width).toBeCloseTo(list.width, 0);
-      if (i) expect(b.top - boxes[i - 1].bottom).toBeCloseTo(32, 0);
-      expect(b.gap).toBeLessThanOrEqual(16);
-      // The text at a reading measure.
-      expect(b.measure).toBeLessThanOrEqual(70.5);
-      expect(b.full).toBe(true);
-      expect(b.fades).toBe(false);
-    }
-  });
-});
-
 test.describe("Mentorship", () => {
   const tiles = (page: Page) => page.locator("#mentorship .bento > *");
 
@@ -141,17 +42,6 @@ test.describe("Mentorship", () => {
     await expect(link).toHaveAttribute("href", "https://www.linkedin.com/feed/update/urn:li:activity:7376092779933835264/");
     await expect(link).toHaveAttribute("target", "_blank");
   });
-});
-
-// Parked: this section comes back in Prompt 4.
-test.fixme("Built on court's stops show only their outline number, no photos", async ({ page }) => {
-  await page.goto("/");
-  const slides = page.locator("#court [aria-roledescription='slide']");
-  await expect(slides).toHaveCount(8);
-  await expect(slides.locator("img")).toHaveCount(0);
-  for (let i = 0; i < 8; i++) {
-    await expect(slides.nth(i).locator("span[aria-hidden]").first()).toHaveText(String(i + 1).padStart(2, "0"));
-  }
 });
 
 test.describe("Selected work buttons", () => {

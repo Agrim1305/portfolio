@@ -78,9 +78,9 @@ export type Telling = {
   situation: string;
   task: string;
   /** `action` is the index of the Star action that goes into the detail. */
-  steps: { title: string; line: string; action: number }[];
+  steps: { title: string; line: string; action?: number }[];
   /** How it works, left to right. */
-  flow: string[];
+  flow?: string[];
 };
 
 export type Project = Star & {

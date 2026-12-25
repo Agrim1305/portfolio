@@ -283,10 +283,9 @@ test.describe("keys and the browser's own ways to move", () => {
   for (const [old, now] of [
     ["projects", "p-decision-guard"],
     ["work", "p-decision-guard"],
-    ["leadership", "experience"],
+    ["leadership", "court"],
     ["google", "mentorship"],
     ["story-retail", "experience"],
-    ["story-president", "experience"],
   ]) {
     test(`an old #${old} link lands on ${now}`, async ({ page }) => {
       await open(page, `/#${old}`);

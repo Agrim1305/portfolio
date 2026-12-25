@@ -13,6 +13,7 @@ import {
   type Star,
   type Telling,
 } from "@/lib/projects";
+import { mergerPhoto, type Photo } from "@/lib/stories";
 import { ClicksChart } from "@/components/clicks-chart";
 import { leadProjects, moreProjects } from "@/lib/sections";
 import "@/app/story.css";
@@ -26,6 +27,8 @@ type Theme = { cover: string; accent: string; ink: string; title?: string };
 
 export const THEMES: Record<string, Theme> = {
   internship: { cover: "#101a3d", accent: "#ff7a35", ink: "#1f0e05" },
+  president: { cover: "#0b6b4e", accent: "#d9ee4c", ink: "#14200a" },
+  coaching: { cover: "#5c6b12", accent: "#d9ee4c", ink: "#14200a" },
   "decision-guard": { cover: "#0b2f6e", accent: "#0c66e4", ink: "#fff", title: "#fff" },
   metaplay: { cover: "#1d0d14", accent: "#ff7d92", ink: "#22040b" },
   pathfinder: { cover: "#0f1b2d", accent: "#74acff", ink: "#06152b" },
@@ -37,16 +40,18 @@ export const THEMES: Record<string, Theme> = {
 
 export const PARTS = ["Situation", "Task", "Action", "Result"] as const;
 
-const internship = roles.find((r) => r.id === "internship")!;
 const inOrder = [...leadProjects, ...moreProjects];
 
 export const shortTitle = (p: Project) => p.shortTitle ?? p.title;
 export const isStory = (id: string | undefined): id is string => id !== undefined && id in THEMES;
-export const storyTitle = (id: string) =>
-  id === "internship" ? internship.org : shortTitle(projects.find((p) => p.slug === id)!);
+export function storyTitle(id: string) {
+  const role = roles.find((r) => r.id === id);
+  return role ? (role.title ?? role.org) : shortTitle(projects.find((p) => p.slug === id)!);
+}
 export const storyLinks = (id: string) => projects.find((p) => p.slug === id)?.links ?? [];
-/* Round the projects and back to the first; the internship leads into them. */
-export const storyAfter = (id: string) => inOrder[(inOrder.findIndex((p) => p.slug === id) + 1) % inOrder.length].slug;
+/* Round the projects and back to the first; the roles lead into them. */
+export const storyAfter = (id: string) =>
+  id === "president" ? "coaching" : inOrder[(inOrder.findIndex((p) => p.slug === id) + 1) % inOrder.length].slug;
 
 /* Puts one phrase of a sentence under the highlighter. */
 export function marked(text: string, phrase: string) {
@@ -154,6 +159,7 @@ function Story({
   media,
   growth,
   pictures = [],
+  more = "For engineers",
   engineers,
   level,
   top,
@@ -163,11 +169,13 @@ function Story({
   theme: Theme;
   facts: [term: string, fact: string][];
   telling: Telling;
-  star: Star;
+  star?: Star;
   numbers: Metric[];
-  media?: ProjectMedia;
+  media?: ProjectMedia | Photo;
   growth?: Growth;
   pictures?: (ProjectScreen & { caption?: string })[];
+  /** What the last part is called, and what it holds besides the star. */
+  more?: string;
   engineers: React.ReactNode;
   /** The title's heading level: 1 on a page of its own, 2 in the window. */
   level: 1 | 2;
@@ -179,7 +187,7 @@ function Story({
   const Part = level === 1 ? "h2" : "h3";
   const Step = level === 1 ? "h3" : "h4";
   // The lesson's first sentence is the one to remember.
-  const [, lesson, rest] = star.learned?.match(/^(.*?\.)(?:\s+(.*))?$/) ?? [];
+  const [, lesson, rest] = star?.learned?.match(/^(.*?\.)(?:\s+(.*))?$/) ?? [];
   const told = telling.steps.map((s) => s.action);
   return (
     <article
@@ -216,7 +224,7 @@ function Story({
           <p className="story-big">{telling.situation}</p>
           {media && (
             <Picture picture={media} sizes="(min-width: 1060px) 980px, 100vw">
-              {media.kind === "browser" ? <Out href={media.href}>{media.url}</Out> : undefined}
+              {"kind" in media && media.kind === "browser" ? <Out href={media.href}>{media.url}</Out> : undefined}
             </Picture>
           )}
         </div>
@@ -237,25 +245,29 @@ function Story({
               <li key={title}>
                 <Step>{title}</Step>
                 <p>{line}</p>
-                <Detail title="How it works underneath">
-                  <strong>{star.actions[action].title}</strong> {star.actions[action].detail}
-                </Detail>
+                {star && action !== undefined && (
+                  <Detail title="How it works underneath">
+                    <strong>{star.actions[action].title}</strong> {star.actions[action].detail}
+                  </Detail>
+                )}
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section>
-        <div className="story-wrap">
-          <Part>How it works</Part>
-          <ol className="story-flow">
-            {telling.flow.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      {telling.flow && (
+        <section>
+          <div className="story-wrap">
+            <Part>How it works</Part>
+            <ol className="story-flow">
+              {telling.flow.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
 
       {growth && (
         <section>
@@ -296,19 +308,23 @@ function Story({
 
       <section className="story-more">
         <div className="story-wrap">
-          <Part>For engineers</Part>
-          <Detail title="The situation in full">{star.situation}</Detail>
-          <Detail title="The task in full">{star.task}</Detail>
-          {star.actions.map(
-            (a, i) =>
-              !told.includes(i) && (
-                <Detail key={a.title} title={bare(a.title)}>
-                  {a.detail}
-                </Detail>
-              ),
+          <Part>{more}</Part>
+          {star && (
+            <>
+              <Detail title="The situation in full">{star.situation}</Detail>
+              <Detail title="The task in full">{star.task}</Detail>
+              {star.actions.map(
+                (a, i) =>
+                  !told.includes(i) && (
+                    <Detail key={a.title} title={bare(a.title)}>
+                      {a.detail}
+                    </Detail>
+                  ),
+              )}
+              {star.deepDive && <DeepDive dive={star.deepDive} />}
+              <Detail title="The full result">{star.result}</Detail>
+            </>
           )}
-          {star.deepDive && <DeepDive dive={star.deepDive} />}
-          <Detail title="The full result">{star.result}</Detail>
           {engineers}
           {pictures.length > 0 && (
             <div className="story-pictures">
@@ -327,10 +343,11 @@ function Story({
 /* The sections with something to try. */
 const TRY = ["decision-guard", "metaplay", "pathfinder"];
 
-/* The story behind `id`: a project's slug, or the internship. */
+/* The story behind `id`: a project's slug, or a role's id. */
 export function StoryOf({ id, level }: { id: string; level: 1 | 2 }) {
   const after = storyAfter(id);
   const project = projects.find((p) => p.slug === id);
+  const role = roles.find((r) => r.id === id);
   const links = project?.links.map((l) => (
     <Out key={l.label} href={l.url} className="pill">
       {l.label}
@@ -349,22 +366,41 @@ export function StoryOf({ id, level }: { id: string; level: 1 | 2 }) {
       </>
     ),
   };
-  if (!project) {
+  if (role) {
+    // The photo of the thing itself opens the story; the rest close it.
+    const first = role.photos.find((p) => p === mergerPhoto) ?? role.photos[0];
     return (
       <Story
         {...shared}
-        title={internship.org}
+        title={storyTitle(id)}
         facts={[
-          ["My role", internship.role],
-          ["When", internship.dates],
+          ["My role", id === "president" ? `${role.role}, ${role.org}` : role.role],
+          ["When", role.dates],
         ]}
-        telling={internship.telling!}
-        star={internship.story!}
-        numbers={internship.stats}
-        engineers={<p className="story-stack">The code is private, so there are no links here.</p>}
+        telling={role.telling!}
+        star={role.story}
+        numbers={role.stats}
+        media={first}
+        pictures={role.photos.filter((p) => p !== first)}
+        more={role.story ? undefined : "The full story"}
+        engineers={
+          role.story ? (
+            <p className="story-stack">The code is private, so there are no links here.</p>
+          ) : (
+            <>
+              <p className="story-stack">{role.description}</p>
+              {role.beats?.map(({ label, text }) => (
+                <Detail key={label} title={label}>
+                  {text}
+                </Detail>
+              ))}
+            </>
+          )
+        }
       />
     );
   }
+  if (!project) return null;
   return (
     <Story
       {...shared}

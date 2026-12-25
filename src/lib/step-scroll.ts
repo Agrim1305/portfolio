@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { newWheelState, readWheel } from "./gesture.ts";
-import { sectionFor, sections } from "./sections.ts";
+import { ROLE_STORY, sectionFor, sections } from "./sections.ts";
 import { STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
 
 const root = () => document.documentElement;
@@ -451,7 +451,7 @@ function followOldAddress() {
   const section = sectionFor(hash);
   if (!section) return;
   // This one still has a story of its own (see story-window.tsx).
-  if (hash !== "#story-internship") window.history.replaceState(null, "", `#${section.id}`);
+  if (!ROLE_STORY.test(hash)) window.history.replaceState(null, "", `#${section.id}`);
   jumpTo(section.id);
 }
 
