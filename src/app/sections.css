@@ -2518,6 +2518,7 @@ mark {
 /* ---- What I can do ---- */
 .skills-in {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   padding: 112px var(--gutter) 96px;
 }
@@ -2573,6 +2574,7 @@ mark {
 }
 .skills-cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 .skill-card {
