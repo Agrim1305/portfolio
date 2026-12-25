@@ -189,6 +189,47 @@ test.describe("MetaPlay", () => {
     }
   });
 
+  test("taps before the keys are ready are kept, and the latest one runs", async ({ page, isMobile }) => {
+    await page.addInitScript(() => {
+      const make = crypto.subtle.generateKey.bind(crypto.subtle) as (...args: unknown[]) => Promise<unknown>;
+      const ready = new Promise<void>((done) => Object.assign(window, { keysReady: done }));
+      crypto.subtle.generateKey = ((...args: unknown[]) => ready.then(() => make(...args))) as never;
+    });
+    const metaplay = await open(page, "metaplay");
+    const press = async (name: string) => {
+      const button = metaplay.getByRole("button", { name });
+      if (isMobile) await button.tap();
+      else await button.click();
+    };
+    const keysReady = () => page.evaluate(() => (window as unknown as { keysReady: () => void }).keysReady());
+    const answer = metaplay.getByRole("status");
+
+    await press("Attack it");
+    await press("Replay it");
+    await press("Fake website");
+    // Pressed straight away, and still waiting for the keys.
+    await expect(metaplay.getByRole("button", { name: "Fake website" })).toHaveAttribute("aria-pressed", "true");
+    await expect(answer).toContainText("Checking 1 of 5");
+    await keysReady();
+    await expect(answer).toContainText("not the real one");
+
+    await page.reload();
+    await press("Attack it");
+    await press("Try to sign in");
+    await expect(answer).toContainText("Checking 1 of 5");
+    await keysReady();
+    await expect(answer).toContainText("You are in");
+
+    // Words typed before the keys are kept too, and never fit a signature.
+    await page.reload();
+    await press("Attack it");
+    await metaplay.getByLabel("The signed message").fill("hello");
+    await press("Try to sign in");
+    await expect(answer).toContainText("Checking 1 of 5");
+    await keysReady();
+    await expect(answer).toContainText("cannot read this message");
+  });
+
   test("a message the visitor edits is refused by the signature check", async ({ page }) => {
     const metaplay = await open(page, "metaplay");
     await metaplay.getByRole("button", { name: "Attack it" }).click();

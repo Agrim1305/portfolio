@@ -48,10 +48,13 @@ const ATTACKS: [string, Attack][] = [
 ];
 
 function AttackIt() {
-  const [server, setServer] = useState<Awaited<ReturnType<typeof createSignIn>>>();
+  // A promise, so a tap that comes before the keys are made waits for them.
+  const [server] = useState(createSignIn);
   const [attack, setAttack] = useState<number | null>(0);
+  // Undefined while a new message is being signed.
   const [signed, setSigned] = useState<Signed>();
   const [text, setText] = useState("");
+  const [checking, setChecking] = useState(true);
   // One try's answer, and how many of its checks have been shown so far. A
   // failed check counts one more: the moment held on it.
   const [verdict, setVerdict] = useState<Verdict>();
@@ -59,38 +62,52 @@ function AttackIt() {
   const [broken, setBroken] = useState(false);
   const latest = useRef(0);
 
-  const answer = useCallback((v: Verdict) => {
-    setVerdict(v);
-    setShown(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Infinity : 0);
-  }, []);
+  /* Runs one try. The button shows as pressed at once, and only the latest
+     try gets an answer. */
+  const run = useCallback(
+    async (work: (to: Awaited<typeof server>) => Promise<{ signed: Signed; text: string }>) => {
+      const me = ++latest.current;
+      setChecking(true);
+      setVerdict(undefined);
+      try {
+        const to = await server;
+        if (me !== latest.current) return;
+        const next = await work(to);
+        const v = await to.check(next.text, next.signed.signature);
+        if (me !== latest.current) return;
+        setSigned(next.signed);
+        setText(next.text);
+        setVerdict(v);
+        setShown(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Infinity : 0);
+      } catch {
+        if (me === latest.current) setBroken(true);
+      }
+    },
+    [server],
+  );
 
   const attempt = useCallback(
-    async (to: NonNullable<typeof server>, i: number) => {
-      const me = ++latest.current;
+    (i: number) => {
       setAttack(i);
-      const next = await to.sign(ATTACKS[i][1]);
-      const v = await to.check(next.text, next.signature);
-      if (me !== latest.current) return;
-      setSigned(next);
-      setText(next.text);
-      answer(v);
+      setSigned(undefined);
+      return run(async (to) => {
+        const signed = await to.sign(ATTACKS[i][1]);
+        return { signed, text: signed.text };
+      });
     },
-    [answer],
+    [run],
   );
+
+  function tryToSignIn() {
+    // Its message is still being signed, so send that one.
+    if (attack !== null && !signed) return attempt(attack);
+    return run(async (to) => ({ signed: signed ?? (await to.sign("none")), text }));
+  }
 
   // Opens on a normal sign-in, already checked.
   useEffect(() => {
-    let gone = false;
-    createSignIn()
-      .then((s) => {
-        if (gone) return;
-        setServer(s);
-        return attempt(s, 0);
-      })
-      .catch(() => !gone && setBroken(true));
-    return () => {
-      gone = true;
-    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    attempt(0);
   }, [attempt]);
 
   const steps = verdict ? (verdict.refusedBy ?? CHECKS.length - 1) + 1 : 0;
@@ -114,7 +131,7 @@ function AttackIt() {
         label="Ways to sign in"
         names={ATTACKS.map(([name]) => name)}
         chosen={attack}
-        onChoose={(i) => server && attempt(server, i).catch(() => setBroken(true))}
+        onChoose={attempt}
         className="demo-choices"
       />
       <div className="attack">
@@ -131,22 +148,14 @@ function AttackIt() {
               latest.current++;
               setText(e.target.value);
               setAttack(null);
+              setChecking(false);
               setVerdict(undefined);
             }}
           />
           <p>
             Signature <code>{signed && toHex(signed.signature).slice(0, 26)}</code>
           </p>
-          <button
-            type="button"
-            className="pill"
-            onClick={async () => {
-              if (!server || !signed) return;
-              const me = ++latest.current;
-              const v = await server.check(text, signed.signature);
-              if (me === latest.current) answer(v);
-            }}
-          >
+          <button type="button" className="pill" onClick={tryToSignIn}>
             Try to sign in
           </button>
         </div>
@@ -162,7 +171,7 @@ function AttackIt() {
                     : "The server cannot read this message any more."}
               </span>
             </>
-          ) : verdict || attack !== null ? (
+          ) : checking ? (
             <span aria-hidden>
               Checking {now + 1} of {CHECKS.length}
               <br />
@@ -176,7 +185,7 @@ function AttackIt() {
           {CHECKS.map((check, i) => {
             const passed = verdict && i < Math.min(shown, steps) ? verdict.passed[i] : undefined;
             return (
-              <li key={check} data-passed={passed} data-now={(verdict && i === shown && !done && !failed) || undefined}>
+              <li key={check} data-passed={passed} data-now={(checking && i === now && !done && !failed) || undefined}>
                 <i aria-hidden />
                 {check}
                 {passed !== undefined && <span className="sr-only">{passed ? ": passed" : ": failed"}</span>}
