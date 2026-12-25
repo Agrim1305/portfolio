@@ -4,7 +4,6 @@ import { Nav } from "@/components/nav";
 import { Footer } from "@/components/footer";
 import { AskAgrim } from "@/components/ask-agrim";
 import { StoryOf } from "@/components/story";
-import { StoryPageLinks } from "@/components/story-page-links";
 import { getProject, projects } from "@/lib/projects";
 
 export const dynamicParams = false;
@@ -60,7 +59,6 @@ export default async function ProjectPage({
       </main>
       <Footer />
       <AskAgrim />
-      <StoryPageLinks />
     </>
   );
 }

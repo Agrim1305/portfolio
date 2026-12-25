@@ -1,10 +1,10 @@
 /* The home page's frame (the 2027 redesign): top bar, phone menu, sections,
-   first screen, arrow button, page change and opening.
+   first screen, "next" button, page change and opening.
 
    The page is an ordinary scrolling page by default. It becomes a page of
-   screens only while <html> carries data-step, which a script sets when the
-   screen is tall enough (see step-mode.ts), so without JavaScript every word
-   is simply there to scroll to. */
+   screens only while <html> carries data-step, which a script sets when
+   motion is allowed and the screen is tall enough (see step-mode.ts), so
+   without JavaScript every word is simply there to scroll to. */
 
 :root {
   --bar: #14161c;
@@ -817,13 +817,13 @@ html[data-step] {
 #dock-pill {
   visibility: hidden;
   opacity: 0;
-  transform: translateX(8px);
-  transition: opacity 0.2s, transform 0.25s var(--soft-out), visibility 0.2s;
+  translate: 8px 0;
+  transition: opacity 0.2s, translate 0.25s var(--soft-out), visibility 0.2s;
 }
 .dock:is(:hover, :focus-visible) #dock-pill {
   visibility: visible;
   opacity: 1;
-  transform: none;
+  translate: none;
 }
 /* He, or his hello, over something to press: out of its way (see dock.tsx). */
 .dock-corner > * {
@@ -856,6 +856,8 @@ html[data-step] {
   position: fixed;
   inset: 0;
   z-index: 60;
+  display: grid;
+  place-items: center;
   width: 100%;
   height: 100%;
   max-width: none;
@@ -864,25 +866,19 @@ html[data-step] {
   padding: 0;
   border: 0;
   overflow: hidden;
-  background: none;
 }
-.page-cover > * {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 0 var(--gutter);
-  background: var(--sheet);
-  font-size: clamp(52px, 11vw, 180px);
+/* The line clips the name as it rises. Its box is taller than the letters,
+   so a "g" keeps its tail. */
+.page-cover p {
+  overflow: hidden;
+  padding: 0.08em 0.1em 0.22em;
+  font-size: clamp(52px, 13vw, 200px);
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.04em;
-  text-align: center;
-  text-wrap: balance;
 }
-/* The quieter one, behind. */
-.page-cover i {
-  background: color-mix(in srgb, var(--sheet), currentColor 22%);
+.page-cover span {
+  display: block;
 }
 
 /* ---- The opening (see boot-script.ts) ---- */

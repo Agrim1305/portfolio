@@ -4,79 +4,57 @@ import { useRouter } from "next/navigation";
 import { navLinks, sectionFor, type Section } from "@/lib/sections";
 import { jumpTo } from "@/lib/step-scroll";
 
-/* The page change, for the menu and the stories: a sheet in the colour of where
-   it leads, with its name, rises over the page, a quieter one just behind it;
-   the page changes underneath; and both leave through the top. Nothing fades.
-   About 1.3 seconds. */
+/* The page change: a plain sheet in the colour of the section it leads to,
+   with its name, comes up; the page jumps underneath; the sheet fades into
+   the section. About 1.3 seconds. */
 const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
-const RISE_MS = 480;
-const BEHIND_MS = 90;
-const HOLD_MS = 130;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export type Look = { background: string; ink: string; name: string };
-
-/* Runs `change` under the sheets, or at once under reduced motion. False if
-   another change is still on its way, and then nothing is run. */
-export function cover({ background, ink, name }: Look, change: () => void | Promise<void>) {
+async function cover(section: Section, jump: () => void | Promise<void>) {
   const root = document.documentElement;
-  if ("cover" in root.dataset) return false;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    change();
-    return true;
-  }
+  if ("cover" in root.dataset) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return jump();
   root.dataset.cover = "";
-  const layer = document.createElement("div");
-  layer.className = "page-cover";
-  layer.ariaHidden = "true";
-  layer.style.setProperty("--sheet", background);
-  layer.style.color = ink;
-  const behind = document.createElement("i");
-  const sheet = document.createElement("p");
-  sheet.textContent = name;
-  layer.append(behind, sheet);
-  document.body.append(layer);
-  // Above an open <dialog>, which no z-index reaches.
-  layer.popover = "manual";
-  layer.showPopover?.();
 
-  const move = (from: string, to: string) =>
-    [sheet, behind].forEach((el, i) =>
-      el.animate({ translate: [from, to] }, { duration: RISE_MS, delay: i * BEHIND_MS, easing: EASE, fill: "both" }),
+  const sheet = document.createElement("div");
+  sheet.className = "page-cover";
+  sheet.ariaHidden = "true";
+  sheet.style.background = section.background;
+  sheet.style.color = section.ink;
+  const line = document.createElement("p");
+  const name = document.createElement("span");
+  name.textContent = navLinks.find((l) => l.id === section.nav)?.label ?? "Agrim Sharma";
+  line.append(name);
+  sheet.append(line);
+  document.body.append(sheet);
+  // Above an open <dialog>, which no z-index reaches.
+  sheet.popover = "manual";
+  sheet.showPopover?.();
+
+  try {
+    sheet.animate({ transform: ["translateY(100%)", "none"] }, { duration: 460, easing: EASE });
+    name.animate(
+      { transform: ["translateY(110%)", "none"] },
+      { duration: 420, delay: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
     );
-  void (async () => {
-    try {
-      move("0 100%", "0 0");
-      await wait(RISE_MS + BEHIND_MS);
-      await change();
-      // A dialog that opened just now is on top: back above it.
-      layer.hidePopover?.();
-      layer.showPopover?.();
-      await wait(HOLD_MS);
-      // The new page is ready to use as soon as it starts to show.
-      delete root.dataset.cover;
-      move("0 0", "0 -100%");
-      await wait(RISE_MS + BEHIND_MS);
-    } catch {
-      delete root.dataset.cover;
-    } finally {
-      layer.remove();
-    }
-  })();
-  return true;
+    await wait(500);
+    await jump();
+    await wait(300);
+    name.animate({ transform: ["none", "translateY(-110%)"] }, { duration: 260, easing: "ease-in", fill: "forwards" });
+    await wait(220);
+    sheet.animate({ opacity: [1, 0] }, { duration: 280, easing: "ease-out", fill: "forwards" });
+    await wait(280);
+  } finally {
+    sheet.remove();
+    delete root.dataset.cover;
+  }
 }
 
-const lookOf = (section: Section): Look => ({
-  background: section.background,
-  ink: section.ink,
-  name: navLinks.find((l) => l.id === section.nav)?.label ?? "Agrim Sharma",
-});
-
-/* Resolves once the page asked for is there. One that never arrives must not
-   keep the sheet up. */
-export async function arrived(there: () => boolean) {
+/* Resolves once the home page has the section, after a move from another
+   page. A page that never arrives must not keep the sheet up. */
+async function arrived(id: string) {
   const until = performance.now() + 4000;
-  while (!there() && performance.now() < until) await wait(30);
+  while (!document.getElementById(id) && performance.now() < until) await wait(30);
 }
 
 /* Goes to a section of the home page through the page change, from anywhere
@@ -89,7 +67,7 @@ export function useGoTo() {
     const section = sectionFor(id);
     if (!section) return;
     const hash = `#${id}`;
-    cover(lookOf(section), async () => {
+    return cover(section, async () => {
       before?.();
       if (document.getElementById(section.id)) {
         const same = window.location.hash === hash || (id === "top" && !window.location.hash);
@@ -102,7 +80,7 @@ export function useGoTo() {
       const url = id === "top" ? "/" : `/${hash}`;
       if (replace) router.replace(url);
       else router.push(url);
-      await arrived(() => document.getElementById(section.id) !== null);
+      await arrived(section.id);
       jumpTo(section.id);
     });
   };

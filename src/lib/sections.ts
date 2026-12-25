@@ -1,10 +1,10 @@
 import { projects } from "./projects.ts";
 
 /* The home page's sections, in page order: the one list behind the page, the
-   top bar, the phone menu, the page change and the arrow button. */
+   top bar, the phone menu, the page-change cover and the "next" button. */
 export type Section = {
   id: string;
-  /** What the arrow button of the section before it is called. */
+  /** Its name on the "next" button of the section before it. */
   label: string;
   /** Which name in the top bar it lights up. */
   nav?: string;

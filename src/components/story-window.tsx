@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { X } from "lucide-react";
 import { OPEN_CASE_EVENT } from "@/components/ask-agrim";
-import { cover, isPlainClick } from "@/components/frame/page-cover";
+import { isPlainClick } from "@/components/frame/page-cover";
 import { Sheet } from "@/components/sheet";
-import { isStory, Out, PARTS, storyLook, StoryOf, storyLinks, storyTitle } from "@/components/story";
+import { isStory, Out, PARTS, StoryOf, storyLinks, storyTitle } from "@/components/story";
 import { caseStudyPath, projects } from "@/lib/projects";
-import { ROLE_STORY, sectionFor, sections } from "@/lib/sections";
+import { ROLE_STORY, sectionFor } from "@/lib/sections";
 
 const addressOf = (id: string) => (projects.some((p) => p.slug === id) ? caseStudyPath(id) : `#story-${id}`);
 
@@ -19,11 +18,13 @@ function storyInAddress() {
   return isStory(id) ? id : null;
 }
 
+// How long the window takes to fold away before the next story (story.css).
+const FOLD_MS = 340;
+
 /* The window every "How I built it" opens. It listens for clicks on the
    page's own links (`data-expand`), which lead to the same story as a page,
    so a new tab, a shared link or a visit without JavaScript all work. The
-   address bar shows the story's own address while it is open. Opening, closing
-   and the next story all go through the page change. */
+   address bar shows the story's own address while it is open. */
 export function StoryWindow() {
   const [open, setOpen] = useState<string | null>(null);
   // Stays while the window closes, so it doesn't empty on the way out.
@@ -38,33 +39,37 @@ export function StoryWindow() {
   // Whether opening added a history entry that closing should take back.
   const pushed = useRef(false);
 
-  /* Under the sheets, or at once where one is already up: Back pressed during
-     a change must still count. */
-  function change(id: string | null, address?: () => void) {
-    const { background, ink, label } = sections.find((s) => s.id === document.documentElement.dataset.at) ?? sections[0];
-    const apply = () => {
-      address?.();
-      setPart(null);
-      flushSync(() => setOpen(id));
-    };
-    if (!cover(id ? storyLook(id) : { background, ink, name: label }, apply)) apply();
-  }
-
   function show(id: string) {
-    if (open === id || "cover" in document.documentElement.dataset) return;
-    if (open) return change(id, () => window.history.replaceState(null, "", addressOf(id)));
+    if (open === id) return;
+    if (open) return swap(id);
     const link = document.activeElement;
     opener.current = { link, focusVisible: link?.matches(":focus-visible") ?? false };
-    change(id, () => {
-      window.history.pushState(null, "", addressOf(id));
-      pushed.current = true;
-    });
+    window.history.pushState(null, "", addressOf(id));
+    pushed.current = true;
+    setPart(null);
+    setOpen(id);
+  }
+
+  function swap(id: string) {
+    const dialog = pane.current!.closest("dialog")!;
+    dialog.toggleAttribute("data-folded", true);
+    window.history.replaceState(null, "", addressOf(id));
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(
+      () => {
+        setPart(null);
+        setOpen(id);
+        dialog.removeAttribute("data-folded");
+        dialog.focus();
+      },
+      still ? 0 : FOLD_MS,
+    );
   }
 
   function close() {
     if (pushed.current) return window.history.back(); // popstate closes it
-    const to = `#${sectionFor(`story-${open}`)!.id}`;
-    change(null, () => window.history.replaceState(null, "", to));
+    window.history.replaceState(null, "", `#${sectionFor(`story-${open}`)!.id}`);
+    setOpen(null);
   }
 
   // A new story starts at its top.
@@ -75,18 +80,16 @@ export function StoryWindow() {
   const onAddress = useEffectEvent(() => {
     const id = storyInAddress();
     // Reached by Back or Forward, the entry behind it is already there.
-    if (id === open) return;
-    pushed.current = id !== null;
-    change(id, () => {
-      if (id) return;
-      // Closing hands focus back by itself, but going back to an address with a
-      // section in it can make the browser drop it a moment later.
-      setTimeout(() => {
-        const { link, focusVisible } = opener.current;
-        const how: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible };
-        if (document.activeElement === document.body && link instanceof HTMLElement) link.focus(how);
-      }, 60);
-    });
+    if (id !== open) pushed.current = id !== null;
+    setOpen(id);
+    if (id || !open) return;
+    // Closing hands focus back by itself, but going back to an address with a
+    // section in it can make the browser drop it a moment later.
+    setTimeout(() => {
+      const { link, focusVisible } = opener.current;
+      const how: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible };
+      if (document.activeElement === document.body && link instanceof HTMLElement) link.focus(how);
+    }, 60);
   });
   const onClick = useEffectEvent((e: MouseEvent) => {
     const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[data-expand]") : null;
