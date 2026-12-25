@@ -180,7 +180,7 @@ export const ON_SECTION: Record<string, OnSection> = {
       {
         q: "What has tennis got to do with software?",
         a: "Leading a club of 100+ members and explaining one idea in a few different ways are both things a team needs.",
-        point: "#court-title",
+        point: ".chapter:nth-child(2) h3",
       },
     ],
   },

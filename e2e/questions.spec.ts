@@ -101,6 +101,18 @@ for (const [width, height] of [
   });
 }
 
+test("no section is left without its question, even one that turns its own page first", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the wide-screen layout");
+  test.setTimeout(90_000);
+  await home(page);
+  for (const id of SECTIONS) {
+    // As if each were the first section of the visit, so he never gives up.
+    await page.evaluate(() => ["asked", "ignored"].forEach((key) => sessionStorage.removeItem(key)));
+    await restOn(page, id);
+    await expect(page.locator("#dock-question-text"), id).toHaveText(offerOn(id).q, { timeout: 8000 });
+  }
+});
+
 test("every answer that points at something finds it on the page, once", async ({ page, isMobile }) => {
   await home(page);
   for (const [id, { questions }] of Object.entries(ON_SECTION)) {
