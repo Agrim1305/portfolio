@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { chapters } from "../src/lib/journey";
 import { returning } from "./visit";
 
-test.fixme(true, "Parked: the journey comes back in Prompt 4");
+test.fixme(true, "To retire: the journey strip and its clips are not in the new design");
 test.beforeEach(({ page }) => returning(page));
 
 const media = chapters.flatMap((c) => c.media);

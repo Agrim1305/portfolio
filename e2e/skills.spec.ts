@@ -55,6 +55,22 @@ test("the snapping row moves one card at a time, by button and by key", async ({
   await expect(card).toBeInViewport({ ratio: 0.9 });
 });
 
+test("a mouse drag moves the row to its next stop, and a wheel over it still steps the page", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a mouse is a desktop input");
+  const card = await open(page, 0);
+  const row = card.getByRole("region", { name: /A row of cards/ });
+  const stop = await row.evaluate((el) => (el.children[1] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft);
+  const { x, y, width, height } = (await row.boundingBox())!;
+  await page.mouse.move(x + width * 0.7, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.45, y + height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(() => row.evaluate((el, stop) => Math.round((el.scrollLeft / stop) * 10) / 10, stop)).toBe(1);
+  await page.waitForTimeout(900);
+  await page.mouse.wheel(0, 120);
+  await expect(page.locator(".skills-lines > [data-on] h3")).toHaveText(SKILLS[1].name);
+});
+
 test("my code refuses what the AI may not do", async ({ page }) => {
   const card = await open(page, 1);
   await expect(card.getByRole("status")).toContainText("My code refuses");

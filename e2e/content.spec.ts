@@ -108,7 +108,8 @@ test.describe("content lock", () => {
   // A page added after the baseline was captured has nothing to lock.
   for (const route of routes.filter((r) => r in baseline)) {
     test(`nothing removed from ${route}`, async ({ page }) => {
-      test.fixme(route === "/", "Parked: most sections are placeholders until Prompt 4");
+      // The ordinary page shows every section in full, one under the other.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       const now = await reachable(page, route);
       const hay = now.haystack.join(" \n ");
       const missing = [
@@ -121,8 +122,8 @@ test.describe("content lock", () => {
     });
   }
 
-  // Approved in the final round; locked word for word.
-  // Parked: this section comes back in Prompt 4.
+  // To retire: the new design opens Built on court with one line. Aris still
+  // has this paragraph, word for word.
   test.fixme("the tennis intro is the approved copy", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#court header + p")).toHaveText(

@@ -4,6 +4,29 @@ import { returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
+// To retire: the card carousel and its covers are gone.
+test.fixme("a cover's stack word fits inside its cover at every width", async ({ page }) => {
+  await page.goto("/");
+  const words = page.locator("#projects article > div:first-child > span");
+  expect(await words.count()).toBeGreaterThan(0);
+  for (const fits of await words.evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().right <= el.parentElement!.getBoundingClientRect().right),
+  )) {
+    expect(fits).toBe(true);
+  }
+});
+
+// To retire: the numbered stops are now three chapters (court.spec.ts).
+test.fixme("Built on court's stops show only their outline number, no photos", async ({ page }) => {
+  await page.goto("/");
+  const slides = page.locator("#court [aria-roledescription='slide']");
+  await expect(slides).toHaveCount(8);
+  await expect(slides.locator("img")).toHaveCount(0);
+  for (let i = 0; i < 8; i++) {
+    await expect(slides.nth(i).locator("span[aria-hidden]").first()).toHaveText(String(i + 1).padStart(2, "0"));
+  }
+});
+
 test.describe("Mentorship", () => {
   const tiles = (page: Page) => page.locator("#mentorship .bento > *");
 

@@ -330,7 +330,7 @@ async function expectOrdinary(page: Page) {
     const out: string[] = [];
     document.querySelectorAll<HTMLElement>(".page :is(h1, h2, h3, p, li, a)").forEach((el) => {
       // A tab not chosen is one press away, not missing.
-      if (getComputedStyle(el).display === "none" || el.closest("dialog, [hidden]")) return;
+      if (getComputedStyle(el).display === "none" || el.closest("dialog, [data-off]")) return;
       const r = el.getBoundingClientRect();
       if (!r.height || getComputedStyle(el).visibility !== "visible") out.push(`${el.textContent} is hidden`);
     });
