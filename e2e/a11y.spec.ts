@@ -85,6 +85,16 @@ test("every sheet passes axe while open", async ({ page }) => {
   }
 });
 
+test("the Security, AI and data window passes axe on every tab", async ({ page }) => {
+  await page.goto("/#checks");
+  await page.getByRole("button", { name: "Security, AI and data" }).click();
+  const sheet = page.getByRole("dialog", { name: "What I check" });
+  for (const tab of ["Principles", "Security", "AI", "Data"]) {
+    await sheet.getByRole("button", { name: tab, exact: true }).click();
+    expect(await violations(page), tab).toEqual([]);
+  }
+});
+
 test("chat passes axe while open", async ({ page }) => {
   await home(page);
   await page.keyboard.press("ControlOrMeta+k");

@@ -20,6 +20,8 @@ export const PACE = {
     /** Between the verdict, the decision and the reason. */
     reveal: 500,
   },
+  /** One sign-in sent twice, twenty times: each try, in "Security, AI and data". */
+  race: 150,
   /** Pathfinder, "Try the search". */
   search: {
     /** The start and finish, before the search. */

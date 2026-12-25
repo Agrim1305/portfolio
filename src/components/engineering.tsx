@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { ChecksWindow } from "@/components/checks-window";
 import { Choices } from "@/components/demo-parts";
 import { Page } from "@/components/frame/page";
 import { Out } from "@/components/story";
@@ -76,6 +77,7 @@ export function Engineering() {
       <div className="lab-links">
         <Out href={METAPLAY + problem.test}>See the test</Out>
         <Out href={METAPLAY + problem.notes}>Read my notes</Out>
+        <ChecksWindow />
       </div>
     </Page>
   );

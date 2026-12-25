@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { AI, PRINCIPLES, SECURITY } from "../src/lib/checks";
 import { METAPLAY, PROBLEMS } from "../src/lib/engineering";
 import { returning } from "./visit";
 
@@ -77,4 +78,84 @@ test("under reduced motion it is a still picture of the end of each problem", as
   await lab.getByRole("button", { name: "Fix it" }).click();
   await expect(lab.locator(".lab-picture").getByText("Stopped", { exact: true })).toBeVisible();
   expect(await moves(page)).toBe(false);
+});
+
+async function openWindow(page: Page) {
+  const lab = await open(page);
+  await lab.getByRole("button", { name: "Security, AI and data" }).click();
+  const sheet = page.getByRole("dialog", { name: "What I check" });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+test("the window lists every habit and risk, each with its proof", async ({ page }) => {
+  const sheet = await openWindow(page);
+  for (const [tab, rows] of [["Principles", PRINCIPLES], ["Security", SECURITY], ["AI", AI]] as const) {
+    await sheet.getByRole("button", { name: tab, exact: true }).click();
+    await expect(sheet.locator(".check-rows > li")).toHaveCount(rows.length);
+    for (const [i, row] of rows.entries()) {
+      const button = sheet.locator(".check-rows > li > button").nth(i);
+      if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+      const detail = sheet.locator(".check-detail");
+      if ("status" in row) {
+        await expect(button).toContainText(row.status);
+        await expect(detail.getByText(row.could, { exact: true })).toBeVisible();
+        await expect(detail.getByText(row.did, { exact: true })).toBeVisible();
+        if ("url" in row.proof) await expect(detail.getByRole("link", { name: row.proof.label })).toHaveAttribute("href", row.proof.url);
+        else await expect(detail.getByText(row.proof.note)).toBeVisible();
+      } else {
+        await expect(detail.locator("pre")).toHaveText(row.code);
+        await expect(detail.getByRole("link", { name: "See it on GitHub" })).toHaveAttribute("href", row.url);
+      }
+    }
+  }
+});
+
+test("the race runs twenty times, and the fix lets only one in", async ({ page }) => {
+  const sheet = await openWindow(page);
+  await sheet.getByRole("button", { name: /A flaw in the plan/ }).click();
+  await expect(sheet.getByRole("status")).toHaveText(/^20 of 20 got in twice/);
+  await sheet.getByRole("button", { name: "After my fix" }).click();
+  await expect(sheet.getByRole("status")).toHaveText(/^0 of 20 got in twice/);
+});
+
+test("the Data tab adds up its four searches and dates them", async ({ page }) => {
+  const sheet = await openWindow(page);
+  await sheet.getByRole("button", { name: "Data", exact: true }).click();
+  await expect(sheet.getByRole("heading", { name: "Google showed the academy 227 times. Nobody clicked." })).toBeVisible();
+  await expect(sheet.getByText("Google Search Console, 25 November to 22 December 2026.")).toBeVisible();
+});
+
+test("asking Aris from the window closes it and sends the question", async ({ page }) => {
+  let asked = "";
+  await page.route("**/api/chat", (route) => {
+    asked = route.request().postDataJSON().message;
+    return route.fulfill({ contentType: "application/x-ndjson", body: '{"type":"text","text":"No."}\n' });
+  });
+  const sheet = await openWindow(page);
+  await sheet.getByRole("button", { name: "AI", exact: true }).click();
+  await sheet.getByRole("button", { name: /Making things up/ }).click();
+  await sheet.getByRole("button", { name: "Ask if I won a Nobel Prize" }).click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(() => asked).toBe("Did Agrim win a Nobel Prize?");
+});
+
+test("the window closes by button and Escape, and gives focus back", async ({ page }) => {
+  const sheet = await openWindow(page);
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  const opener = page.getByRole("button", { name: "Security, AI and data" });
+  await expect(opener).toBeFocused();
+  await opener.press("Enter");
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+});
+
+test("MetaPlay's proof tab leads here", async ({ page }) => {
+  await page.goto("/#p-metaplay");
+  await page.getByRole("button", { name: "See the proof" }).click();
+  await page.locator("#p-metaplay").getByRole("link", { name: "How I engineer" }).click();
+  await expect(page.locator("html[data-at=checks]")).toHaveCount(1);
+  await expect(page.locator("#checks").getByRole("heading", { level: 2 })).toBeInViewport();
 });

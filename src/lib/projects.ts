@@ -43,6 +43,9 @@ export type Growth = {
   short: Omit<Metric, "proof">[];
   facts: Omit<Metric, "proof">[];
   next: string;
+  /** Four searches, for the Data tab of "Security, AI and data". Dated, so exact. */
+  searches: { term: string; shown: number; clicks: number }[];
+  searchesSource: string;
 };
 
 export type ProjectScreen = { src: string; alt: string; width: number; height: number };
@@ -1045,6 +1048,13 @@ export const projects: Project[] = [
         { value: "270+", label: "views of their Google profile in November" },
       ],
       next: "Most people still find the academy by searching for the head coach by name. So the next job is reaching parents who search for tennis coaching in Adelaide and have never heard of him.",
+      searches: [
+        { term: "adelaide tennis coaching", shown: 111, clicks: 0 },
+        { term: "tennis coaching adelaide", shown: 63, clicks: 0 },
+        { term: "private tennis coaching adelaide", shown: 53, clicks: 0 },
+        { term: "the head coach's name", shown: 51, clicks: 13 },
+      ],
+      searchesSource: "Google Search Console, 25 November to 22 December 2026.",
     },
     status: "Live · Freelance, 2026",
     period: "Aug 2026 to Sep 2026",
