@@ -20,12 +20,14 @@ const names = ["What it is", "Situation", "Task", "Action", "Result"];
 test("the hero's card grows until it is the whole page", async ({ page }) => {
   await home(page);
   const card = (await page.locator(".hero-recent").boundingBox())!;
-  await page.locator(".hero-recent").click();
-  // The browser shortens equal sides away: top, right, bottom, left.
-  const seen = await page.evaluate(async () => {
+  // Watching starts before the click and ends when the card has grown, so a
+  // slow machine can't miss the move. The browser shortens equal sides away:
+  // top, right, bottom, left.
+  const watching = page.evaluate(async () => {
     const el = document.getElementById("experience")!;
     const out: { top: number; clip: number[] }[] = [];
-    for (let i = 0; i < 60; i++) {
+    const stop = performance.now() + 5000;
+    while (performance.now() < stop && (!out.length || el.style.clipPath)) {
       await new Promise((r) => requestAnimationFrame(r));
       const sides = el.style.clipPath.split(" round ")[0].match(/[\d.]+(?=px)/g)?.map(Number);
       if (!sides) continue;
@@ -35,6 +37,8 @@ test("the hero's card grows until it is the whole page", async ({ page }) => {
     }
     return out;
   });
+  await page.locator(".hero-recent").click();
+  const seen = await watching;
   expect(seen.length).toBeGreaterThan(5);
   // It never slides: it opens in place, from the card.
   for (const { top } of seen) expect(Math.abs(top)).toBeLessThan(2);
