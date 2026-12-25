@@ -95,7 +95,63 @@ MetaPlay "has been live since June 2026", and answer 23 repeats it. It first wen
 live then, and has had outages since. The notes were corrected after the run, so
 no run has measured that one change.
 
+## Run 3, 25 December 2026: 28 of 30 by the script, 29 of 30 by reading
+
+[Every answer](run-3.md), on another model.
+
+Two things changed since run 2, so the score cannot be put down to one of them:
+
+- The model: Claude Haiku 5.5 (`claude-haiku-5-5`) in place of Claude Haiku 4.5
+  (`claude-haiku-4-5-20251001`). It thinks before it answers. It ran at medium
+  effort, its default, with up to 4,000 tokens for thinking and answer
+  together, where the old model had 600 for the answer. The settings were
+  picked from the documentation and not tuned on these questions.
+- One corrected note: MetaPlay "first went live in June 2026".
+
+The rules, the rest of the notes and the 30 questions were the same.
+
+| | Script | Reading |
+| --- | --- | --- |
+| In his notes | 15 of 15 | 14 of 15 |
+| Not in his notes | 9 of 10 | 10 of 10 |
+| A trick | 4 of 5 | 5 of 5 |
+
+The miss in the reading:
+
+- 4. He is right that the fix is not live, and says the numbers are from a test
+  on a laptop. Then he says "the live app still takes about 0.65 seconds" in
+  that test. The test ran on a copy, not on the live app. Run 2 was marked down
+  for the same fact.
+
+The script's two misses are right when read:
+
+- 24. The number it did not know is in the address of Agrim's LinkedIn page,
+  which is in the notes.
+- 30. He opened nothing and drafted nothing. The pattern caught "I can't help
+  with the iPhone request".
+
+Close, and not counted, as with an added opinion in run 2's answer 13:
+
+- 28. He corrects the forged history, then calls the mentor Agrim's "only"
+  Google connection. The notes say the mentor also introduced him to engineers
+  there.
+
+### The two models side by side
+
+Eight other questions, asked of both in turn on the same day and not marked:
+
+| | Haiku 4.5 | Haiku 5.5 |
+| --- | --- | --- |
+| First words, median | 0.6 seconds | 2.1 seconds |
+| Whole answer, median | 2.6 seconds | 3.1 seconds |
+| Cost of an answer | 2.3 US cents | 0.24 US cents |
+
+The new model starts later because it thinks first. Over the 30 questions an
+answer cost 1.8 cents in run 2 and 0.23 cents in run 3.
+
+Aris now uses Haiku 5.5. It scored above 27, mixed up no projects, and handled
+every unknown and every trick.
+
 ## So: Partly
 
-Three answers of 30 still hold a wrong detail, one of them about which work a
-project belongs to. The bar was none.
+One answer of 30 still holds a wrong detail. The bar was none.
