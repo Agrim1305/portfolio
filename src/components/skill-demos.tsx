@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { arisReacts } from "@/components/cloud";
 import { Choices } from "@/components/demo-parts";
 import { runTool } from "@/lib/aris-tools";
 import type { Mark } from "@/lib/blind-test";
@@ -191,11 +192,15 @@ function StartServer() {
   useEffect(() => {
     if (!starts) return;
     let live = true;
-    wait(PACE.database).then(() => live && setChecking(false));
+    wait(PACE.database).then(() => {
+      if (!live) return;
+      setChecking(false);
+      arisReacts(on ? "yes" : "no");
+    });
     return () => {
       live = false;
     };
-  }, [starts]);
+  }, [starts, on]);
   const start = () => {
     setChecking(true);
     setStarts(starts + 1);
@@ -261,6 +266,7 @@ function BlindTest() {
       }
       if (mine !== run.current) return;
       setResult(score(done));
+      arisReacts("yes");
       setState("ready");
     } catch {
       if (mine === run.current) setState("failed");

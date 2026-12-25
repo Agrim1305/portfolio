@@ -244,6 +244,7 @@ html:has(dialog[open]) {
    and disappears. */
 .chat-window {
   transition: opacity 0.25s ease, translate 0.35s var(--ease-out),
+    bottom 0.35s var(--ease-out), width 0.3s var(--ease-out), height 0.3s var(--ease-out),
     display 0.35s allow-discrete;
 }
 .chat-window[hidden] {

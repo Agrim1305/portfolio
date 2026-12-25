@@ -1,6 +1,5 @@
 import { ArrowUpRight, Mail } from "lucide-react";
-import { AskCard } from "@/components/ask-agrim";
-import { HeroCloud } from "@/components/cloud";
+import { AskCard, HeroCloud } from "@/components/ask-agrim";
 import { HeroCells } from "@/components/frame/hero-cells";
 import { QuickRead } from "@/components/frame/quick-read";
 import { SocialLinks } from "@/components/social-links";

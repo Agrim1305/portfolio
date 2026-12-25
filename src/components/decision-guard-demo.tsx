@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { arisReacts } from "@/components/cloud";
 import { PACE } from "@/lib/pace";
 import { useView } from "@/lib/step-scroll";
 import { originalTerms } from "@/vendor/decision-guard/check/terms";
@@ -113,7 +114,10 @@ export default function DecisionGuardDemo() {
   useEffect(() => {
     if (!asked.current || !verdict || stage < REASON) return;
     const wait = window.setTimeout(
-      () => setSaid(`${verdict}. ${result?.decision ? `${result.decision.id}, ${result.decision.title}. ` : ""}${reason}`),
+      () => {
+        setSaid(`${verdict}. ${result?.decision ? `${result.decision.id}, ${result.decision.title}. ` : ""}${reason}`);
+        arisReacts("yes");
+      },
       700,
     );
     return () => clearTimeout(wait);

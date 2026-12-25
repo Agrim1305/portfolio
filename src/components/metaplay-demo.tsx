@@ -2,6 +2,7 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { arisReacts } from "@/components/cloud";
 import { isPlainClick, useGoTo } from "@/components/frame/page-cover";
 import { AppScreens, Choices, ScreenShot } from "@/components/demo-parts";
 import { PACE } from "@/lib/pace";
@@ -121,6 +122,10 @@ function AttackIt() {
     const next = window.setTimeout(() => setShown(shown + 1), failed ? PACE.attack.failed : PACE.attack.check);
     return () => clearTimeout(next);
   }, [verdict, shown, done, failed]);
+  const ended = failed || done;
+  useEffect(() => {
+    if (verdict && ended) arisReacts(verdict.refusedBy === null ? "yes" : "no");
+  }, [verdict, ended]);
 
   // A browser with no WebCrypto: the project's screenshot stands in (demo.tsx).
   if (broken) throw new Error("This browser cannot sign the message");

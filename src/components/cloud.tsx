@@ -1,56 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /* What the cloud's face shows. Thinking and answering follow the chat
    stream; the rest are set by the dock (see dock.tsx). */
 export type Mood = "idle" | "thinking" | "answering" | "happy" | "surprised" | "sleepy" | "wink";
 
-// What the cloud is called wherever it is only a picture: in the hero.
-export const CLOUD_LABEL = "Aris, Agrim's AI assistant";
-
-// A click on the cloud in the hero runs through these faces, each landing
-// with the squash and stretch of a mood change; under reduced motion it
-// shows the first, still.
-const REACTION: Mood[] = ["happy", "wink", "surprised"];
-const REACTION_MS = 600;
-
-/* The cloud's reaction to a click or tap while it sits in the hero, where
-   it doesn't open the chat. Decoration only; clicks during a reaction are
-   ignored. */
-export function useReaction() {
-  const [face, setFace] = useState<Mood | null>(null);
-  const timers = useRef<number[]>([]);
-  useEffect(() => {
-    const pending = timers;
-    return () => pending.current.forEach(clearTimeout);
-  }, []);
-  function react() {
-    if (timers.current.length) return;
-    const faces = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? REACTION.slice(0, 1) : REACTION;
-    timers.current = [
-      ...faces.map((f, i) => window.setTimeout(() => setFace(f), i * REACTION_MS)),
-      window.setTimeout(() => {
-        setFace(null);
-        timers.current = [];
-      }, faces.length * REACTION_MS),
-    ];
-  }
-  return { face, react };
-}
-
-/* The hero's own cloud, where it shows: on phones, and on wide screens
-   under reduced motion (elsewhere the dock's cloud takes its place; see
-   dock.tsx). A picture, not a control: a click or tap only makes it react,
-   and the Ask card is the way into the chat. */
-export function HeroCloud() {
-  const { face, react } = useReaction();
-  return (
-    <span role="img" aria-label={CLOUD_LABEL} onClick={react} className="block">
-      <Cloud live mood={face ?? "idle"} />
-    </span>
-  );
-}
+/* Something on the page worked, or did not: Aris smiles, or shakes his head
+   (see dock.tsx). */
+export const REACT_EVENT = "aris:react";
+export const arisReacts = (how: "yes" | "no") => window.dispatchEvent(new CustomEvent(REACT_EVENT, { detail: how }));
 
 // The eyes, in the cloud's own 395 x 340 box: each is 34 wide and 77 tall,
 // centred 57.5% of the way down, at 36% and 62% across.
@@ -82,20 +41,20 @@ export function Cloud({
   const body = useRef<HTMLSpanElement>(null);
   const shown = useRef(mood);
 
-  // The eyes follow the pointer together, eased by a CSS transition and
-  // clamped to a couple of percent of the cloud. Fine pointers only, never
-  // under reduced motion.
+  // The eyes follow the pointer together, and look at what is touched or
+  // typed, eased by a CSS transition and clamped to a couple of percent of the
+  // cloud. Never under reduced motion.
   useEffect(() => {
     const el = eyes.current;
     if (!live || !el) return;
-    if (!window.matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     let x = 0;
     let y = 0;
     const clamp = (n: number, max: number) => Math.max(-max, Math.min(max, n));
-    const onMove = (e: PointerEvent) => {
-      x = e.clientX;
-      y = e.clientY;
+    const look = (toX: number, toY: number) => {
+      x = toX;
+      y = toY;
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
@@ -104,9 +63,19 @@ export function Cloud({
         el.style.setProperty("--eye-y", `${clamp((y - (r.top + r.height * 0.575)) / 60, 2)}%`);
       });
     };
-    window.addEventListener("pointermove", onMove, { passive: true });
+    const onPointer = (e: PointerEvent) => look(e.clientX, e.clientY);
+    const onInput = (e: Event) => {
+      const r = (e.target as Element).getBoundingClientRect();
+      look(r.left + r.width / 2, r.top + r.height / 2);
+    };
+    const passive = { passive: true, capture: true };
+    if (window.matchMedia("(pointer: fine)").matches) window.addEventListener("pointermove", onPointer, passive);
+    window.addEventListener("pointerdown", onPointer, passive);
+    window.addEventListener("input", onInput, passive);
     return () => {
-      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointermove", onPointer, passive);
+      window.removeEventListener("pointerdown", onPointer, passive);
+      window.removeEventListener("input", onInput, passive);
       cancelAnimationFrame(frame);
     };
   }, [live]);

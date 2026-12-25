@@ -14,6 +14,8 @@ export type Written = {
   point?: string;
 };
 export type OnSection = {
+  /** What he says, once a visit, as he turns to the section. */
+  tip?: string;
   simple: string;
   /** The first is the one he offers beside himself. */
   questions: Written[];
@@ -26,7 +28,7 @@ const [before, now] = [clicks[0], clicks.at(-1)!].map(
   ({ clicks, date }) => `${clicks} in the 28 days to ${date.replace("Oct", "October").replace("Dec", "December")}`,
 );
 
-const NUMBER = ".project-number b";
+const NUMBER = ".project-number";
 
 export const ON_SECTION: Record<string, OnSection> = {
   experience: {
@@ -36,12 +38,13 @@ export const ON_SECTION: Record<string, OnSection> = {
       {
         q: "Why does 1.9 seconds matter?",
         a: "A long silence feels broken in a conversation. At 1.9 seconds, you ask and it answers before the room moves on.",
-        point: ".viemo-wait b",
+        point: ".viemo-wait",
       },
       { q: "Do people use it?", a: "Yes, it is in internal use at Viemo Capital. More than that is private." },
     ],
   },
   "p-decision-guard": {
+    tip: "Try typing a task",
     simple:
       "Teams agree on things, write them down, then forget. This app lives inside Jira, the tool where software teams list their work. When a new task goes against an earlier decision, it warns them and shows that decision.",
     questions: [
@@ -57,6 +60,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     ],
   },
   "p-metaplay": {
+    tip: "Have a look around, then try to break in",
     simple:
       "It is a shelf for your video games. You look up a game, mark it played, write a review, and see what your friends think.",
     questions: [
@@ -72,6 +76,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     ],
   },
   "p-pathfinder": {
+    tip: "Watch it find the way",
     simple:
       "It finds a walking route across Adelaide, like the map on your phone. The difference is that he wrote the search himself, and shows you how it compares with an older one on the same streets.",
     questions: [
@@ -87,18 +92,20 @@ export const ON_SECTION: Record<string, OnSection> = {
     ],
   },
   "p-adelaide-rising-stars": {
+    tip: "His first client",
     simple:
       "A tennis academy had no website, so new parents could not find it. He built one, made sure Google could read it, and has tracked the results since.",
     questions: [
       {
         q: "Is 80 clicks a month good?",
         a: `For a local academy that started with no website, yes. Clicks from Google went from ${before} to ${now}.`,
-        point: ".client > dl > div:last-child dd",
+        point: ".client > dl > div:last-child",
       },
       { q: "What did the numbers teach him?", a: next },
     ],
   },
   more: {
+    tip: "One of these is me",
     simple:
       "Three more projects: me, a flood map for a Pacific island made in 44 hours, and a video player that runs 3.7 times faster than the original.",
     questions: [
@@ -132,6 +139,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     ],
   },
   skills: {
+    tip: "Try each one",
     simple:
       "Each line is something he can do. The card beside it lets you try it, and its Code tab shows his real code, with a link to GitHub.",
     questions: [
@@ -143,6 +151,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     ],
   },
   certs: {
+    tip: "Tap a card",
     simple:
       "One is an exam from Microsoft about cloud computing. The others are short practical courses from Deloitte and Datacom.",
     questions: [
@@ -171,11 +180,12 @@ export const ON_SECTION: Record<string, OnSection> = {
       {
         q: "What has tennis got to do with software?",
         a: "Leading a club of 100+ members and explaining one idea in a few different ways are both things a team needs.",
-        point: ".court-panels > :first-child h3",
+        point: "#court-title",
       },
     ],
   },
   about: {
+    tip: "Press a step",
     simple:
       "He has just finished a Computer Science degree in AI. He wants an early-career software role, takes freelance work, and can start now.",
     questions: [
@@ -187,6 +197,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     ],
   },
   contact: {
+    tip: "Say hello",
     simple: "His email is on the page. Press the button beside it to copy it, or press the address to write to him.",
     questions: [
       {

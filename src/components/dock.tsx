@@ -2,13 +2,15 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Sparkle, X } from "lucide-react";
-import { CLOUD_LABEL, Cloud, useReaction, type Mood } from "@/components/cloud";
-import { useSectionQuestion } from "@/lib/section-questions";
+import { Cloud, REACT_EVENT, type Mood } from "@/components/cloud";
+import { useSectionQuestion, type Question } from "@/lib/section-questions";
+import { useView } from "@/lib/step-scroll";
+import { ON_SECTION } from "@/lib/written-answers";
 
 // The cloud has flown from the hero to its dock, and the Ask card folded
 // into it, once the page has scrolled this far; under reduced motion the
 // two swap here instead.
-const DOCK_PX = 220;
+export const DOCK_PX = 220;
 // The pill beside the docked cloud fades in from this share of the way.
 const PILL_FROM = 0.85;
 
@@ -23,13 +25,15 @@ const STILL_QUERY = "(min-width: 48rem) and (prefers-reduced-motion: reduce)";
 // cloud gets sleepy.
 const BEAT_MS = 1400;
 const SLEEP_MS = 35_000;
+// How long a section's tip stays in the pill.
+const TIP_MS = 2600;
 
 // The hello bubble puts itself away after this long, unless the pointer or
 // focus is on it.
 const HELLO_MS = 8000;
 
-// While docked, the eyes glance toward the middle of the page every 20 to
-// 30 seconds, for about a second.
+// While docked, the eyes glance toward the middle of the page at each new
+// section and every 20 to 30 seconds, for about a second.
 const GLANCE_EVERY_MS = 20_000;
 const GLANCE_SPREAD_MS = 10_000;
 const GLANCE_MS = 1000;
@@ -69,27 +73,29 @@ function subscribeTravel(onChange: () => void) {
    with transforms only, from the page's scroll position, so it keeps pace
    with the page, and the
    hero's Ask card folds into it over the same stretch, smaller and fainter,
-   until only the cloud is left. Until it has docked it is a picture, not a
-   button: a click only makes it react (see useReaction), and the Ask card is
-   the way in. Under reduced motion nothing travels: from md up the card
+   until only the cloud is left. A click opens the chat, wherever the cloud is,
+   and another closes it. Under reduced motion nothing travels: from md up the card
    fades out and the cloud fades in at 220px. On phones and on pages without
    a hero, the cloud fades in once the hero is out of view, or from the
    start. From md up a pill beside the cloud names it, and fades in as the
-   cloud lands; on phones a dot marks it until the chat has been opened. The
-   first time the cloud docks in a visit it says hello in a bubble. */
+   cloud lands; it also says each section's tip as the cloud turns to it. On
+   phones a dot marks the cloud until the chat has been opened. The first time the cloud docks in a visit it says hello in a bubble. */
 export function Dock({
   heroId,
   open,
   mood,
+  answering,
   onClick,
-  onAsk,
+  onAnswer,
   buttonRef,
 }: {
   heroId?: string;
   open: boolean;
   mood: Mood;
+  /** A question of his is being answered on the page (see Spotlight). */
+  answering: boolean;
   onClick: () => void;
-  onAsk: (question: string) => void;
+  onAnswer: (question: Question) => void;
   buttonRef: RefObject<HTMLButtonElement | null>;
 }) {
   const travels =
@@ -99,7 +105,6 @@ export function Dock({
   // Travelling, whether the cloud has reached the corner.
   const [landed, setLanded] = useState(false);
   const docked = travels ? landed : heroGone || swapped;
-  const { face: reaction, react } = useReaction();
   const [hello, setHello] = useState(false);
   // Only while the cloud is in the corner: scrolled back up, it is the hero's.
   const greeting = hello && docked;
@@ -115,11 +120,15 @@ export function Dock({
   const quiet = useRef(false);
   // Section questions start once the hero is gone, and wait while the chat
   // is open or the hello bubble is up.
-  const { question, fits, see, done } = useSectionQuestion(heroGone && !open && !hello, bubbleRef, cornerRef);
+  const { question, fits, see, done } = useSectionQuestion(
+    heroGone && !open && !hello && !answering,
+    bubbleRef,
+    cornerRef,
+  );
 
   // The face. The chat's own moods come first; then a one-beat face: happy
-  // as the chat opens, surprised as a new section's question appears, a
-  // wink at the first hover of a visit; then sleepy after 35 seconds without
+  // as the chat opens or something on the page works, surprised as a new
+  // section's question appears or something breaks, a wink at the first hover of a visit; then sleepy after 35 seconds without
   // input, until the pointer moves; otherwise idle.
   const [beat, setBeat] = useState<Mood | null>(null);
   const [sleepy, setSleepy] = useState(false);
@@ -151,7 +160,7 @@ export function Dock({
       setSleepy(false);
       rest();
     };
-    const inputs = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+    const inputs = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll", "input"];
     rest();
     for (const type of inputs) window.addEventListener(type, wake, { passive: true });
     return () => {
@@ -159,7 +168,39 @@ export function Dock({
       for (const type of inputs) window.removeEventListener(type, wake);
     };
   }, []);
-  const face: Mood = reaction ?? (mood !== "idle" ? mood : (beat ?? (sleepy ? "sleepy" : "idle")));
+  const face: Mood = mood !== "idle" ? mood : (beat ?? (sleepy ? "sleepy" : "idle"));
+
+  // Something on the page worked, or broke: a smile, or a shake of the head.
+  useEffect(() => {
+    const react = (e: Event) => {
+      const worked = (e as CustomEvent).detail === "yes";
+      setBeat(worked ? "happy" : "surprised");
+      if (worked || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      buttonRef.current
+        ?.querySelector(".cloud")
+        ?.animate({ transform: ["none", "translateX(-7%)", "translateX(6%)", "translateX(-4%)", "none"] }, { duration: 460, easing: "ease-in-out" });
+    };
+    window.addEventListener(REACT_EVENT, react);
+    return () => window.removeEventListener(REACT_EVENT, react);
+  }, [buttonRef]);
+
+  // Each section's tip, the first time the visitor comes to it.
+  const { id: section } = useView();
+  const [tip, setTip] = useState<string>();
+  const told = useRef(new Set<string>());
+  useEffect(() => {
+    if (!section || told.current.has(section)) return;
+    const say = setTimeout(() => {
+      told.current.add(section);
+      setTip(ON_SECTION[section]?.tip);
+    });
+    const stop = setTimeout(() => setTip(undefined), TIP_MS);
+    return () => {
+      clearTimeout(say);
+      clearTimeout(stop);
+      setTip(undefined);
+    };
+  }, [section]);
 
   useEffect(() => {
     if (!open) return;
@@ -181,8 +222,8 @@ export function Dock({
     return () => clearTimeout(t);
   }, [hello, peek]);
 
-  // Now and then, while docked and idle, the eyes glance toward the middle of
-  // the page and back. Never under reduced motion.
+  // At each new section, and now and then while docked and idle, the eyes
+  // glance toward the middle of the page and back. Never under reduced motion.
   useEffect(() => {
     const eyes = buttonRef.current?.querySelector<HTMLElement>(".cloud-eyes");
     if (!docked || open || !eyes || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -214,12 +255,12 @@ export function Dock({
         wait();
       }, GLANCE_MS);
     };
-    wait();
+    glance();
     return () => {
       clearTimeout(timer);
       back?.();
     };
-  }, [docked, open, buttonRef]);
+  }, [docked, open, section, buttonRef]);
 
   useEffect(() => {
     const hero = heroId && document.getElementById(heroId);
@@ -257,6 +298,16 @@ export function Dock({
     };
   }, [heroId]);
 
+  // Only ever one cloud: the hero's own copy steps aside for this one.
+  useLayoutEffect(() => {
+    const copy = document.getElementById("hero-cloud");
+    if (!copy) return;
+    copy.style.visibility = travels || docked ? "hidden" : "";
+    return () => {
+      copy.style.visibility = "";
+    };
+  }, [travels, docked]);
+
   // Before paint, so the corner never shows the button untransformed and the
   // swap with the hero's copy is invisible.
   useLayoutEffect(() => {
@@ -264,10 +315,9 @@ export function Dock({
     const corner = cornerRef.current;
     const hero = heroId ? document.getElementById(heroId) : null;
     const slot = hero?.querySelector<HTMLElement>("#hero-cloud");
-    const heroCloud = slot?.querySelector<HTMLElement>("[role='img']");
     const card = hero?.querySelector<HTMLElement>("#ask-card");
     const pill = pillRef.current;
-    if (!travels || !cloud || !corner || !hero || !slot || !heroCloud || !card || !pill) return;
+    if (!travels || !cloud || !corner || !hero || !slot || !card || !pill) return;
 
     // The cloud's centre and width at rest in the corner, from the corner's
     // layout box, which the cloud's transform never moves.
@@ -313,7 +363,6 @@ export function Dock({
       onScroll();
     };
 
-    heroCloud.style.visibility = "hidden";
     onResize();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
@@ -324,7 +373,6 @@ export function Dock({
       cloud.style.removeProperty("--scale");
       pill.style.opacity = "";
       pill.style.visibility = "";
-      heroCloud.style.visibility = "";
       for (const prop of ["transform", "transform-origin", "opacity", "visibility", "pointer-events"]) {
         card.style.removeProperty(prop);
       }
@@ -389,27 +437,16 @@ export function Dock({
         quiet.current = true;
         if (greeting) setHello(false);
         else if (tooltip) setPeek(false);
-        else done();
+        else done(false);
         buttonRef.current?.focus();
       }}
     >
-      {/* Up in the hero the cloud is a picture: the button inside is
-          hidden from assistive tech, out of the tab order, takes no focus
-          from a click, and a click only makes the cloud react. Docked, it
-          is the chat's button. */}
-      <div
-        ref={travelRef}
-        role={docked ? undefined : "img"}
-        aria-label={docked ? undefined : CLOUD_LABEL}
-        onClick={docked ? undefined : react}
-        className="pointer-events-auto relative w-[60px] md:w-[72px]"
-      >
+      <div ref={travelRef} className="pointer-events-auto relative w-[60px] md:w-[72px]">
         <button
           ref={buttonRef}
           type="button"
           onClick={onClick}
-          inert={!docked}
-          aria-hidden={docked ? undefined : true}
+          data-docked={docked || undefined}
           aria-label="Ask Aris, Agrim's AI assistant"
           aria-keyshortcuts="Meta+K Control+K"
           aria-expanded={open}
@@ -426,7 +463,7 @@ export function Dock({
             className="absolute right-[calc(100%-12px)] top-[56%] hidden h-10 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/12 bg-surface-raised pl-3.5 pr-5 text-sm font-semibold text-ink shadow-[0_2px_6px_rgb(0_0_0/0.3)] md:flex"
           >
             <Sparkle aria-hidden className="size-4 fill-accent text-accent" />
-            Ask Aris
+            {open ? "Ask Aris" : (tip ?? (peek ? "Ask me anything" : "Ask Aris"))}
           </span>
           <span className="relative block">
             <Cloud live mood={face} />
@@ -482,17 +519,17 @@ export function Dock({
               type="button"
               onClick={() =>
                 fromBubble(() => {
-                  done();
-                  onAsk(question.text);
+                  done(true);
+                  onAnswer(question);
                 })
               }
               className="block w-full rounded-2xl rounded-br-md py-3 pl-3.5 pr-9 text-left text-[13px] font-medium leading-snug"
             >
-              {question.text}
+              {question.written.q}
             </button>
             <button
               type="button"
-              onClick={() => fromBubble(done)}
+              onClick={() => fromBubble(() => done(false))}
               aria-label="Dismiss this question"
               className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full text-paper/60 transition-colors hover:text-paper"
             >

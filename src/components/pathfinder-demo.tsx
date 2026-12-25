@@ -2,6 +2,7 @@
 
 import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { arisReacts } from "@/components/cloud";
 import { AppScreens, Choices, ScreenShot } from "@/components/demo-parts";
 import { useView } from "@/lib/step-scroll";
 import { createStreetMap, load, namedTrip, randomTrip, type Result, type Streets } from "@/lib/street-map";
@@ -68,7 +69,10 @@ function TrySearch({ streets }: { streets: Streets }) {
     const made = createStreetMap(host.current!, streets, graph, {
       onCount: (astar, dijkstra) => setCounts([astar, dijkstra]),
       onStart: () => setResult(undefined),
-      onDone: setResult,
+      onDone: (result) => {
+        setResult(result);
+        arisReacts("yes");
+      },
       onZoom: setZoom,
       onPick: () => setTrip(null),
     });

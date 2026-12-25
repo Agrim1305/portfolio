@@ -1,11 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
+import { EXPLAIN, ON_SECTION } from "../src/lib/written-answers";
 import { home, returning } from "./visit";
 
-// These have no question of their own.
-const QUIET = ["top", "more", "checks", "skills", "certs"];
-const SECTIONS = sections.map((s) => s.id).filter((id) => !QUIET.includes(id));
+const offerOn = (id: string) => ON_SECTION[id].questions[0];
+// No question on How I engineer, nor, without the room for it, on these.
+const NEEDS_ROOM = ["p-decision-guard", "p-metaplay", "p-pathfinder", "skills"];
+const SECTIONS = sections.map((s) => s.id).filter((id) => id !== "top" && id !== "checks");
+
+// The page rests this long before he asks.
+const REST = 3500;
 
 // Scrolls a section into view the way a reader stops on it, then waits for
 // the page to rest and the question to be offered.
@@ -14,7 +19,7 @@ async function restOn(page: Page, id: string) {
     const el = document.getElementById(id)!;
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
   }, id);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(REST);
 }
 
 const bubble = (page: Page) => page.locator("#dock-question");
@@ -58,18 +63,20 @@ for (const [width, height] of [
   test.describe(`section questions at ${width}x${height}`, () => {
     test.use({ viewport: { width, height } });
 
-    test("each section offers its question once, a bubble only where nothing is under it, otherwise a dot, and three a visit at most", async ({ page, isMobile }) => {
+    test("each section offers one question, a bubble only where nothing is under it, otherwise a dot, and none once three are ignored", async ({ page, isMobile }) => {
       test.skip(isMobile, "the wide-screen layout");
+      test.setTimeout(90_000);
       await home(page);
-      let seen = 0;
+      let ignored = 0;
       for (const id of SECTIONS) {
         await restOn(page, id);
-        if (seen === 3) {
-          await expect(bubble(page), `${id}: past the three a visit`).toHaveCount(0);
+        if (ignored === 3 || (height < 780 && NEEDS_ROOM.includes(id))) {
+          await expect(bubble(page), id).toHaveCount(0);
           await expect(dot(page)).toHaveCount(0);
+          if (ignored === 3) break;
           continue;
         }
-        await expect(bubble(page)).toBeAttached();
+        await expect(bubble(page), id).toBeAttached();
         const shown = await bubble(page).evaluate((el) => getComputedStyle(el).visibility === "visible");
         if (shown) {
           const box = await bubble(page).locator("> div").evaluate((el) => el.getBoundingClientRect().toJSON());
@@ -84,57 +91,123 @@ for (const [width, height] of [
           await expect(dot(page)).toHaveCount(0);
           await page.mouse.move(10, 10);
         }
-        seen++;
+        ignored++;
       }
-
-      // Back through every section: seen questions never come back, and the
-      // rest wait for the next visit.
-      for (const id of SECTIONS) {
-        await restOn(page, id);
-        await expect(bubble(page), `${id} asked again`).toHaveCount(0);
-        await expect(dot(page)).toHaveCount(0);
-      }
+      expect(ignored).toBe(3);
+      // One he has asked before never comes back.
+      await restOn(page, "experience");
+      await expect(bubble(page)).toHaveCount(0);
     });
   });
 }
 
-test.describe("section questions", () => {
-  // At this size Contact's corner is clear, so its question shows as a
-  // bubble, and Experience's is a dot.
-  test.use({ viewport: { width: 1280, height: 720 } });
+test("every answer that points at something finds it on the page, once", async ({ page, isMobile }) => {
+  await home(page);
+  for (const [id, { questions }] of Object.entries(ON_SECTION)) {
+    for (const { q, point } of questions) {
+      if (!point) continue;
+      const target = page.locator(`#${id} ${point}`);
+      await expect(target, `${id}: ${q}`).toHaveCount(1);
+      if (!isMobile) expect(await target.evaluate((el) => el.checkVisibility()), `${id}: ${q}`).toBe(true);
+    }
+  }
+});
+
+test("never on How I engineer, nor on a phone where a demo fills the screen", async ({ page, isMobile }) => {
+  await home(page);
+  for (const id of isMobile ? ["checks", ...NEEDS_ROOM] : ["checks"]) {
+    await restOn(page, id);
+    await expect(bubble(page), id).toHaveCount(0);
+  }
+});
+
+test.describe("a question and its answer", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
   test.skip(({ isMobile }) => isMobile, "the wide-screen layout");
+  const answer = (page: Page) => page.locator(".spot-answer");
 
-  test.beforeEach(async ({ page }) => {
-    await page.route("/api/chat", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/x-ndjson; charset=utf-8",
-        body: JSON.stringify({ type: "text", text: "Yes, with full working rights." }) + "\n",
-      }),
-    );
-  });
+  // Brings the question up as a bubble or, with no room, by hovering him.
+  const offer = async (page: Page, id: string) => {
+    await restOn(page, id);
+    await cloud(page).hover();
+    return bubble(page).getByRole("button", { name: offerOn(id).q });
+  };
 
-  test("tapping a bubble opens the chat and sends its question", async ({ page }) => {
+  test("clicked, the page dims around the number and the answer opens beside it", async ({ page }) => {
+    let calls = 0;
+    page.on("request", (r) => void (r.url().includes("/api/chat") && calls++));
     await home(page);
-    await restOn(page, "contact");
-    await bubble(page).getByRole("button", { name: "Is he eligible to work in Australia?" }).click();
-    const chat = page.getByRole("dialog", { name: "Aris" });
-    await expect(chat.getByRole("log")).toContainText("Is he eligible to work in Australia?");
-    await expect(chat.getByRole("log")).toContainText("Yes, with full working rights.");
-    await expect(bubble(page)).toHaveCount(0);
-    await page.keyboard.press("Escape");
+    await (await offer(page, "p-metaplay")).click();
+    await expect(answer(page)).toContainText(offerOn("p-metaplay").a);
+    await expect(answer(page).getByRole("button", { name: "Got it" })).toBeFocused();
+    await expect(page.getByRole("dialog", { name: "Aris" })).toBeHidden();
+    const [ring, box, number] = await page.evaluate(() =>
+      [".spot-ring", ".spot-answer", "#p-metaplay .project-number b"].map((s) => document.querySelector(s)!.getBoundingClientRect().toJSON()),
+    );
+    expect(ring.left).toBeLessThan(number.left);
+    expect(ring.top).toBeLessThan(number.top + 12);
+    expect(ring.bottom).toBeGreaterThan(number.bottom);
+    expect(overlaps(box, ring)).toBe(false);
+    expect(calls).toBe(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(".spot-answer").analyze();
+    expect(violations).toEqual([]);
+
+    await answer(page).getByRole("button", { name: "Got it" }).click();
+    await expect(answer(page)).toHaveCount(0);
     await expect(cloud(page)).toBeFocused();
   });
 
-  test("on Built on court the bubble keeps off the tiles once they have arrived", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+  test("Escape, a press elsewhere and moving on each put it away, and it can lead into the chat", async ({ page }) => {
     await home(page);
-    await restOn(page, "court");
-    for (const chapter of ["Leadership", "Competing"]) {
-      await page.locator("#court").getByRole("button", { name: chapter, exact: true }).click();
-      await expect(dot(page), chapter).toBeVisible();
-      await expect(bubble(page), chapter).toBeHidden();
+    const away = [
+      () => page.keyboard.press("Escape"),
+      () => page.mouse.click(720, 120),
+      () => page.mouse.wheel(0, 120),
+    ];
+    for (const [i, id] of ["experience", "p-metaplay", "certs"].entries()) {
+      await (await offer(page, id)).click();
+      await expect(answer(page)).toBeVisible();
+      await page.waitForTimeout(300);
+      await away[i]();
+      await expect(answer(page), id).toHaveCount(0);
     }
+    // Answered questions are not ignored ones, so he still offers a fourth.
+    await (await offer(page, "mentorship")).click();
+    await answer(page).getByRole("button", { name: "Ask something else" }).click();
+    await expect(answer(page)).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Aris" })).toBeVisible();
+  });
+
+  test("a dot's question shows on focus, and Escape puts it away", async ({ page }) => {
+    await home(page);
+    await restOn(page, "experience");
+    await expect(dot(page)).toBeVisible();
+    await expect(bubble(page)).toBeHidden();
+    await cloud(page).focus();
+    await expect(bubble(page)).toBeVisible();
+    await expect(cloud(page)).toHaveAccessibleDescription(offerOn("experience").q);
+    // Tab goes from the cloud into its question, and the tooltip stays.
+    await page.keyboard.press("Tab");
+    await expect(bubble(page).getByRole("button", { name: offerOn("experience").q })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(bubble(page)).toBeHidden();
+    await expect(cloud(page)).toBeFocused();
+  });
+
+  test("dismissed stays dismissed, and nothing shows while the chat is open", async ({ page }) => {
+    await home(page);
+    await offer(page, "mentorship");
+    await expect(bubble(page)).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(bubble(page)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(REST);
+    await cloud(page).hover();
+    await bubble(page).getByRole("button", { name: "Dismiss this question" }).click();
+    await expect(bubble(page)).toHaveCount(0);
+    await expect(cloud(page)).toBeFocused();
+    await page.waitForTimeout(REST);
+    await expect(bubble(page)).toHaveCount(0);
   });
 
   test("a question still comes when the page starts up busy and hears late that the hero has gone", async ({ page }) => {
@@ -154,67 +227,34 @@ test.describe("section questions", () => {
     await restOn(page, "experience");
     await expect(dot(page)).toBeVisible();
   });
+});
 
-  test("a dot's question shows on hover and on focus, sends on click, and Escape puts it away", async ({ page }) => {
-    await home(page);
-    await restOn(page, "experience");
-    await expect(dot(page)).toBeVisible();
-    await expect(bubble(page)).toBeHidden();
+test("opened on a section, the chat offers to explain it and that section's questions, all written", async ({ page, isMobile }) => {
+  let calls = 0;
+  page.on("request", (r) => void (r.url().includes("/api/chat") && calls++));
+  await page.goto("/#certs");
+  await expect(page.locator('html[data-at="certs"]')).toHaveCount(1);
+  await expect(page.locator("button.dock")).toBeVisible();
+  await expect(cloud(page)).toHaveCount(1);
+  await cloud(page).click();
+  const chat = page.getByRole("dialog", { name: "Aris" });
+  const offers = chat.getByRole("group", { name: "Questions to ask" }).getByRole("button");
+  await expect(offers).toHaveText([EXPLAIN, offerOn("certs").q]);
+  await offers.first().click();
+  await expect(chat.getByRole("log")).toContainText(ON_SECTION.certs.simple);
+  await offers.first().click();
+  await expect(chat.getByRole("log")).toContainText(offerOn("certs").a);
+  await expect(offers).toHaveCount(0);
+  await expect(chat.getByText("How I got this")).toHaveCount(2);
+  expect(calls).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include("#ask-agrim").analyze();
+  expect(violations).toEqual([]);
 
-    await cloud(page).focus();
-    await expect(bubble(page)).toBeVisible();
-    await expect(cloud(page)).toHaveAccessibleDescription("What did Agrim do at Viemo Capital?");
-    // Tab goes from the cloud into its question, and the tooltip stays.
-    await page.keyboard.press("Tab");
-    await expect(bubble(page).getByRole("button", { name: "What did Agrim do at Viemo Capital?" })).toBeFocused();
-    await expect(bubble(page)).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(bubble(page)).toBeHidden();
-    await expect(cloud(page)).toBeFocused();
-
-    await cloud(page).hover();
-    await bubble(page).getByRole("button", { name: "What did Agrim do at Viemo Capital?" }).click();
-    await expect(page.getByRole("dialog", { name: "Aris" }).getByRole("log")).toContainText(
-      "What did Agrim do at Viemo Capital?",
-    );
-  });
-
-  test("the Projects question names the project on screen", async ({ page }) => {
-    await home(page);
-    await restOn(page, "p-metaplay");
-    await page.waitForTimeout(1500);
-    await cloud(page).hover();
-    await expect(bubble(page)).toContainText("How was MetaPlay built?");
-  });
-
-  test("dismissed stays dismissed, and nothing shows while the chat is open or the page moves", async ({ page }) => {
-    await home(page);
-    await restOn(page, "contact");
-    await expect(bubble(page)).toBeVisible();
-    await page.mouse.wheel(0, -60);
-    await expect(bubble(page)).toHaveCount(0);
-    await page.waitForTimeout(1100);
-    await expect(bubble(page)).toBeVisible();
-
-    await page.keyboard.press("ControlOrMeta+k");
-    await expect(bubble(page)).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(600);
-    await expect(bubble(page)).toBeVisible();
-
-    await bubble(page).getByRole("button", { name: "Dismiss this question" }).click();
-    await expect(bubble(page)).toHaveCount(0);
-    await expect(cloud(page)).toBeFocused();
-    await page.mouse.wheel(0, 40);
-    await page.waitForTimeout(1100);
-    await expect(bubble(page)).toHaveCount(0);
-  });
-
-  test("passes axe with a bubble showing", async ({ page }) => {
-    await home(page);
-    await restOn(page, "contact");
-    await expect(bubble(page)).toBeVisible();
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include("button.dock").include("#dock-question").analyze();
-    expect(violations).toEqual([]);
-  });
+  // "Point it out" is there where the page shows it.
+  await chat.getByRole("button", { name: "Point it out" }).click();
+  await expect(chat).toBeHidden();
+  await expect(page.locator(".spot-answer")).toContainText(offerOn("certs").a);
+  const box = (await page.locator(".spot-answer").boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(isMobile ? 390 : 1440);
 });

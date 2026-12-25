@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { arisReacts } from "@/components/cloud";
 import { ChecksWindow } from "@/components/checks-window";
 import { Choices } from "@/components/demo-parts";
 import { Page } from "@/components/frame/page";
@@ -32,6 +33,7 @@ export function Engineering() {
     // Asking to see something is asking it to play.
     pause(false);
     traffic.current?.show(next, isFixed);
+    arisReacts(isFixed ? "yes" : "no");
   }
   function pause(on: boolean) {
     setPaused(on);
