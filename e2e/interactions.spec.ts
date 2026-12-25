@@ -87,6 +87,8 @@ test.describe("the docked cloud", () => {
   test("under reduced motion, at 220px the card fades out and the cloud fades in, with no travel", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones hand over once the hero is gone");
     await page.emulateMedia({ reducedMotion: "reduce" });
+    // Too short a screen to step, so the page can rest partway.
+    await page.setViewportSize({ width: 1440, height: 560 });
     await home(page);
     const card = page.locator("#ask-card");
     await scroll(page, 219);

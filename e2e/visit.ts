@@ -15,17 +15,19 @@ export async function home(page: Page) {
   await expect(page.locator("html[data-at]")).toHaveCount(1);
 }
 
-/* A finger, as the browser hears it. */
+/* A finger, as the browser hears it. Each touch is stamped with the moment it
+   was due, for the reason `swipe` gives below. */
 export async function drag(cdp: CDPSession, from: [number, number], to: [number, number], ms = 160) {
   const steps = Math.max(2, Math.round(ms / 16));
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from[0], y: from[1] }] });
+  const start = Date.now();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from[0], y: from[1] }], timestamp: start / 1000 });
   for (let i = 1; i <= steps; i++) {
     const x = from[0] + ((to[0] - from[0]) * i) / steps;
     const y = from[1] + ((to[1] - from[1]) * i) / steps;
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }], timestamp: (start + i * 16) / 1000 });
     await new Promise((r) => setTimeout(r, 16));
   }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: (start + steps * 16) / 1000 });
 }
 
 /* A trackpad, as the browser hears it: one event a frame. Timed here, not

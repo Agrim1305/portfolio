@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { getProject } from "../src/lib/projects.ts";
 import { originalTerms } from "../src/vendor/decision-guard/check/terms.js";
 import { buildEngine } from "../src/vendor/decision-guard/matcher/index.js";
 import { sampleDecisions } from "../src/vendor/decision-guard/sample/index.js";
@@ -27,3 +28,20 @@ for (const [task, alert, rule, decision, words] of [
     for (const word of words) assert.ok(found.includes(word), `${word} in ${found}`);
   });
 }
+
+test("the check told in full in the story is what the engine says", () => {
+  const facts = Object.fromEntries(getProject("decision-guard")!.telling!.demo!.facts);
+  const receipt = engine.checkChange(facts.Task) as {
+    rule: string;
+    matched: string[];
+    candidates: { id: string; score: number }[];
+  };
+  const said = JSON.stringify(receipt);
+  for (const text of ["Deepgram streaming API", "Priya N.", "Real-time transcription vendor", "GPU cost and 2 to 3 second latency in our tests"]) {
+    assert.ok(JSON.stringify(facts).includes(text) && said.includes(text), text);
+  }
+  assert.ok(facts.Rule.startsWith(receipt.rule));
+  assert.equal(facts["Words that matched"], originalTerms(facts.Task, receipt.matched).join(", "));
+  const scores = receipt.candidates.slice(0, 2).map((c) => `${c.id} scored ${c.score.toFixed(1)}`);
+  assert.equal(facts["Closest decisions"], scores.join(", "));
+});

@@ -123,11 +123,14 @@ test("on an iPhone's short screen, pressing a button brings the demo's answer in
 
 test("under reduced motion every line is told in full, and the blind test ends at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/#skills");
-  for (const { text } of SKILLS) await expect(page.getByText(text)).toBeVisible();
+  for (const [i, { text }] of SKILLS.entries()) {
+    await open(page, i);
+    await expect(page.getByText(text)).toBeVisible();
+  }
   // A long line of code scrolls in its own box, never the page.
-  for (const tab of await page.locator("#skills").getByRole("button", { name: "Code", exact: true }).all()) await tab.click();
+  for (const i of SKILLS.keys()) await (await open(page, i)).getByRole("button", { name: "Code", exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await open(page, SKILLS.length - 1);
   await page.locator("#skills").getByRole("button", { name: "Try it", exact: true }).last().click();
   await page.getByRole("button", { name: "Run the test" }).click();
   await expect(page.getByText("8 of 10 warnings were right.")).toBeVisible();

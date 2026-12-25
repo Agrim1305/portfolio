@@ -54,11 +54,12 @@ test("the 485 visa is named in Contact's work rights box and nowhere else, and t
 
 test("Contact fits on one screen", async ({ page }) => {
   await page.goto("/#contact");
-  await expect(page.locator(".next-button")).toHaveText("Back to top");
+  await expect(page.locator(".next-button")).toHaveAccessibleName("Back to top");
 });
 
 test("on the ordinary page a linked section stays put while what is above it loads", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
   for (const id of ["p-metaplay", "p-adelaide-rising-stars", "contact"]) {
     await page.goto("about:blank");
     await page.goto(`/#${id}`);

@@ -36,19 +36,19 @@ test.describe("the top bar", () => {
     }
   });
 
-  test("a link raises one sheet in its section's colour with its name, and is done in about 1.3 seconds", async ({ page }) => {
+  test("a link raises a sheet in its section's colour with its name, a quieter one behind it, and is done in about 1.3 seconds", async ({ page }) => {
     await page.goto("/");
     const link = bar(page).getByRole("link", { name: "Engineering" });
     await reactReady(link);
     // Watched from inside the page, so a slow test machine can't miss it.
     await page.evaluate(() => {
-      const w = window as unknown as { log: { came: number; gone: number; name: string; colour: string; jumped: number[] } };
-      w.log = { came: 0, gone: 0, name: "", colour: "", jumped: [] };
+      const w = window as unknown as { log: { came: number; gone: number; name: string; colours: string[]; jumped: number[] } };
+      w.log = { came: 0, gone: 0, name: "", colours: [], jumped: [] };
       new MutationObserver(() => {
         const sheet = document.querySelector<HTMLElement>(".page-cover");
         if (sheet && !w.log.came) {
           w.log.came = performance.now();
-          w.log.colour = getComputedStyle(sheet).backgroundColor;
+          w.log.colours = [...sheet.children].map((el) => getComputedStyle(el).backgroundColor);
         }
         if (sheet) w.log.name = sheet.textContent!;
         if (!sheet && w.log.came && !w.log.gone) w.log.gone = performance.now();
@@ -59,10 +59,13 @@ test.describe("the top bar", () => {
     await expect(page.locator(".page-cover")).toHaveCount(1);
     await expect(page.locator(".page-cover")).toHaveCount(0);
     const log = await page.evaluate(
-      () => (window as unknown as { log: { came: number; gone: number; name: string; colour: string; jumped: number[] } }).log,
+      () => (window as unknown as { log: { came: number; gone: number; name: string; colours: string[]; jumped: number[] } }).log,
     );
     expect(log.name).toBe("Engineering");
-    expect(log.colour).toBe("rgb(235, 239, 246)");
+    // The sheet with the name is on top.
+    expect(log.colours).toHaveLength(2);
+    expect(log.colours[1]).toBe("rgb(235, 239, 246)");
+    expect(log.colours[0]).not.toBe(log.colours[1]);
     expect(log.gone - log.came).toBeGreaterThan(1000);
     expect(log.gone - log.came).toBeLessThan(1700);
     // One jump under the sheet, no long scroll.
