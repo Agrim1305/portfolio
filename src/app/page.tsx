@@ -1,5 +1,6 @@
 import { AskAgrim } from "@/components/ask-agrim";
 import { Contact } from "@/components/contact";
+import { Engineering } from "@/components/engineering";
 import { NextButton } from "@/components/frame/next-button";
 import { Opening } from "@/components/frame/opening";
 import { Page } from "@/components/frame/page";
@@ -28,10 +29,7 @@ export default function Home() {
           <ProjectSection key={p.slug} project={p} />
         ))}
         <MoreWork />
-        <Page id="checks" title="How I engineer">
-          <p>I load-tested my own sign-in and measured three fixes. Putting the app and its database side by side won. It is my
-            plan, and I have not moved the database yet.</p>
-        </Page>
+        <Engineering />
         <Page id="skills" title="What I can do">
           <p>TypeScript, Python, Java, React, Next.js, Node, PostgreSQL</p>
         </Page>

@@ -25,7 +25,7 @@ mark {
   background-size: 0 100%;
 }
 /* A faint drawing behind a section, in one colour. */
-:is(.viemo, #more)::before {
+:is(.viemo, #more, #checks)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -39,6 +39,12 @@ mark {
   background: #9fb4e6;
   mask-image: url("/images/patterns/code.svg");
   mask-size: 700px;
+}
+#checks::before {
+  background: #24365a;
+  mask-image: url("/images/patterns/hex.svg");
+  mask-size: 704px;
+  opacity: 0.045;
 }
 
 /* ---- Viemo Capital ---- */
@@ -1820,5 +1826,295 @@ mark {
   }
   .more-scene {
     height: 150px;
+  }
+}
+
+/* ---- How I engineer ---- */
+#checks .page-body {
+  display: grid;
+  grid-template: auto auto minmax(150px, 1fr) auto auto / minmax(0, 1fr) auto;
+  gap: 0 40px;
+  max-width: 1640px;
+  min-height: calc(100svh - 220px);
+  margin-inline: auto;
+}
+/* Fixed: the page turns, from the button outwards. */
+.lab-light {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: #e6f0ee;
+  clip-path: circle(0 at var(--x, 70%) var(--y, 80%));
+  transition: clip-path 0.7s cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+.lab-light[data-on] {
+  clip-path: circle(150% at var(--x, 70%) var(--y, 80%));
+}
+#checks h2 {
+  margin: 0;
+  font-size: clamp(38px, 4.4vw, 76px);
+}
+.lab-intro {
+  margin-top: 10px;
+  color: #46546f;
+  font-size: clamp(17px, 1.25vw, 21px);
+  line-height: 1.45;
+}
+.lab-tabs {
+  grid-area: 1 / 2 / 3;
+  display: flex;
+  align-self: end;
+  gap: clamp(14px, 1.9vw, 34px);
+}
+.lab-tabs button {
+  position: relative;
+  min-height: 48px;
+  color: #5a6884;
+  font-size: clamp(17px, 1.35vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lab-tabs button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: #24365a;
+  scale: 0 1;
+  transform-origin: 0 50%;
+  transition: scale 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lab-tabs [aria-pressed="true"] {
+  color: #1d2b49;
+}
+.lab-tabs [aria-pressed="true"]::after {
+  scale: 1;
+}
+.lab-picture {
+  position: relative;
+  grid-column: 1 / -1;
+  min-height: 0;
+  overflow: hidden;
+}
+.lab-picture canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lab-picture span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lab-picture button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #6a7891;
+}
+.lab-picture button:hover {
+  color: #24365a;
+}
+.lab-picture button svg {
+  width: 15px;
+  fill: currentColor;
+}
+.lab-answer b {
+  display: block;
+  color: #9a4a35;
+  font-size: clamp(44px, 5.6vw, 100px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.lab-answer[data-fixed] b {
+  color: #2a6b61;
+}
+.lab-answer p {
+  max-width: 34em;
+  min-height: 2.84em;
+  margin-top: 12px;
+  color: #38455f;
+  font-size: clamp(18px, 1.45vw, 23px);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab-answer > * {
+    animation: answer-in 0.32s var(--soft-out);
+  }
+  @keyframes answer-in {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+}
+.lab-fix {
+  display: grid;
+  align-content: end;
+  justify-items: end;
+  gap: 14px;
+  text-align: right;
+}
+.lab-fix button {
+  min-height: 64px;
+  padding: 0 38px;
+  border-radius: 40px;
+  background: #24365a;
+  color: #fff;
+  font-size: clamp(20px, 1.5vw, 24px);
+  font-weight: 680;
+  white-space: nowrap;
+  transition: scale 0.14s;
+}
+.lab-fix button:hover {
+  background: #314875;
+}
+.lab-fix button:active {
+  scale: 0.97;
+}
+.lab-fix p {
+  max-width: 21em;
+  color: #46546f;
+  font-size: 16.5px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.lab-fix [data-habit] {
+  color: #1d2b49;
+  font-weight: 640;
+}
+.lab-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 14px;
+}
+.lab-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 16.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (width > 920px) {
+  #checks .page-scroll {
+    padding: 104px clamp(24px, 5vw, 88px) 84px;
+  }
+  [data-step] #checks .page-body {
+    height: 100%;
+    min-height: 0;
+  }
+}
+@media (width > 920px) and (height <= 760px) {
+  #checks .page-scroll {
+    padding-block: 84px 72px;
+  }
+  #checks h2 {
+    font-size: 40px;
+  }
+  .lab-intro {
+    margin-top: 4px;
+    font-size: 16.5px;
+  }
+  .lab-answer b {
+    font-size: 52px;
+  }
+  .lab-answer p {
+    margin-top: 6px;
+    font-size: 17.5px;
+  }
+  .lab-fix button {
+    min-height: 54px;
+  }
+  .lab-links {
+    margin-top: 4px;
+  }
+}
+@media (width <= 920px) {
+  #checks .page-scroll {
+    padding: 84px 20px 88px;
+  }
+  #checks .page-body {
+    grid-template: auto auto auto minmax(180px, 1fr) auto auto auto / minmax(0, 1fr);
+    min-height: calc(100svh - 172px);
+  }
+  #checks .page-body > * {
+    grid-column: 1;
+  }
+  #checks h2 {
+    font-size: clamp(35px, 10.4vw, 60px);
+  }
+  .lab-intro {
+    margin-top: 8px;
+    font-size: 17px;
+  }
+  .lab-tabs {
+    grid-row: auto;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .lab-tabs button {
+    min-height: 46px;
+    font-size: clamp(14.5px, 4.3vw, 20px);
+  }
+  .lab-answer b {
+    font-size: clamp(33px, 9.4vw, 60px);
+  }
+  .lab-answer p {
+    min-height: 5.7em;
+    margin-top: 8px;
+    font-size: 17px;
+  }
+  .lab-fix {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 16px;
+    margin-top: 14px;
+    text-align: left;
+  }
+  .lab-fix button {
+    min-height: 54px;
+    padding: 0 24px;
+    font-size: 18.5px;
+  }
+  .lab-fix p {
+    min-height: 2.8em;
+    align-content: center;
+    font-size: 15px;
+  }
+  .lab-links {
+    gap: 0 20px;
+    margin-top: 6px;
+  }
+  .lab-links :is(a, button) {
+    font-size: 15.5px;
+  }
+}
+@media (width <= 920px) and (height <= 720px) {
+  #checks .page-scroll {
+    padding-top: 76px;
+  }
+  #checks .page-body {
+    grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto auto;
+  }
+  .lab-answer p {
+    font-size: 16px;
   }
 }

@@ -29,4 +29,22 @@ export const PACE = {
     /** Drawing the route. */
     route: 1500,
   },
+  /** How I engineer: one person, or one try, crossing the drawing takes `cross`. */
+  engineer: {
+    cross: 2500,
+    /** The next person steps up to the app. */
+    step: 500,
+    /** One trip to the database and back: far away, then side by side. */
+    trip: 900,
+    nearTrip: 220,
+    /** The answer, before the next person. */
+    answer: 900,
+    /** Waiting on a store that is down: the real five seconds. */
+    wait: 5000,
+    /** How often the crowded app lets somebody in. */
+    admit: 840,
+    /** Between an attacker's tries, and the stop at the end. */
+    tries: 125,
+    stopped: 2500,
+  },
 };
