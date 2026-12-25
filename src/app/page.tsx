@@ -1,5 +1,6 @@
 import { AskAgrim } from "@/components/ask-agrim";
 import { Certifications } from "@/components/certifications";
+import { Court } from "@/components/court";
 import { Contact } from "@/components/contact";
 import { Engineering } from "@/components/engineering";
 import { NextButton } from "@/components/frame/next-button";
@@ -36,13 +37,7 @@ export default function Home() {
         <Skills />
         <Certifications />
         <Mentorship />
-        <Page id="court" title="Built on court">
-          <p>
-            I&apos;ve competed since I was a kid in India, from a top-90 national junior ranking to the Rafa Nadal
-            Academy and university tennis in Australia. It taught me the habits I bring to work: training when no
-            one&apos;s watching, competing under pressure, and coaching others to get better.
-          </p>
-        </Page>
+        <Court />
         <Page id="about" title="About me">
           <p>
             I build the way I play tennis, which is to say I care about the boring part. Fifteen years on court teaches

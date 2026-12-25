@@ -25,6 +25,8 @@ export const PACE = {
   database: 900,
   /** One sign-in sent twice, twenty times: each try, in "Security, AI and data". */
   race: 150,
+  /** Built on court: the title, before the first chapter. */
+  court: { title: 1100 },
   /** Pathfinder, "Try the search". */
   search: {
     /** The start and finish, before the search. */
