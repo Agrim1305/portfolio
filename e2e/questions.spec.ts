@@ -126,6 +126,15 @@ test.describe("section questions", () => {
     await expect(cloud(page)).toBeFocused();
   });
 
+  test("on Built on court the bubble keeps off the tiles once they have arrived", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await home(page);
+    await restOn(page, "court");
+    await expect(page.locator("#court .chapter[data-now]")).toBeVisible();
+    await expect(dot(page)).toBeVisible();
+    await expect(bubble(page)).toBeHidden();
+  });
+
   test("a question still comes when the page starts up busy and hears late that the hero has gone", async ({ page }) => {
     // Holds a first "on screen" report until the next one, as a busy page does.
     await page.addInitScript(() => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Out } from "@/components/story";
 import { METAPLAY } from "@/lib/engineering";
+import { bringUp } from "@/lib/step-scroll";
 
 const REPO = "https://github.com/Agrim1305/Metaplay";
 
@@ -136,9 +137,15 @@ export function HowIWork() {
             data-done={i < at || undefined}
             onClick={(e) => {
               setAt(i);
-              // On a phone the steps are a row wider than the screen.
               const row = e.currentTarget.parentElement!;
-              row.scrollTo({ left: e.currentTarget.offsetLeft - (row.clientWidth - e.currentTarget.offsetWidth) / 2 });
+              bringUp(row.nextElementSibling, row);
+              // On a phone the steps are a row wider than the screen. Only a
+              // tap glides: focus from the keyboard scrolls the row too, and
+              // would leave a glide half-way.
+              row.scrollTo({
+                left: e.currentTarget.offsetLeft - (row.clientWidth - e.currentTarget.offsetWidth) / 2,
+                behavior: e.detail && "step" in document.documentElement.dataset ? "smooth" : "auto",
+              });
             }}
           >
             <span aria-hidden>{i + 1}</span>

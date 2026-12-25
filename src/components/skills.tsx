@@ -7,7 +7,7 @@ import { DEMOS } from "@/components/skill-demos";
 import { Out } from "@/components/story";
 import { sections } from "@/lib/sections";
 import { SKILLS, type Skill } from "@/lib/skills";
-import { turn, useView } from "@/lib/step-scroll";
+import { bringUp, turn, useView } from "@/lib/step-scroll";
 
 /* Enough colour to read a short sample by: comments, strings, keywords. */
 const PIECES =
@@ -20,14 +20,6 @@ function coloured(line: string) {
     last = m.index + m[0].length;
   }
   return [...out, line.slice(last)];
-}
-
-/* On a short phone a demo's answer starts below the card's edge, so pressing
-   one of its buttons brings the answer up. */
-function showAnswer(e: React.MouseEvent<HTMLElement>) {
-  if (!(e.target as Element).closest("button")) return;
-  const behavior = "step" in document.documentElement.dataset ? "smooth" : "auto";
-  e.currentTarget.lastElementChild?.scrollIntoView({ block: "nearest", behavior });
 }
 
 function Card({ skill, demo: Demo }: { skill: Skill; demo: () => React.ReactNode }) {
@@ -46,7 +38,11 @@ function Card({ skill, demo: Demo }: { skill: Skill; demo: () => React.ReactNode
           )}
         </div>
         {/* Both stay in place, so the card keeps its size and a demo its state. */}
-        <div className="skill-try" data-off={tab === 1 || undefined} onClick={showAnswer}>
+        <div
+          className="skill-try"
+          data-off={tab === 1 || undefined}
+          onClick={(e) => (e.target as Element).closest("button") && bringUp(e.currentTarget.lastElementChild)}
+        >
           <Demo />
         </div>
         <div className="skill-code" data-off={tab === 0 || undefined}>

@@ -104,6 +104,12 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
     let rest = 0;
     const check = () => {
       const id = sectionInView();
+      // Still arriving: what the bubble would cover isn't in its place yet.
+      const moving = id && document.getElementById(id)!.getAnimations({ subtree: true });
+      if (moving && moving.some((a) => a instanceof CSSTransition && a.playState === "running")) {
+        rest = window.setTimeout(check, REST_MS);
+        return;
+      }
       // A question seen on an earlier stay in this section is done.
       if (id !== stay.current.id) stay.current = { id, seen: false, done: id ? asked().has(id) : false };
       if (!id || stay.current.done) return;

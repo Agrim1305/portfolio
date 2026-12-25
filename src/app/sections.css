@@ -2679,10 +2679,6 @@ mark {
   gap: 16px;
   padding: clamp(18px, 2vw, 30px);
 }
-/* Clear of the fade at the card's lower edge. */
-.skill-try > :last-child {
-  scroll-margin-bottom: 60px;
-}
 .skill-card [data-off] {
   display: none;
 }
@@ -3959,18 +3955,12 @@ mark {
     margin-inline: calc(-1 * var(--gutter));
     padding-inline: var(--gutter);
     overflow-x: auto;
-    scroll-behavior: smooth;
     scrollbar-width: none;
   }
   .work-steps button {
     min-width: 104px;
     padding-right: 26px;
     white-space: nowrap;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .work-steps {
-    scroll-behavior: auto;
   }
 }
 

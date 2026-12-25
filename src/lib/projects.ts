@@ -121,7 +121,7 @@ export type Project = Star & {
    Tests parked with `test.fixme` run nowhere, and `screenshots.spec.ts`
    is a tool, so neither is counted. Aris's card and
    story, and What I can do, quote it; update it here when the suite changes. */
-export const E2E_TESTS = 275;
+export const E2E_TESTS = 277;
 
 export const projects: Project[] = [
   {

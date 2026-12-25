@@ -35,6 +35,15 @@ test("How I work follows one feature through six steps, each with its evidence",
   }
 });
 
+test("on a short laptop, choosing a step brings its evidence into view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 665 });
+  await page.goto("/#about");
+  await expect(page.locator("html[data-at=about]")).toHaveCount(1);
+  await page.locator(".work-steps").getByRole("button", { name: "Ship" }).click();
+  await expect(page.locator(".work-step").getByText("A real browser signs in")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".work-steps").getByRole("button", { name: "Ship" })).toBeInViewport({ ratio: 1 });
+});
+
 test("the 485 visa is named in Contact's work rights box and nowhere else, and the retail job is not on the page", async ({ page }) => {
   await page.goto("/#contact");
   await expect(page.locator(".work-rights")).toContainText("subclass 485 Temporary Graduate visa");

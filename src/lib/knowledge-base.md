@@ -286,7 +286,7 @@ internship there. It is on flexible hours alongside other work. It is not a
 full-time job. The details of that work are private.
 
 **How many tests does this site have?**
-The site has 275 end-to-end tests. They run against the production build on
+The site has 277 end-to-end tests. They run against the production build on
 desktop and mobile, and include automated WCAG 2.1 AA accessibility checks.
 
 ---

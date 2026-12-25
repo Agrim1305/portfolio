@@ -299,6 +299,20 @@ function focusOn(page: HTMLElement) {
   page.focus({ preventScroll: true });
 }
 
+/* On a short screen a demo's answer starts below the edge, so pressing one of
+   its buttons brings the answer up, clear of the fade there, but never so far
+   that the buttons go under the bar at the top. */
+export function bringUp(answer: Element | null, buttons?: Element) {
+  if (!answer) return;
+  const inside = stepped() ? scroller(at()) : null;
+  const edge = inside ? inside.getBoundingClientRect().bottom : window.innerHeight;
+  const spare = buttons ? buttons.getBoundingClientRect().top - 90 : Infinity;
+  const past = Math.min(answer.getBoundingClientRect().bottom + 60 - edge, spare);
+  if (past <= 0) return;
+  if (inside) slide(past);
+  else window.scrollBy(0, past);
+}
+
 /* Puts a section on screen at once, from its top. */
 export function jumpTo(id: string) {
   const i = pages.findIndex((p) => p.id === id);
