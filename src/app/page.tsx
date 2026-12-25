@@ -1,4 +1,5 @@
 import { AskAgrim } from "@/components/ask-agrim";
+import { Certifications } from "@/components/certifications";
 import { Contact } from "@/components/contact";
 import { Engineering } from "@/components/engineering";
 import { NextButton } from "@/components/frame/next-button";
@@ -32,11 +33,7 @@ export default function Home() {
         <MoreWork />
         <Engineering />
         <Skills />
-        <Page id="certs" title="Certifications">
-          <ul className="page-list">
-            <li>Azure Fundamentals (AZ-900), Microsoft</li>
-          </ul>
-        </Page>
+        <Certifications />
         <Page id="mentorship" title="Fourteen hours with a mentor from Google.">
           <p>One-on-one, with a full mock Google interview and a visit to the Google office in Sydney.</p>
         </Page>

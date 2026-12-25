@@ -2976,3 +2976,155 @@ mark {
     width: 30px;
   }
 }
+
+/* ---- Certifications ---- */
+#certs h2 {
+  max-width: none;
+  font-size: clamp(38px, 5.4vw, 84px);
+}
+.cert-detail > div {
+  min-height: 150px;
+}
+.cert-detail h3 {
+  font-size: clamp(24px, 2.2vw, 34px);
+  letter-spacing: -0.025em;
+}
+.cert-detail p {
+  margin-top: 6px;
+  color: #3c4a65;
+}
+.cert-detail .pill {
+  margin-top: 18px;
+  background: #ff6a2b;
+  color: #0b0e12;
+}
+.cert-detail .pill:hover {
+  background: #ff8450;
+}
+.wallet {
+  --pitch: 66px;
+  position: relative;
+  max-width: 520px;
+  height: 460px;
+  /* The cards go down into the pocket, never past its foot. */
+  clip-path: inset(-80px -30px 0);
+}
+.wallet button {
+  position: absolute;
+  inset: 0 20px auto;
+  display: flex;
+  align-items: center;
+  align-content: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  height: 120px;
+  padding: 0 22px 54px;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -1px 0 rgb(16 26 48 / 0.14);
+  background: #eceff2;
+  color: #101a30;
+  font-size: 18.5px;
+  font-weight: 660;
+  line-height: 1.15;
+  letter-spacing: -0.014em;
+  text-align: left;
+  transform: translateY(calc(var(--i) * var(--pitch) + 26px));
+  transition: transform 0.45s var(--soft-out);
+}
+.wallet [data-up] {
+  transform: translateY(calc(var(--i) * var(--pitch)));
+}
+/* The cards are dealt out of the pocket as the section arrives. */
+[data-step][data-at] .page:not([data-in]) .wallet button {
+  transform: translateY(300px);
+}
+.wallet button:focus-visible {
+  outline-offset: -5px;
+}
+.wallet button:nth-child(2) {
+  background: #aeb8c2;
+}
+.wallet button:nth-child(3) {
+  background: #3d5072;
+  color: #fff;
+}
+.wallet button:nth-child(4) {
+  background: #253044;
+  color: #fff;
+}
+.wallet img {
+  flex: none;
+}
+.wallet button:nth-child(2) img {
+  filter: brightness(0);
+}
+.wallet button:nth-child(n + 3) img {
+  filter: brightness(0) invert(1);
+}
+.wallet p {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  max-width: none;
+  height: 172px;
+  padding: 0 34px;
+  border-radius: 10px 10px 34px 34px;
+  background: #101a30;
+  color: #8fa0c4;
+  font-size: 17px;
+  font-weight: 640;
+}
+.wallet p::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1.5px dashed #394a72;
+  border-radius: 6px 6px 26px 26px;
+}
+@media (width > 920px) {
+  #certs .page-body {
+    display: grid;
+    grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 520px);
+    column-gap: 90px;
+  }
+  #certs h2 {
+    grid-row: 2;
+  }
+  .cert-detail {
+    grid-row: 3;
+  }
+  .wallet {
+    grid-area: 1 / 2 / 5 / 3;
+  }
+}
+@media (width <= 920px) {
+  #certs h2 {
+    margin-bottom: 0.2em;
+  }
+  .wallet {
+    --pitch: 60px;
+    height: 350px;
+    margin-top: 8px;
+  }
+  .wallet button {
+    inset-inline: 12px;
+    padding: 0 18px 54px;
+    font-size: 16px;
+  }
+  .wallet button:nth-child(n + 2) img {
+    width: 78px;
+    height: auto;
+  }
+  .wallet p {
+    height: 84px;
+  }
+}
+@media (width > 920px) and (height <= 760px) {
+  .wallet {
+    height: 420px;
+  }
+  .wallet p {
+    height: 130px;
+  }
+}

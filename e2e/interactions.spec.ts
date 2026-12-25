@@ -800,25 +800,28 @@ test.describe("experience", () => {
   });
 });
 
-// Parked: this section comes back in Prompt 4.
-test.fixme("certifications are four matching cards: the badge or logo in a fixed slot, the name, then Verify", async ({ page, isMobile }) => {
-  await home(page);
-  const cards = page.locator("#experience ul").last().locator("> li");
+test("certifications are four cards in a wallet: picking one shows who gave it, when, and what it covers", async ({ page }) => {
+  await page.goto("/#certs");
+  const wallet = page.getByRole("group", { name: "Certificates" });
+  const cards = wallet.getByRole("button");
   await expect(cards).toHaveCount(4);
-  await expect(cards.first().getByRole("img", { name: "Microsoft Certified: Fundamentals badge" })).toBeVisible();
-  const boxes = await cards.evaluateAll((els) =>
-    els.map((el) => ({ width: el.getBoundingClientRect().width, nameTop: el.querySelector("p")!.getBoundingClientRect().top })),
-  );
-  // The names line up across a row, whatever mark sits above them.
-  const rows = isMobile ? [[0, 1], [2, 3]] : [[0, 1, 2, 3]];
-  for (const row of rows) {
-    for (const i of row) expect(boxes[i].nameTop).toBeCloseTo(boxes[row[0]].nameTop, 0);
-    for (const i of row) expect(boxes[i].width).toBeCloseTo(boxes[row[0]].width, 0);
-  }
-  for (const card of await cards.all()) {
-    await expect(card.getByRole("img")).toBeVisible();
-    await expect(card.getByRole("link", { name: /^Verify / })).toHaveAttribute("href", /linkedin\.com/);
-  }
+  for (const card of await cards.all()) await expect(card.getByRole("img")).toBeVisible();
+  await expect(page.locator(".cert-detail")).toContainText("Microsoft. AZ-900 exam, August 2026.");
+  await cards.nth(3).focus();
+  await page.keyboard.press("Enter");
+  await expect(cards.nth(3)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".cert-detail").getByRole("heading")).toHaveText("Partnering with AI in the Workplace");
+  await cards.nth(1).click({ position: { x: 40, y: 20 } });
+  await expect(page.locator(".cert-detail")).toContainText("Job simulation, 2026");
+  await expect(page.getByRole("link", { name: "Verify on LinkedIn" })).toHaveAttribute("href", /linkedin\.com/);
+  // No name is cut off by the pocket.
+  const pocket = (await wallet.getByText("Agrim Sharma").boundingBox())!.y;
+  const last = await cards.last().evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el.firstChild!);
+    return r.getBoundingClientRect().bottom;
+  });
+  expect(last).toBeLessThan(pocket);
 });
 
 test.describe("built on court", () => {
