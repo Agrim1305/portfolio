@@ -199,14 +199,16 @@ test.describe("keys and the browser's own ways to move", () => {
     await expectRest(page, "contact");
     await page.keyboard.press("PageUp");
     await expectAt(page, "about");
-    await page.keyboard.press("ArrowUp");
-    await expectAt(page, "court");
-    await page.keyboard.press("Space");
-    await expectAt(page, "about");
-    await page.keyboard.press("Shift+Space");
-    await expectAt(page, "court");
     await page.keyboard.press("Home");
     await expectRest(page, "top");
+    await page.keyboard.press("Space");
+    await expectAt(page, "experience");
+    await page.keyboard.press("ArrowUp");
+    await expectAt(page, "top");
+    await page.keyboard.press("PageDown");
+    await expectAt(page, "experience");
+    await page.keyboard.press("Shift+Space");
+    await expectAt(page, "top");
     await page.keyboard.press("ArrowDown");
     await expectAt(page, "experience");
     // Taller than the screen, so a key reads on first.

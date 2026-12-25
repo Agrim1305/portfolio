@@ -6,7 +6,7 @@ import { drag, home, returning, swipe } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
-const row = (page: Page) => page.locator("[data-panels]");
+const row = (page: Page) => page.locator("#experience [data-panels]");
 const panel = (page: Page) => row(page).evaluate((el) => el.scrollLeft / el.clientWidth);
 const expectPanel = (page: Page, n: number) => expect.poll(() => panel(page)).toBe(n);
 const expectAt = (page: Page, id: string) =>

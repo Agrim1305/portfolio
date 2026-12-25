@@ -64,13 +64,13 @@ test("the 30-second version passes axe", async ({ page }) => {
 
 test.describe("one screen at a time", () => {
   test.use({ reducedMotion: "no-preference" });
-  test("every section passes axe where it stops", async ({ page }) => {
-    for (const { id } of sections) {
+  for (const { id } of sections) {
+    test(`#${id} passes axe where it stops`, async ({ page }) => {
       await page.goto(`/#${id}`);
       await expect(page.locator("html")).toHaveAttribute("data-at", id);
-      expect(await violations(page), id).toEqual([]);
-    }
-  });
+      expect(await violations(page)).toEqual([]);
+    });
+  }
 });
 
 test("every sheet passes axe while open", async ({ page }) => {
