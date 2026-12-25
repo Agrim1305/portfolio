@@ -189,10 +189,16 @@ test.describe("the cloud's faces", () => {
     await expect(page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" })).toBeVisible();
   };
 
+  // The new section's question surprises him first, whenever it comes.
+  const pastQuestion = async (page: import("@playwright/test").Page) => {
+    await expect(face(page)).toHaveAttribute("data-mood", "surprised");
+    await expect(face(page)).toHaveAttribute("data-mood", "idle");
+  };
+
   test("happy as the chat opens, then back to idle", async ({ page }) => {
     await home(page);
     await docked(page);
-    await page.waitForTimeout(1800);
+    await pastQuestion(page);
     await page.keyboard.press("ControlOrMeta+k");
     await expect(face(page)).toHaveAttribute("data-mood", "happy");
     await expect.poll(() => face(page).locator(".eye-arc").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
@@ -211,7 +217,7 @@ test.describe("the cloud's faces", () => {
     test.skip(isMobile, "hover needs a pointer");
     await home(page);
     await docked(page);
-    await page.waitForTimeout(1800);
+    await pastQuestion(page);
     const cloud = page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" });
     await cloud.hover();
     await expect(face(page)).toHaveAttribute("data-mood", "wink");
