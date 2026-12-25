@@ -224,7 +224,7 @@
 .page p {
   max-width: 62ch;
 }
-.page-body a:not([aria-label], [href^="mailto:"]) {
+.page-body a:not([aria-label], [href^="mailto:"], .pill) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;

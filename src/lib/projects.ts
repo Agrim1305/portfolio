@@ -86,9 +86,8 @@ export type Project = Star & {
   /** The name where there is no room for the full title. */
   shortTitle?: string;
   telling: Telling;
-  /** The four with a screen of their own on the home page: its one line and
-      the number beside the demo. */
-  screen?: { line: string; number: Omit<Metric, "proof"> };
+  /** On the home page: its one line, and the number to remember it by. */
+  screen: { line: string; number: Omit<Metric, "proof"> };
   /** What Google shows about a client's site, by date. */
   growth?: Growth;
   /** Short tag shown above the title, e.g. "Live · 2025". */
@@ -149,6 +148,10 @@ export const projects: Project[] = [
         },
       ],
       flow: ["You ask", "My server checks it", "Claude reads one knowledge base", "You get a streamed answer"],
+    },
+    screen: {
+      line: "Ask it about me. If I never wrote it down, it says so.",
+      number: { value: String(E2E_TESTS), label: "automatic checks pass, on phones and computers" },
     },
     status: "Live · May 2026, rebuilt Oct 2026",
     period: "May 2026 to Nov 2026",
@@ -409,6 +412,10 @@ export const projects: Project[] = [
       ],
       flow: ["One decoder", "A pool of workers", "A clock keeps them in order", "Your screen"],
     },
+    screen: {
+      line: "A video player that shares out its work, so it runs faster.",
+      number: { value: "3.7x", label: "faster, with not one frame changed" },
+    },
     status: "Java · 2026",
     period: "Oct 2026",
     role: "Individual coursework, Cloud and Concurrent Programming",
@@ -656,6 +663,10 @@ export const projects: Project[] = [
         },
       ],
       flow: ["Open the island", "Drag the year", "See what floods", "Plan around it"],
+    },
+    screen: {
+      line: "Shows a village what the sea could cover, year by year, to 2100.",
+      number: { value: "Top 12", label: "of 75 submissions, built in 44 hours" },
     },
     status: "Top 12 finalist · 2026 Humanitarian Innovation Hackathon",
     period: "July 2026, 44 hours",

@@ -19,8 +19,9 @@ const LEAD_PROJECTS = [
   { slug: "adelaide-rising-stars", background: "#12316f", ink: "#f2f4f8" },
 ];
 
-export const leadProjects = LEAD_PROJECTS.map(({ slug }) => projects.find((p) => p.slug === slug)!);
-export const moreProjects = projects.filter((p) => !leadProjects.includes(p));
+const bySlug = (slug: string) => projects.find((p) => p.slug === slug)!;
+export const leadProjects = LEAD_PROJECTS.map(({ slug }) => bySlug(slug));
+export const moreProjects = ["portfolio-ai-assistant", "pacific-village-explorer", "concurrent-video-player"].map(bySlug);
 
 export const sections: Section[] = [
   { id: "top", label: "Start", background: "#0a1230", ink: "#f2f4f8" },

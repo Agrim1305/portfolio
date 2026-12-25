@@ -5,21 +5,13 @@ import { Opening } from "@/components/frame/opening";
 import { Page } from "@/components/frame/page";
 import { StepScroll } from "@/components/frame/step-scroll";
 import { Hero } from "@/components/hero";
+import { MoreWork } from "@/components/more-work";
 import { Nav } from "@/components/nav";
 import { ProjectSection } from "@/components/project-section";
 import { StoryWindow } from "@/components/story-window";
 import { Viemo } from "@/components/viemo";
-import { caseStudyPath, type Project } from "@/lib/projects";
-import { leadProjects, moreProjects } from "@/lib/sections";
+import { leadProjects } from "@/lib/sections";
 import "./sections.css";
-
-function CaseLink({ project }: { project: Project }) {
-  return (
-    <a href={caseStudyPath(project.slug)} data-expand={project.slug} aria-label={`How I built it: ${project.title}`}>
-      How I built it
-    </a>
-  );
-}
 
 /* The redesign so far. Hero, Viemo Capital, the four lead projects and Contact are finished; every
    other section is a placeholder in its right place, name and colours, with
@@ -35,17 +27,7 @@ export default function Home() {
         {leadProjects.map((p) => (
           <ProjectSection key={p.slug} project={p} />
         ))}
-        <Page id="more" title="More work">
-          <ul className="page-list">
-            {moreProjects.map((p) => (
-              <li key={p.slug}>
-                <h3>{p.title}</h3>
-                <p>{p.oneLiner}</p>
-                <CaseLink project={p} />
-              </li>
-            ))}
-          </ul>
-        </Page>
+        <MoreWork />
         <Page id="checks" title="How I engineer">
           <p>I load-tested my own sign-in and measured three fixes. Putting the app and its database side by side won. It is my
             plan, and I have not moved the database yet.</p>

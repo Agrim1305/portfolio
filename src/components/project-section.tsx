@@ -46,16 +46,51 @@ function Client({ media, growth }: { media: ProjectMedia; growth: Growth }) {
   );
 }
 
+/* Its story first, then its own links, the live one before the source. */
+export function ProjectLinks({ project }: { project: Project }) {
+  const name = shortTitle(project);
+  const links = [...project.links].sort((a, b) => Number(b.accent ?? 0) - Number(a.accent ?? 0));
+  return (
+    <div className="project-links arrive" style={{ "--i": 1 } as React.CSSProperties}>
+      <a
+        href={caseStudyPath(project.slug)}
+        data-expand={project.slug}
+        aria-label={`How I built it: ${name}`}
+        className="pill pill-main"
+      >
+        How I built it
+      </a>
+      {links.map((l) =>
+        l.label === "Source" ? (
+          <a
+            key={l.label}
+            href={l.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Source code for ${name}`}
+            className="pill"
+          >
+            <GithubIcon />
+          </a>
+        ) : (
+          <Out key={l.label} href={l.url} className="pill">
+            {SHORT[l.label] ?? l.label}
+          </Out>
+        ),
+      )}
+    </div>
+  );
+}
+
 /* A lead project's screen: what it is on one side, something to try on the
    other. */
 export function ProjectSection({ project }: { project: Project }) {
   const id = `p-${project.slug}`;
   const { background, ink } = sections.find((s) => s.id === id)!;
   const { accent, ink: onAccent } = THEMES[project.slug];
-  const { line, number } = project.screen!;
+  const { line, number } = project.screen;
   const name = shortTitle(project);
   const { host, pathname } = new URL(project.links.find((l) => l.accent)?.url ?? project.links[0].url);
-  const links = [...project.links].sort((a, b) => Number(b.accent ?? 0) - Number(a.accent ?? 0));
   return (
     <section
       id={id}
@@ -80,34 +115,7 @@ export function ProjectSection({ project }: { project: Project }) {
             <p className="project-number arrive">
               <b>{number.value}</b> <span>{number.label}</span>
             </p>
-            <div className="project-links arrive" style={{ "--i": 1 } as React.CSSProperties}>
-              <a
-                href={caseStudyPath(project.slug)}
-                data-expand={project.slug}
-                aria-label={`How I built it: ${name}`}
-                className="pill pill-main"
-              >
-                How I built it
-              </a>
-              {links.map((l) =>
-                l.label === "Source" ? (
-                  <a
-                    key={l.label}
-                    href={l.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Source code for ${name}`}
-                    className="pill"
-                  >
-                    <GithubIcon />
-                  </a>
-                ) : (
-                  <Out key={l.label} href={l.url} className="pill">
-                    {SHORT[l.label] ?? l.label}
-                  </Out>
-                ),
-              )}
-            </div>
+            <ProjectLinks project={project} />
           </div>
           <div className="project-demo arrive" style={{ "--i": 1 } as React.CSSProperties}>
             {project.growth && project.media ? (

@@ -244,6 +244,39 @@ test.describe("Selected work buttons", () => {
   });
 });
 
+test("More work's three cards are equal and overlap nothing, from 320 to 1920 wide", async ({ page, isMobile }) => {
+  test.skip(isMobile, "sets its own widths");
+  await page.goto("/#more");
+  for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [921, 700], [1280, 665], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const cards = await page.locator(".more > li").evaluateAll((els) =>
+      els.map((el) => ({
+        box: el.getBoundingClientRect().toJSON(),
+        spills: [...el.querySelectorAll("h3, p, a")].some((c) => c.getBoundingClientRect().right > el.getBoundingClientRect().right),
+        parts: [...el.children].map((c) => c.getBoundingClientRect().toJSON()),
+      })),
+    );
+    expect(cards).toHaveLength(3);
+    for (const [i, { box, spills, parts }] of cards.entries()) {
+      expect(spills).toBe(false);
+      expect(box.width).toBeCloseTo(cards[0].box.width, 0);
+      if (width > 920) expect(box.height).toBeCloseTo(cards[0].box.height, 0);
+      for (let j = 1; j < parts.length; j++) expect(parts[j].top).toBeGreaterThanOrEqual(parts[j - 1].bottom - 1);
+      if (i) {
+        const last = cards[i - 1].box;
+        expect(width > 920 ? box.left - last.right : box.top - last.bottom).toBeGreaterThan(0);
+      }
+    }
+  }
+});
+
+test("a More work card opens its case study", async ({ page }) => {
+  await page.goto("/#more");
+  await page.getByRole("link", { name: "How I built it: Pacific Village Explorer" }).click();
+  await expect(page.getByRole("dialog", { name: "Pacific Village Explorer" })).toBeVisible();
+  await expect(page).toHaveURL(/\/projects\/pacific-village-explorer$/);
+});
+
 test("case studies show the extra captures framed and whole", async ({ page }) => {
   await page.goto("/projects/pacific-village-explorer");
   const screen = page.getByRole("img", { name: /Adaptation Methods layer open/ });
