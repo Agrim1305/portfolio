@@ -1289,3 +1289,237 @@ mark {
     aspect-ratio: 39 / 47;
   }
 }
+
+/* ---- Pathfinder: the recording and the street map ---- */
+.project[data-project="pathfinder"] {
+  --tab: #14233f;
+  --tab-line: #2563d9;
+}
+.project[data-project="pathfinder"] .project-scene {
+  opacity: 0.34;
+}
+.project[data-project="pathfinder"]::before {
+  background: linear-gradient(90deg, var(--cover) 30%, color-mix(in srgb, var(--cover) 62%, transparent));
+}
+.demo-frame div {
+  position: relative;
+}
+.pathfinder .demo-frame div {
+  max-height: calc(100svh - 480px);
+}
+.demo-frame button {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(15 26 48 / 0.82);
+  color: #fff;
+}
+.demo-frame button svg {
+  width: 18px;
+}
+.map {
+  position: relative;
+  height: clamp(230px, 45vh, 520px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f1f4f8;
+  box-shadow: inset 0 0 0 1px #d5deea;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+.map[data-zoomed] {
+  touch-action: none;
+  cursor: grab;
+}
+.map[data-zoomed]:active {
+  cursor: grabbing;
+}
+.map > [role="img"] {
+  position: absolute;
+  inset: 0;
+}
+.map > [role="img"]:focus-visible {
+  outline-offset: -3px;
+}
+.map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map > p {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.92);
+  color: #33415f;
+  font-size: 14px;
+  font-weight: 560;
+  pointer-events: none;
+}
+/* It has done its job, and would cover the names on a phone. */
+.map[data-zoomed] > p {
+  display: none;
+}
+.map-zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 6px;
+}
+.map-zoom button {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #cbd6e4,
+    0 3px 10px -4px rgb(16 26 48 / 0.35);
+  color: #14233f;
+  font-size: 15px;
+  font-weight: 640;
+}
+.map-zoom button:hover {
+  background: #eaf0fb;
+}
+.map-zoom button:disabled {
+  color: #a3afc4;
+}
+.map-zoom span {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+}
+.map-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 26px;
+  margin-top: 14px;
+}
+.map-counts div {
+  --search: #2563d9;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 5px 10px;
+}
+.map-counts div + div {
+  --search: #d07a1f;
+}
+.map-counts dt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 560;
+  line-height: 1.25;
+}
+.map-counts dt::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--search);
+}
+.map-counts dd {
+  font-size: clamp(24px, 2vw, 32px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.028em;
+}
+.map-counts i {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--search) var(--share), #e6ebf3 var(--share));
+}
+.map-result {
+  display: block;
+  min-height: 1.4em;
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.map-result b {
+  font-weight: 660;
+}
+.demo-credit {
+  margin-top: 4px;
+  color: #5b6680;
+  font-size: 12px;
+}
+
+@media (width > 920px) and (height <= 760px) {
+  .pathfinder .demo-frame div {
+    max-height: calc(100svh - 438px);
+  }
+  .map {
+    height: 38vh;
+  }
+  .map-result {
+    margin-top: 9px;
+    font-size: 16px;
+  }
+}
+@media (width <= 920px) {
+  .project[data-project="pathfinder"]::before {
+    background: color-mix(in srgb, var(--cover) 78%, transparent);
+  }
+  .pathfinder .demo-frame div {
+    max-height: min(50svh, 430px);
+  }
+  .pathfinder {
+    padding: 12px 13px 13px;
+  }
+  .pathfinder .demo-choices,
+  .pathfinder .demo-screens {
+    margin-inline: -13px;
+    padding-inline: 13px;
+  }
+  .map {
+    height: min(36svh, 300px);
+  }
+  .map > p {
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .map-counts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .map-counts dt {
+    font-size: 15.5px;
+  }
+  .map-counts dd {
+    font-size: 22px;
+  }
+  .map-result {
+    margin-top: 9px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
+@media (width <= 920px) and (height <= 780px) {
+  .map {
+    height: 31svh;
+  }
+}
+@media (width <= 620px) {
+  .project[data-project="pathfinder"] .demo-frame div {
+    aspect-ratio: 85 / 70;
+  }
+}

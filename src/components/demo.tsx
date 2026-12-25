@@ -5,6 +5,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 const DEMOS: Record<string, React.LazyExoticComponent<React.ComponentType<{ address: string }>>> = {
   "decision-guard": lazy(() => import("./decision-guard-demo")),
   metaplay: lazy(() => import("./metaplay-demo")),
+  pathfinder: lazy(() => import("./pathfinder-demo")),
 };
 
 /* Anything a demo throws, or a script that never came, leaves the still. */

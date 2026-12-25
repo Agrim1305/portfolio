@@ -23,6 +23,7 @@ export function ProjectSection({ project }: { project: Project }) {
   const { accent, ink: onAccent } = THEMES[project.slug];
   const { line, number } = project.screen!;
   const name = shortTitle(project);
+  const { host, pathname } = new URL(project.links.find((l) => l.accent)?.url ?? project.links[0].url);
   const links = [...project.links].sort((a, b) => Number(b.accent ?? 0) - Number(a.accent ?? 0));
   return (
     <section
@@ -77,7 +78,7 @@ export function ProjectSection({ project }: { project: Project }) {
             </div>
           </div>
           <div className="project-demo arrive" style={{ "--i": 1 } as React.CSSProperties}>
-            <Demo slug={project.slug} address={new URL(links[0].url).host}>
+            <Demo slug={project.slug} address={(host + pathname).replace(/\/$/, "")}>
               {project.media && (
                 <Image
                   src={project.media.src}

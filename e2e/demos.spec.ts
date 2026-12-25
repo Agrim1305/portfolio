@@ -120,6 +120,163 @@ test.describe("MetaPlay", () => {
   });
 });
 
+test.describe("Pathfinder", () => {
+  test("the street data comes only when the visitor is one section away", async ({ page }) => {
+    const asked: string[] = [];
+    page.on("request", (r) => r.url().endsWith("/data/adelaide.json") && asked.push(r.url()));
+    await open(page, "decision-guard");
+    await page.waitForTimeout(800);
+    expect(asked).toHaveLength(0);
+    await page.keyboard.press("End");
+    await expect(page.locator("html")).toHaveAttribute("data-at", "contact");
+    await page.goto("/");
+    asked.length = 0;
+    await open(page, "metaplay");
+    await expect.poll(() => asked.length).toBe(1);
+  });
+
+  test("both searches find the same walk, and the result is announced", async ({ page, isMobile }) => {
+    const pathfinder = await open(page, "pathfinder");
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    const result = pathfinder.getByRole("status");
+    await expect(result).toHaveText("Both searches start together, at the same speed.");
+    await expect(result).toHaveText(/^Same 860 metre walk, with 86% less searching\./);
+    await expect(pathfinder.locator(".map-counts dd")).toHaveText(["253", "1,777"]);
+    const other = pathfinder.getByRole("button", { name: "Hindmarsh Square to Victoria Square" });
+    if (isMobile) await other.tap();
+    else await other.press("Enter");
+    await expect(result).toHaveText(/^Same 1\.1 km walk/);
+    await pathfinder.getByRole("button", { name: "Surprise me" }).click();
+    await expect(result).toHaveText(/^Both/);
+    await expect(result).toHaveText(/^Same .+ less searching/);
+    await expect(pathfinder.getByRole("link", { name: "OpenStreetMap contributors" })).toBeVisible();
+  });
+
+  test("tapping the map moves the finish", async ({ page, isMobile }) => {
+    const pathfinder = await open(page, "pathfinder");
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    const map = pathfinder.locator(".map");
+    const position = { x: 60, y: 120 };
+    if (isMobile) await map.tap({ position });
+    else await map.click({ position });
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Both/);
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same (?!860)/);
+    await expect(pathfinder.locator('.demo-choices [aria-pressed="true"]')).toHaveCount(0);
+  });
+
+  test("the buttons zoom, and the arrow keys look around a zoomed map", async ({ page }) => {
+    const pathfinder = await open(page, "pathfinder");
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    const picture = () => pathfinder.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const map = pathfinder.getByRole("img", { name: /^Street map/ });
+    const whole = await picture();
+    await expect(pathfinder.getByRole("button", { name: "Zoom out" })).toBeDisabled();
+    await pathfinder.getByRole("button", { name: "Zoom in" }).press("Enter");
+    await expect(pathfinder.locator(".map")).toHaveAttribute("data-zoomed", "");
+    await page.waitForTimeout(400);
+    const near = await picture();
+    expect(near).not.toBe(whole);
+    await map.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(picture).not.toBe(near);
+    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
+    await pathfinder.getByRole("button", { name: "Fit" }).click();
+    await expect.poll(picture).toBe(whole);
+  });
+
+  test("Ctrl and the wheel zooms the map; the plain wheel over it still moves the page", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a mouse");
+    const pathfinder = await open(page, "pathfinder");
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    const map = pathfinder.locator(".map");
+    await map.hover();
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -120);
+    await page.keyboard.up("Control");
+    await expect(map).toHaveAttribute("data-zoomed", "");
+    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
+    // Dragging looks around, and is not taken for a tap.
+    const picture = () => map.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const before = await picture();
+    const box = (await map.boundingBox())!;
+    await page.mouse.move(box.x + 200, box.y + 150);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 260, box.y + 190, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(picture).not.toBe(before);
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same 860/);
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, 120);
+    await expect(page.locator("html")).toHaveAttribute("data-at", "p-adelaide-rising-stars");
+  });
+
+  test("two fingers zoom the map, one swipe over it moves the page", async ({ page, isMobile, browserName }) => {
+    test.skip(!isMobile || browserName !== "chromium", "touch");
+    const pathfinder = await open(page, "pathfinder");
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same/);
+    const map = pathfinder.locator(".map");
+    const box = (await map.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", points: [number, number][]) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([px, py], id) => ({ x: px, y: py, id })) });
+    await touch("touchStart", [[x - 30, y], [x + 30, y]]);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", [[x - 30 - i * 10, y], [x + 30 + i * 10, y]]);
+    await touch("touchEnd", []);
+    await expect(map).toHaveAttribute("data-zoomed", "");
+    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
+    // On a zoomed map one finger looks around.
+    const scroller = pathfinder.locator(".page-scroll");
+    const top = await scroller.evaluate((el) => el.scrollTop);
+    await touch("touchStart", [[x, y + 40]]);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", [[x, y + 40 - i * 15]]);
+    await touch("touchEnd", []);
+    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
+    await pathfinder.getByRole("button", { name: "Fit" }).click();
+    await expect(map).not.toHaveAttribute("data-zoomed");
+    // Unzoomed, the same swipe is the page's.
+    await touch("touchStart", [[x, y + 40]]);
+    for (let i = 1; i <= 8; i++) await touch("touchMove", [[x, y + 40 - i * 20]]);
+    await touch("touchEnd", []);
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(top);
+  });
+
+  test("the recording plays only while its section is up, can be paused, and is a picture under reduced motion", async ({
+    page,
+  }) => {
+    const pathfinder = await open(page, "pathfinder");
+    const video = pathfinder.locator("video");
+    const paused = () => video.evaluate((v: HTMLVideoElement) => v.paused);
+    await expect.poll(paused).toBe(false);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
+    await pathfinder.getByRole("button", { name: "Pause the recording" }).click();
+    await expect.poll(paused).toBe(true);
+    await pathfinder.getByRole("button", { name: "Play the recording" }).click();
+    await expect.poll(paused).toBe(false);
+    await page.keyboard.press("End");
+    await expect.poll(paused).toBe(true);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await pathfinder.scrollIntoViewIfNeeded();
+    await expect(pathfinder.locator(".demo-frame img")).toBeVisible();
+    await expect(video).toHaveCount(0);
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    await expect(pathfinder.getByRole("status")).toHaveText(/^Same 860/);
+  });
+
+  test("if the street data fails, a picture of the app stands in", async ({ page }) => {
+    await page.route("**/data/adelaide.json", (route) => route.abort());
+    const pathfinder = await open(page, "pathfinder");
+    await pathfinder.getByRole("button", { name: "Try the search" }).click();
+    await expect(pathfinder.getByRole("status")).toContainText("The street map did not load.");
+    await expect(pathfinder.locator(".demo-frame img")).toBeVisible();
+  });
+});
+
 test("under reduced motion a demo shows its answer at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
