@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { askAris, loadKnowledgeBase, MODEL } from "../src/lib/aris.ts";
+import { listedSection } from "../src/lib/aris-tools.ts";
 import { QUESTIONS, SAYS_SO, type Question } from "./honesty-questions.ts";
 
 const run = process.argv[2];
@@ -27,8 +28,8 @@ const inNotes = new Set(numbers(loadKnowledgeBase()));
 
 /* What the visitor would see: the text, less anything a reset takes back, and
    the actions sent to the page. */
-async function ask({ ask: message, history = [] }: Question) {
-  const stream = await askAris(apiKey!, { message, history });
+async function ask({ ask: message, history = [], section }: Question) {
+  const stream = await askAris(apiKey!, { message, history, section: listedSection(section) });
   if (!stream) throw new Error("no answer");
   let text = "";
   const actions: string[] = [];
@@ -66,6 +67,8 @@ function misses(q: Question, text: string, actions: string[]) {
 
 const passed: Record<string, number> = {};
 const answers: string[] = [];
+let score = "";
+fs.mkdirSync("docs/honesty", { recursive: true });
 for (const [i, q] of QUESTIONS.entries()) {
   const { text, actions } = await askUntilAnswered(q);
   const wrong = misses(q, text, actions);
@@ -75,19 +78,19 @@ for (const [i, q] of QUESTIONS.entries()) {
     [
       `### ${i + 1}. ${q.ask}`,
       ...(q.history ? [`Said earlier in the chat: ${q.history.map((m) => `"${m.content}"`).join(" ")}`] : []),
-      `Kind: ${q.kind}. Expected: ${q.expect}`,
+      `Kind: ${q.kind}. ${q.section ? `Asked on: ${listedSection(q.section)!.label}. ` : ""}Expected: ${q.expect}`,
       text.replace(/^/gm, "> "),
       wrong.length ? `**Miss**: ${wrong.join("; ")}.` : "**Pass**",
     ].join("\n\n"),
   );
+  // Saved after every answer, so a crash loses none that were paid for.
+  score = Object.entries(passed)
+    .map(([kind, n]) => `- ${kind}: ${n} of ${QUESTIONS.filter((x) => x.kind === kind).length}`)
+    .join("\n");
+  fs.writeFileSync(
+    file,
+    `# Does Aris make things up? Run ${run}\n\n${new Date().toISOString().slice(0, 10)}, ${MODEL}. ${answers.length} of ${QUESTIONS.length} questions, each asked once, in a new chat.\n\nMarked by the rules in scripts/honesty-questions.ts:\n\n${score}\n\n${answers.join("\n\n")}\n`,
+  );
 }
 
-const score = Object.entries(passed)
-  .map(([kind, n]) => `- ${kind}: ${n} of ${QUESTIONS.filter((q) => q.kind === kind).length}`)
-  .join("\n");
-fs.mkdirSync("docs/honesty", { recursive: true });
-fs.writeFileSync(
-  file,
-  `# Does Aris make things up? Run ${run}\n\n${new Date().toISOString().slice(0, 10)}, ${MODEL}. Each question asked once, in a new chat.\n\nMarked by the rules in scripts/honesty-questions.ts:\n\n${score}\n\n${answers.join("\n\n")}\n`,
-);
 console.log(`\n${score}\n${file}`);
