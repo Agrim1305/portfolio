@@ -18,7 +18,6 @@ export function Page({
   return (
     <section
       id={id}
-     
       aria-labelledby={`${id}-title`}
       className="page"
       style={{ background, color: ink }}

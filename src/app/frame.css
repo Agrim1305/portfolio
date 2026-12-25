@@ -247,6 +247,11 @@ html[data-step] {
   height: 100dvh;
   overflow: clip;
 }
+/* Safari on iPhones shows what is just above the page behind its clock, which
+   is the foot of the section before. At rest, this one's colour covers it. */
+[data-step] .page[data-rest] {
+  box-shadow: 0 -160px var(--here);
+}
 [data-step] .page-scroll {
   height: 100%;
   overflow-y: auto;

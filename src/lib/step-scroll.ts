@@ -16,8 +16,10 @@ const watchers = new Set<() => void>();
 function setView(next: View) {
   if (next.id === view.id && next.more === view.more) return;
   view = next;
-  if (next.id) root().dataset.at = next.id;
-  else delete root().dataset.at;
+  if (next.id) {
+    root().dataset.at = next.id;
+    root().style.setProperty("--here", sections.find((s) => s.id === next.id)!.background);
+  } else delete root().dataset.at;
   watchers.forEach((w) => w());
 }
 const watch = (w: () => void) => {
@@ -77,6 +79,8 @@ function update() {
   const i = at();
   const more = stepped() && room(i, 1);
   scroller(i)?.toggleAttribute("data-more", more);
+  const rest = stepped() && goal === null && Math.abs(pages[i].offsetTop - window.scrollY) < 2;
+  pages.forEach((p, j) => p.toggleAttribute("data-rest", rest && j === i));
   setView({ id: pages[i].id, more });
 }
 
@@ -207,8 +211,12 @@ export function jumpTo(id: string) {
 const wheel = newWheelState();
 
 /* Uses up the gesture this event belongs to, so the wheel that skipped the
-   opening doesn't also move the page. */
+   opening doesn't also move the page. A step holds everything back while it
+   moves; here nothing moves, so the same time is held by the clock. Without
+   it, events merged by the busy page read as a second, harder flick. */
+let spentUntil = 0;
 export function spendGesture(e: WheelEvent) {
+  spentUntil = e.timeStamp + 600;
   readWheel(wheel, e.timeStamp, e.deltaY, { busy: true, sinceLanding: null, room: false });
 }
 
@@ -226,7 +234,7 @@ function onWheel(e: WheelEvent) {
   if (e.cancelable) e.preventDefault();
   const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1);
   const act = readWheel(wheel, e.timeStamp, delta, {
-    busy: covered() || (goal !== null && progress < 0.72),
+    busy: covered() || e.timeStamp < spentUntil || (goal !== null && progress < 0.72),
     sinceLanding: goal === null ? e.timeStamp - landed : null,
     room: room(at(), Math.sign(delta)),
   });

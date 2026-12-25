@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { drag } from "./visit";
+import { drag, swipe } from "./visit";
 
 /* The opening: once a visit, three seconds, never in the way. */
 
@@ -109,18 +109,21 @@ for (const [name, act] of [
   });
 }
 
-test("the tail of the scroll that skipped it doesn't move the page either", async ({ page, isMobile }) => {
-  test.skip(isMobile, "no wheel on touch");
-  await page.goto("/");
-  await expect(playing(page)).toHaveCount(1);
-  await page.mouse.move(300, 300);
-  for (let v = 120; v > 1; v *= 0.93) {
-    await page.mouse.wheel(0, v);
-    await page.waitForTimeout(10);
-  }
-  await page.waitForTimeout(600);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-});
+const tail = Array.from({ length: 65 }, (_, i) => Math.ceil(120 * 0.93 ** i));
+for (const [name, deltas] of [
+  ["the tail of the scroll", tail],
+  // A busy page gets several events as one big one.
+  ["a merged tail of the scroll", [tail[0], tail[1], 500, ...tail.slice(7)]],
+] as const) {
+  test(`${name} that skipped it doesn't move the page either`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "no wheel on touch");
+    await page.goto("/");
+    await expect(playing(page)).toHaveCount(1);
+    await swipe(page, [...deltas]);
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+}
 
 test("a tap skips it without pressing what is underneath", async ({ page, isMobile }) => {
   test.skip(!isMobile, "touch");

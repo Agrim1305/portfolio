@@ -27,13 +27,18 @@ export function Sheet({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // Not its first button: Safari rings that even after a tap.
+      dialog.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-label={label}
       aria-labelledby={labelledBy}
       onCancel={(e) => {
@@ -53,7 +58,7 @@ export function Sheet({
       }}
       // A wheel over the sheet is the sheet's, never the page's.
       data-own-scroll
-      className={`sheet m-0 max-h-none max-w-none p-0 text-ink shadow-[0_60px_120px_rgb(0_0_0/0.6)] ${className}`}
+      className={`sheet outline-none m-0 max-h-none max-w-none p-0 text-ink shadow-[0_60px_120px_rgb(0_0_0/0.6)] ${className}`}
     >
       {children}
     </dialog>

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
-import { returning } from "./visit";
+import { home, returning } from "./visit";
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -87,7 +87,7 @@ test("every sheet passes axe while open", async ({ page }) => {
 });
 
 test("chat passes axe while open", async ({ page }) => {
-  await page.goto("/");
+  await home(page);
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByRole("dialog", { name: "Aris" })).toBeVisible();
   expect(await violations(page)).toEqual([]);

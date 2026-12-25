@@ -29,18 +29,25 @@ export function Nav() {
 
   // The open menu has a history entry of its own, so Back closes it.
   function openMenu() {
+    ringed.current = menuButton.current?.matches(":focus-visible") ?? false;
     window.history.pushState(null, "");
     setOpen(true);
   }
   const closeMenu = () => window.history.back();
   const menuButton = useRef<HTMLButtonElement>(null);
+  // Opened from the keyboard. Safari rings any focus a script moves, taps
+  // included, so closing has to say which it was.
+  const ringed = useRef(false);
   const onPopState = useEffectEvent(() => {
     if (!open) return;
     setOpen(false);
     // Closing hands focus back to the button, but going back to an address
     // with a section in it can make the browser drop it a moment later.
     setTimeout(() => {
-      if (document.activeElement === document.body) menuButton.current?.focus({ preventScroll: true });
+      if (document.activeElement === document.body) {
+        const how: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: ringed.current };
+        menuButton.current?.focus(how);
+      }
     }, 60);
   });
   useEffect(() => {

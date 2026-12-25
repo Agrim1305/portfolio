@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
-import { drag, returning } from "./visit";
+import { drag, returning, swipe } from "./visit";
 
 /* The page of screens, driven with real input: wheel, touch and key events
    sent through the browser, not calls into the page. */
@@ -27,22 +27,6 @@ async function open(page: Page, path = "/") {
   await expect(page.locator("html[data-at]")).toHaveCount(1);
 }
 
-/* A trackpad, as the browser hears it: one event a frame. Timed here, not
-   by the page, so a slow page gets them late, as it would for real. */
-async function swipe(page: Page, deltas: number[]) {
-  const cdp = await page.context().newCDPSession(page);
-  const { width, height } = page.viewportSize()!;
-  const sent: Promise<unknown>[] = [];
-  const start = Date.now();
-  for (const [i, deltaY] of deltas.entries()) {
-    const due = start + i * 16;
-    if (due > Date.now()) await new Promise((r) => setTimeout(r, due - Date.now()));
-    sent.push(
-      cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: width / 2, y: height / 2, deltaX: 0, deltaY }),
-    );
-  }
-  await Promise.all(sent);
-}
 /* Speeds up for a few frames, then fades for over a second. */
 function flick(peak: number, dir = 1) {
   const out = [0.03, 0.14, 0.4, 0.75].map((s) => s * peak);

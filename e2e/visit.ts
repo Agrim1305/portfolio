@@ -27,3 +27,20 @@ export async function drag(cdp: CDPSession, from: [number, number], to: [number,
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
+
+/* A trackpad, as the browser hears it: one event a frame. Timed here, not
+   by the page, so a slow page gets them late, as it would for real. */
+export async function swipe(page: Page, deltas: number[]) {
+  const cdp = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize()!;
+  const sent: Promise<unknown>[] = [];
+  const start = Date.now();
+  for (const [i, deltaY] of deltas.entries()) {
+    const due = start + i * 16;
+    if (due > Date.now()) await new Promise((r) => setTimeout(r, due - Date.now()));
+    sent.push(
+      cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: width / 2, y: height / 2, deltaX: 0, deltaY }),
+    );
+  }
+  await Promise.all(sent);
+}
