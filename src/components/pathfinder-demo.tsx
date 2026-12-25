@@ -9,7 +9,8 @@ import { createStreetMap, load, namedTrip, randomTrip, type Result, type Streets
 const CITY = "/images/demos/pathfinder-city";
 const CITY_ALT = "Pathfinder searching the streets of Adelaide until it finds a route";
 
-/* Six seconds of the real app, over and over while its section is up. */
+/* The real app racing at its own 0.5x speed, with its "Junctions A* skipped"
+   layer on, over and over while its section is up. */
 function Recording() {
   const { id } = useView();
   const here = id === "p-pathfinder";
