@@ -541,7 +541,7 @@ mark {
   background: linear-gradient(90deg, var(--cover) 26%, transparent 60%);
 }
 .project .page-scroll {
-  padding: 92px clamp(24px, 3.4vw, 64px) 84px clamp(24px, 5vw, 96px);
+  padding: 112px clamp(24px, 3.4vw, 64px) 112px clamp(24px, 5vw, 96px);
 }
 .project-in {
   display: grid;
@@ -845,7 +845,7 @@ mark {
 
 @media (width > 920px) and (height <= 760px) {
   .project .page-scroll {
-    padding-block: 86px 78px;
+    padding-block: 96px 112px;
   }
   .project h2 {
     font-size: min(4.7vw, 60px);
@@ -897,7 +897,7 @@ mark {
     opacity: 0.96;
   }
   .project .page-scroll {
-    padding: 78px 22px 84px;
+    padding: 84px 22px 112px;
   }
   .project-in {
     grid-template-columns: minmax(0, 1fr);
@@ -976,7 +976,7 @@ mark {
 }
 @media (width <= 920px) and (height <= 780px) {
   .project .page-scroll {
-    padding: 70px 22px 76px;
+    padding: 84px 22px 112px;
   }
   .project h2 {
     font-size: 34px;
@@ -1837,7 +1837,7 @@ mark {
 }
 @media (width > 920px) {
   #more .page-scroll {
-    padding: 92px clamp(24px, 5vw, 96px) 84px;
+    padding: 92px clamp(24px, 5vw, 96px) 112px;
   }
 }
 @media (width > 920px) and (height <= 760px) {
@@ -1871,7 +1871,6 @@ mark {
   grid-template: auto auto minmax(150px, 1fr) auto auto / minmax(0, 1fr) auto;
   gap: 0 40px;
   max-width: 1640px;
-  min-height: calc(100svh - 220px);
   margin-inline: auto;
 }
 /* Fixed: the page turns, from the button outwards. */
@@ -1930,7 +1929,7 @@ mark {
 .lab-picture {
   position: relative;
   grid-column: 1 / -1;
-  min-height: 0;
+  min-height: clamp(220px, 27vw, 420px);
   overflow: hidden;
 }
 .lab-picture canvas {
@@ -2049,16 +2048,18 @@ mark {
 }
 @media (width > 920px) {
   #checks .page-scroll {
-    padding: 104px clamp(24px, 5vw, 88px) 84px;
+    padding: 104px clamp(24px, 5vw, 88px) 112px;
   }
   [data-step] #checks .page-body {
     height: 100%;
+  }
+  [data-step] .lab-picture {
     min-height: 0;
   }
 }
 @media (width > 920px) and (height <= 760px) {
   #checks .page-scroll {
-    padding-block: 84px 72px;
+    padding-block: 84px 112px;
   }
   #checks h2 {
     font-size: 40px;
@@ -2083,11 +2084,10 @@ mark {
 }
 @media (width <= 920px) {
   #checks .page-scroll {
-    padding: 84px 20px 88px;
+    padding: 84px 20px 112px;
   }
   #checks .page-body {
     grid-template: auto auto auto minmax(180px, 1fr) auto auto auto / minmax(0, 1fr);
-    min-height: calc(100svh - 172px);
   }
   #checks .page-body > * {
     grid-column: 1;
@@ -4012,7 +4012,7 @@ mark {
 }
 @media (width > 920px) and (height <= 760px) {
   #contact .page-scroll {
-    padding-block: 84px 80px;
+    padding-block: 84px 112px;
   }
   .contact-wave {
     display: none;
@@ -4020,7 +4020,7 @@ mark {
 }
 @media (width <= 920px) {
   #contact .page-scroll {
-    padding-block: 84px 84px;
+    padding-block: 84px 112px;
   }
   #contact h2 {
     font-size: clamp(30px, 9.5vw, 76px);

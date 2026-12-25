@@ -62,6 +62,8 @@ function room(i: number, dir: number) {
 }
 
 function nearest() {
+  // The last section can be too short to reach the line the others cross.
+  if (!stepped() && window.scrollY > 0 && window.innerHeight + window.scrollY >= root().scrollHeight - 2) return pages.length - 1;
   const y = window.scrollY + (stepped() ? 0 : window.innerHeight / 3);
   let best = 0;
   pages.forEach((p, i) => {
@@ -84,9 +86,17 @@ let tall = 0;
 // The section a link brought up, until the visitor moves: on the ordinary page
 // a demo loading above it would push it away.
 let kept: HTMLElement | null = null;
+let keptAt = 0;
 const letGo = () => {
   kept = null;
 };
+/* Where a section sits at the top of the screen, or as near as the end of the
+   page allows. */
+const topOf = (page: HTMLElement) => Math.min(page.offsetTop, root().scrollHeight - window.innerHeight);
+function keep(page: HTMLElement) {
+  kept = page;
+  keptAt = topOf(page);
+}
 
 const at = () => goal ?? current;
 
@@ -321,7 +331,7 @@ export function jumpTo(id: string) {
   enter(i, 1);
   focusOn(pages[i]);
   land(i);
-  kept = pages[i];
+  keep(pages[i]);
 }
 
 /* ---- Input ---- */
@@ -460,7 +470,10 @@ function onResize() {
    shrink every section with no resize event: stay on the same one. */
 function onContent() {
   if (stepped() && goal === null && pages.length && pages[current].offsetHeight !== tall) land(current);
-  if (!stepped() && kept) window.scrollTo({ top: kept.offsetTop, behavior: "instant" });
+  if (!stepped() && kept) {
+    keptAt = topOf(kept);
+    window.scrollTo({ top: keptAt, behavior: "instant" });
+  }
   update();
   // A section that scrolls must be reachable by keyboard.
   document.querySelectorAll<HTMLElement>(".page-scroll, [data-panels] > *").forEach((s) => {
@@ -496,6 +509,9 @@ export function startStepScroll() {
   // Without scrollend, a pause in the scrolling stands in for it.
   let idle = 0;
   const onScroll = () => {
+    // Moved with nothing loading: the scrollbar or find in page, which no
+    // input event tells of.
+    if (kept && topOf(kept) === keptAt && Math.abs(window.scrollY - keptAt) > 2) letGo();
     update();
     if ("onscrollend" in document) return;
     clearTimeout(idle);
@@ -512,7 +528,7 @@ export function startStepScroll() {
   const linked = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
   if (!wasStepped && stepped()) linked?.scrollIntoView({ behavior: "instant" });
   // Not on Back or a reload, where the browser returns to the exact place.
-  if (linked && Math.abs(linked.getBoundingClientRect().top) < 2) kept = linked;
+  if (linked && Math.abs(linked.getBoundingClientRect().top) < 2) keep(linked);
   current = nearest();
   onResize();
   followOldAddress();
@@ -520,18 +536,10 @@ export function startStepScroll() {
   mq.addEventListener("change", sync);
   const hands = ["wheel", "touchstart", "pointerdown", "keydown"];
   hands.forEach((e) => window.addEventListener(e, letGo, { passive: true, capture: true }));
-  window.addEventListener("wheel", onWheel, { passive: false });
-  window.addEventListener("touchstart", onTouchStart, { passive: true });
-  window.addEventListener("touchmove", onTouchMove, { passive: false });
-  window.addEventListener("touchend", onTouchEnd, { passive: true });
-  window.addEventListener("touchcancel", onTouchEnd, { passive: true });
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("scrollend", settle);
   window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("hashchange", followOldAddress);
-  document.addEventListener("focusin", onFocusIn);
-  document.addEventListener("click", onClick);
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  if (STEP_SCROLL) listen();
   return () => {
     clearTimeout(idle);
     content.disconnect();
@@ -541,18 +549,10 @@ export function startStepScroll() {
     mq.removeEventListener("change", sync);
     hands.forEach((e) => window.removeEventListener(e, letGo, { capture: true }));
     letGo();
-    window.removeEventListener("wheel", onWheel);
-    window.removeEventListener("touchstart", onTouchStart);
-    window.removeEventListener("touchmove", onTouchMove);
-    window.removeEventListener("touchend", onTouchEnd);
-    window.removeEventListener("touchcancel", onTouchEnd);
-    window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("scrollend", settle);
     window.removeEventListener("resize", onResize);
     window.removeEventListener("hashchange", followOldAddress);
-    document.removeEventListener("focusin", onFocusIn);
-    document.removeEventListener("click", onClick);
     document.removeEventListener("scroll", onScroll, { capture: true });
+    unlisten();
     root().removeAttribute("data-step");
     pages.forEach((p) => p.removeAttribute("data-in"));
     goal = null;
@@ -561,4 +561,29 @@ export function startStepScroll() {
     pages = [];
     setView(NOWHERE);
   };
+}
+
+/* The input stepping takes over. Never attached to an ordinary page, where
+   the wheel, touch and keys are the browser's alone. */
+function listen() {
+  window.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("touchstart", onTouchStart, { passive: true });
+  window.addEventListener("touchmove", onTouchMove, { passive: false });
+  window.addEventListener("touchend", onTouchEnd, { passive: true });
+  window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("scrollend", settle);
+  document.addEventListener("focusin", onFocusIn);
+  document.addEventListener("click", onClick);
+}
+function unlisten() {
+  window.removeEventListener("wheel", onWheel);
+  window.removeEventListener("touchstart", onTouchStart);
+  window.removeEventListener("touchmove", onTouchMove);
+  window.removeEventListener("touchend", onTouchEnd);
+  window.removeEventListener("touchcancel", onTouchEnd);
+  window.removeEventListener("keydown", onKeyDown);
+  window.removeEventListener("scrollend", settle);
+  document.removeEventListener("focusin", onFocusIn);
+  document.removeEventListener("click", onClick);
 }
