@@ -1,4 +1,4 @@
-import { expect, type CDPSession, type Page } from "@playwright/test";
+import { expect, type CDPSession, type Locator, type Page } from "@playwright/test";
 
 /* A visitor who has already seen the opening and Aris's hello, which would
    otherwise sit over what a test clicks. Each has its own tests
@@ -14,6 +14,15 @@ export async function home(page: Page) {
   await page.goto("/");
   await expect(page.locator("html[data-at]")).toHaveCount(1);
 }
+
+/* Waits until nothing inside is still sliding into place. On a slow machine a
+   click can otherwise start on one thing and end on another, or make
+   Playwright scroll the page to reach its target. */
+export const settled = (target: Locator) =>
+  target.evaluate(async (el) => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished));
+  });
 
 /* A finger, as the browser hears it. */
 export async function drag(cdp: CDPSession, from: [number, number], to: [number, number], ms = 160) {

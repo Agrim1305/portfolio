@@ -126,17 +126,21 @@ test.describe("wheel and trackpad", () => {
   test("the section above holds still while the next rises over it", async ({ page }) => {
     await open(page, "/#certs");
     await expectAt(page, "certs");
-    await page.keyboard.press("ArrowDown");
-    const seen = await page.evaluate(async () => {
+    // Watching starts before the key and ends when the next one has landed, so
+    // a slow machine can't miss the move.
+    const watching = page.evaluate(async () => {
       const top = document.getElementById("certs")!;
       const next = document.getElementById("mentorship")!;
       const out: number[][] = [];
-      for (let i = 0; i < 30; i++) {
-        await new Promise((r) => requestAnimationFrame(r));
+      const stop = performance.now() + 5000;
+      while (next.getBoundingClientRect().top > 0 && performance.now() < stop) {
         out.push([top.getBoundingClientRect().top, next.getBoundingClientRect().top]);
+        await new Promise((r) => requestAnimationFrame(r));
       }
       return out;
     });
+    await page.keyboard.press("ArrowDown");
+    const seen = await watching;
     expect(seen.some(([, y]) => y > 50 && y < 800)).toBe(true);
     for (const [y] of seen) expect(Math.abs(y)).toBeLessThan(1);
     await expectAt(page, "mentorship");

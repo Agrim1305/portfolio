@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { OPENERS } from "../src/lib/written-answers";
-import { home, returning } from "./visit";
+import { home, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -66,9 +66,13 @@ test.describe("the docked cloud", () => {
 
     await page.keyboard.press("Home");
     await expect(page.locator("html")).toHaveAttribute("data-at", "top");
-    await expect.poll(async () => Math.abs((await box(page, "button.dock")).x - slot.x)).toBeLessThan(1);
-    const back = await box(page, "button.dock");
-    for (const k of ["x", "y", "width"] as const) expect(Math.abs(back[k] - slot[k])).toBeLessThan(1);
+    // All three at once: its place can be right a frame before its size is.
+    await expect
+      .poll(async () => {
+        const back = await box(page, "button.dock");
+        return Math.max(...(["x", "y", "width"] as const).map((k) => Math.abs(back[k] - slot[k])));
+      })
+      .toBeLessThan(1);
     await expect(card).toHaveCSS("opacity", "1");
     await expect(card).toHaveCSS("transform", "none");
     await expect.poll(() => box(page, "#ask-card")).toEqual(cardAtTop);
@@ -594,10 +598,12 @@ test("certifications are four cards in a wallet: picking one shows who gave it, 
   await page.keyboard.press("Enter");
   await expect(cards.nth(3)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".cert-detail").getByRole("heading")).toHaveText("Partnering with AI in the Workplace");
+  await settled(wallet);
   await cards.nth(1).click({ position: { x: 40, y: 20 } });
   await expect(page.locator(".cert-detail")).toContainText("Job simulation, 2026");
   await expect(page.getByRole("link", { name: "Verify on LinkedIn" })).toHaveAttribute("href", /linkedin\.com/);
   // No name is cut off by the pocket.
+  await settled(wallet);
   const pocket = (await wallet.getByText("Agrim Sharma").boundingBox())!.y;
   const last = await cards.last().evaluate((el) => {
     const r = document.createRange();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mergerStory } from "../src/lib/stories";
-import { home, returning } from "./visit";
+import { home, returning, settled } from "./visit";
 
 /* "How I built it" opens a story in a window over the page. Each button is a
    link to the same story as a page of its own. */
@@ -166,15 +166,18 @@ test("with a modifier key held, the button is an ordinary link", async ({ page, 
   test.skip(isMobile, "a keyboard is a desktop input");
   await home(page);
   await page.goto("/#p-metaplay");
-  const [tab] = await Promise.all([
-    context.waitForEvent("page"),
+  await expect(page.locator("html[data-at='p-metaplay']")).toHaveCount(1);
+  await settled(page.locator("#p-metaplay .project-links"));
+  // The new tab asking for the page, not the tab itself: on a slow machine
+  // Playwright sometimes never reports a tab that did open.
+  await Promise.all([
+    context.waitForEvent("request", (r) => r.isNavigationRequest() && r.url().endsWith("/projects/metaplay")),
     // Held as long as a finger holds it: Chromium sometimes drops the new tab
     // when the press and the release share a millisecond.
     page.getByRole("link", { name: "How I built it: MetaPlay" }).click({ modifiers: ["ControlOrMeta"], delay: 80 }),
   ]);
-  // A background tab loads slowly beside other tests.
-  await expect(tab).toHaveURL(/\/projects\/metaplay$/, { timeout: 15_000 });
-  await expect(tab.getByRole("heading", { level: 1, name: "MetaPlay" })).toBeVisible();
+  // It opened beside this page, which stayed as it was.
+  await expect(page).toHaveURL(/\/#p-metaplay$/);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
 });
 
