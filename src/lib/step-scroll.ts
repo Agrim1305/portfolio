@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { newWheelState, readWheel } from "./gesture.ts";
+import { clearScene, drawScene, stageScene, type Scene } from "./scene.ts";
 import { ROLE_STORY, sectionFor, sections } from "./sections.ts";
 import { STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
 
@@ -7,7 +8,7 @@ const root = () => document.documentElement;
 const stepped = () => "step" in root().dataset;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---- What the top bar and the "next" button follow ---- */
+/* ---- What the top bar and the arrow button follow ---- */
 
 type View = {
   id: string | null;
@@ -72,9 +73,15 @@ function nearest() {
 
 /* ---- Moving ---- */
 
+const MOVE_MS = 900;
 let frame = 0;
+/* A move between two scenes: `k` runs from 0, still in `from`, to 1, in `to`.
+   The later scene always lies over the earlier one, so `opens` is whichever of
+   the two is further down, opening on the way down and closing on the way up. */
+type Move = { from: number; to: number; k: number; opens: Scene };
+let move: Move | null = null;
 // The section a step is heading for, how far along it is, and when the last
-// one landed.
+// one landed. While a finger holds a move there is no goal yet.
 let goal: number | null = null;
 let progress = 1;
 let landed = -Infinity;
@@ -91,11 +98,10 @@ const letGo = () => {
 const at = () => goal ?? current;
 
 function update() {
-  if (!pages.length) return;
+  if (!pages.length || (move && goal === null)) return;
   if (goal === null) current = nearest();
   const i = at();
   const more = stepped() && room(i, 1);
-  scroller(i)?.toggleAttribute("data-more", more);
   const rest = stepped() && goal === null && Math.abs(pages[i].offsetTop - window.scrollY) < 2;
   pages.forEach((p, j) => p.toggleAttribute("data-rest", rest && j === i));
   if (goal === null) pages[i].dataset.in = "";
@@ -105,53 +111,57 @@ function update() {
   setView({ id: pages[i].id, more, panel, panelsLeft: row ? row.children.length - 1 - panel : 0 });
 }
 
-// Starts at once and lands softly: x1 .3, y1 .16, x2 .12, y2 1.
+// Starts at once and lands softly: x1 .3, y1 .1, x2 .3, y2 1.
 function curve(x: number) {
   const bez = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
   let t = x;
   for (let i = 0; i < 6; i++) {
-    const slope = 0.9 * (1 - t) ** 2 - 1.08 * (1 - t) * t + 2.64 * t * t;
-    t = clamp(t - (bez(0.3, 0.12, t) - x) / (slope || 1), 0, 1);
+    const slope = 0.9 * (1 - t) ** 2 + 2.1 * t * t;
+    t = clamp(t - (bez(0.3, 0.3, t) - x) / (slope || 1), 0, 1);
   }
-  return bez(0.16, 1, t);
+  return bez(0.1, 1, t);
 }
 
-/* While a step moves, the section at the top of the screen holds still and
-   the next one rises over it. Only then: at rest every section sits in the
-   page's normal flow, which is what lets find in page, anchors and Tab reach
-   sections above as well as below. */
-function hold(y: number | null) {
-  pages.forEach((p) => {
-    const past = y === null ? 0 : y - p.offsetTop;
-    const under = past > 0 && past < p.offsetHeight;
-    const grows = "grow" in p.dataset && past < 0 && past > -window.innerHeight;
-    p.style.transform = under || grows ? `translateY(${past}px)` : "";
-    if ("grow" in p.dataset) grow(p, grows ? 1 + past / window.innerHeight : 1);
-    // It is on screen enough for its words to start arriving.
-    if (y !== null && Math.abs(past) < window.innerHeight * 0.6) p.dataset.in = "";
-  });
+/* Draws a move at `k`. Both scenes are held at the top of the screen while the
+   page scrolls from one to the other underneath, since Aris flies by the
+   page's scroll position. Only then: at rest every section sits in the page's
+   normal flow, which is what lets find in page, anchors and Tab reach sections
+   above as well as below. */
+function draw(k: number) {
+  if (!move) return;
+  move.k = k;
+  const [a, b] = [pages[move.from], pages[move.to]];
+  const y = a.offsetTop + (b.offsetTop - a.offsetTop) * k;
+  window.scrollTo({ top: y, behavior: "instant" });
+  for (const p of [a, b]) p.style.transform = `translateY(${y - p.offsetTop}px)`;
+  drawScene(move.opens, move.to > move.from ? k : 1 - k);
+  // It is on screen enough for what is in it to start.
+  if (k > 0.4) b.dataset.in = "";
 }
 
-/* A section that grows out of a card in the one above: `t` runs from 0, the
-   card, to 1, the whole screen. The section holds still at the top of the
-   screen and a window over it opens, so nothing inside is stretched. */
-function grow(p: HTMLElement, t: number) {
-  const inside = p.firstElementChild as HTMLElement;
-  if (t >= 1) {
-    p.style.clipPath = p.style.opacity = inside.style.opacity = inside.style.scale = "";
-    return;
-  }
-  const card = document.querySelector(p.dataset.grow!)!.getBoundingClientRect();
-  const e = t * t * (3 - 2 * t);
-  const away = 1 - e;
-  // Below the fold on a short screen: from the edge nearest to it.
-  const top = Math.min(card.top, window.innerHeight - 40);
-  const bottom = Math.max(0, window.innerHeight - card.bottom);
-  p.style.clipPath = `inset(${top * away}px ${(window.innerWidth - card.right) * away}px ${bottom * away}px ${card.left * away}px round ${26 * away}px)`;
-  p.style.opacity = `${clamp(t / 0.07, 0, 1)}`;
-  inside.style.opacity = `${clamp((t - 0.16) / 0.5, 0, 1)}`;
-  inside.style.scale = `${0.9 + 0.1 * e}`;
+function begin(to: number) {
+  halt();
+  const from = current;
+  // A link can lead far: the scenes on the way stay out of it.
+  pages.slice(Math.min(from, to) + 1, Math.max(from, to)).forEach((p) => (p.style.visibility = "hidden"));
+  move = { from, to, k: 0, opens: stageScene(pages[Math.max(from, to)]) };
+  draw(0);
 }
+
+/* Finishes a move from wherever it is: on to its scene, or back to the one it
+   came from. */
+function finish(on: boolean) {
+  if (!move) return;
+  cancelAnimationFrame(frame);
+  const { from, to, k } = move;
+  const end = on ? 1 : 0;
+  goal = on ? to : from;
+  run(Math.max(260, MOVE_MS * Math.abs(end - k)), (p) => draw(k + (end - k) * p), () => land(on ? to : from));
+  update();
+}
+const goingTo = () => (move && goal !== null ? Math.sign(goal - (goal === move.to ? move.from : move.to)) : 0);
+/* Turns a move round, whichever way it was going. */
+const turnBack = () => finish(goal === move!.from);
 
 /* Runs one move, along the curve. */
 function run(duration: number, draw: (k: number) => void, end: () => void) {
@@ -170,13 +180,17 @@ function run(duration: number, draw: (k: number) => void, end: () => void) {
 /* Drops whatever is moving. A row left part way snaps to its nearest panel. */
 function halt() {
   cancelAnimationFrame(frame);
+  if (move) {
+    clearScene(move.opens);
+    pages.forEach((p) => (p.style.transform = p.style.visibility = ""));
+    move = null;
+  }
   if (turningTo !== null) rowOf(at())!.style.scrollSnapType = "";
   turningTo = null;
 }
 
 function land(i: number) {
   halt();
-  hold(null);
   window.scrollTo({ top: pages[i].offsetTop, behavior: "instant" });
   goal = null;
   progress = 1;
@@ -187,22 +201,10 @@ function land(i: number) {
 }
 
 function glide(i: number) {
-  halt();
-  const from = window.scrollY;
-  const to = pages[i].offsetTop;
-  if (reduced() || Math.abs(to - from) < 2) return land(i);
-  const screens = Math.abs(to - from) / window.innerHeight;
-  goal = i;
-  run(
-    Math.min(1700, 860 + Math.max(0, screens - 1) * 90),
-    (k) => {
-      const y = from + (to - from) * k;
-      window.scrollTo({ top: y, behavior: "instant" });
-      hold(y);
-    },
-    () => land(i),
-  );
-  update();
+  if (goal !== null) land(goal);
+  if (reduced() || i === current) return land(i);
+  begin(i);
+  finish(true);
 }
 
 /* Turns the section on screen to one of its panels. */
@@ -214,6 +216,10 @@ export function turn(panel: number) {
   const from = row.scrollLeft;
   const to = panel * row.clientWidth;
   if (Math.abs(to - from) < 2) return;
+  if (reduced()) {
+    row.scrollTo({ left: to, behavior: "instant" });
+    return land(i);
+  }
   // Snapping would fight every frame.
   row.style.scrollSnapType = "none";
   turningTo = panel;
@@ -221,10 +227,10 @@ export function turn(panel: number) {
   // Built on court changes in place: the old chapter fades, then the new one is
   // there and its own CSS brings it in.
   const inPlace = "inPlace" in row.dataset;
-  const draw = (k: number) =>
+  const slideRow = (k: number) =>
     row.scrollTo({ left: inPlace ? (k < 0.5 ? from : to) : from + (to - from) * k, behavior: "instant" });
-  run(860, draw, () => {
-    draw(1);
+  run(860, slideRow, () => {
+    slideRow(1);
     land(i);
   });
   update();
@@ -265,6 +271,7 @@ function slide(delta: number) {
   }
   slideTo = clamp(slideTo + delta, 0, s.scrollHeight - s.clientHeight);
   if (slideFrame) return;
+  if (reduced()) return void (s.scrollTop = slideTo);
   let last = 0;
   const tick = (now: number) => {
     const dt = Math.min(40, now - (last || now - 16));
@@ -283,7 +290,7 @@ function slide(delta: number) {
   slideFrame = requestAnimationFrame(tick);
 }
 
-/* The "next" button: more of this section, then the next, then the top. */
+/* The arrow button: more of this section, then the next, then the top. */
 export function next() {
   if (room(at(), 1)) slide(scroller(at())!.clientHeight * 0.78);
   else if (at() === pages.length - 1 && !view.panelsLeft) glide(0);
@@ -300,7 +307,7 @@ function focusOn(page: HTMLElement) {
 }
 
 /* On a short screen a demo's answer starts below the edge, so pressing one of
-   its buttons brings the answer up, clear of the fade there, but never so far
+   its buttons brings the answer up, clear of the arrow there, but never so far
    that the buttons go under the bar at the top. */
 export function bringUp(answer: Element | null, buttons?: Element) {
   if (!answer) return;
@@ -346,34 +353,59 @@ function onWheel(e: WheelEvent) {
   const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1);
   const act = readWheel(wheel, e.timeStamp, delta, {
     busy: covered() || spent || (goal !== null && progress < 0.72),
+    going: goingTo(),
     sinceLanding: goal === null ? e.timeStamp - landed : null,
     room: room(at(), Math.sign(delta)),
   });
+  if (act === "back") turnBack();
   if (act === "step") step(Math.sign(delta));
   if (act === "inner") slide(delta);
 }
 
-// A swipe: undecided until the finger moves, then ours (one step), or the
-// browser's (scrolling inside a section, or anything sideways).
+// A swipe: undecided until the finger moves, then ours, or the browser's
+// (scrolling inside a section, or anything sideways). Ours holds the next scene
+// for as long as the finger is down, and letting go finishes the move, or puts
+// it back if the finger was on its way back.
 const SWIPE_PX = 22;
-let touch: { x: number; y: number; mode: "new" | "ours" | "stepped" | "theirs" } | null = null;
+// How much of the screen a finger crosses to bring a scene all the way in.
+const REACH = 0.7;
+const FLING = 0.1; // px a ms
+type Touch = {
+  x: number;
+  y: number;
+  mode: "new" | "ours" | "holding" | "done" | "theirs";
+  dir: number;
+  last: { y: number; time: number };
+  /** Pixels a millisecond, positive towards the next scene. */
+  speed: number;
+};
+let touch: Touch | null = null;
 
+function letGoOfScene() {
+  if (touch?.mode !== "holding" || !move || goal !== null) return;
+  const far = (touch.y - touch.last.y) * touch.dir > SWIPE_PX;
+  const speed = touch.speed * touch.dir;
+  finish(far && speed > -FLING && (speed > FLING || move.k > 0.3));
+}
 function onTouchStart(e: TouchEvent) {
+  letGoOfScene();
+  const { clientX: x, clientY: y } = e.touches[0];
   touch =
     e.touches.length > 1 || elsewhere() || covered() || scrollsItself(e.target)
       ? null
-      : { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: "new" };
+      : { x, y, mode: "new", dir: 0, last: { y, time: e.timeStamp }, speed: 0 };
 }
 function onTouchMove(e: TouchEvent) {
   if (!touch || touch.mode === "theirs") return;
-  const dx = touch.x - e.touches[0].clientX;
-  const dy = touch.y - e.touches[0].clientY;
+  const { clientX, clientY } = e.touches[0];
+  const dx = touch.x - clientX;
+  const dy = touch.y - clientY;
   const dir = Math.sign(dy);
   if (touch.mode === "new") {
     if (!dx && !dy) return;
     const sideways = Math.abs(dx) > Math.abs(dy) * 1.2;
     // Pulling down on the first screen is the browser's refresh.
-    const refresh = dir < 0 && at() === 0;
+    const refresh = dir < 0 && at() === 0 && !move;
     if (sideways || refresh || (goal === null && room(at(), dir))) {
       touch.mode = "theirs";
       return;
@@ -381,14 +413,45 @@ function onTouchMove(e: TouchEvent) {
     touch.mode = "ours";
   }
   if (e.cancelable) e.preventDefault();
-  if (touch.mode === "ours" && Math.abs(dy) > SWIPE_PX && (goal === null || progress > 0.72)) {
-    touch.mode = "stepped";
-    step(dir);
+  const ms = e.timeStamp - touch.last.time;
+  if (ms > 0) {
+    touch.speed += ((touch.last.y - clientY) / ms - touch.speed) * (1 - Math.exp(-ms / 40));
+    touch.last = { y: clientY, time: e.timeStamp };
   }
+  if (touch.mode === "ours" && dir) take(touch, dir, Math.abs(dy));
+  // Dropped by something else, such as the screen turning.
+  if (touch.mode === "holding" && move && goal === null) draw(clamp((dy * touch.dir) / (window.innerHeight * REACH), 0, 1));
 }
-const onTouchEnd = () => {
+/* The first thing a swipe of ours does: turns a move round, turns a panel, or
+   takes hold of the next scene. */
+function take(touch: Touch, dir: number, far: number) {
+  if (move && goingTo() === -dir) {
+    if (far <= SWIPE_PX) return;
+    touch.mode = "done";
+    return turnBack();
+  }
+  if (goal !== null) {
+    if (progress <= 0.72) return;
+    land(goal);
+  }
+  const to = current + dir;
+  const row = rowOf(current);
+  const turns = row && panelOf(row) + dir >= 0 && panelOf(row) + dir < row.children.length;
+  if (turns || reduced()) {
+    if (far <= SWIPE_PX) return;
+    touch.mode = "done";
+    return step(dir);
+  }
+  if (to < 0 || to >= pages.length) return;
+  enter(to, dir);
+  touch.mode = "holding";
+  touch.dir = dir;
+  begin(to);
+}
+function onTouchEnd() {
+  letGoOfScene();
   touch = null;
-};
+}
 
 const KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1 };
 const SIDE_KEYS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
@@ -412,6 +475,7 @@ function onKeyDown(e: KeyboardEvent) {
   if (!dir || (e.key === " " && t?.closest("button, a, summary"))) return;
   if (e.key === " " && e.shiftKey) dir = -1;
   e.preventDefault();
+  if (move && goingTo() === -dir) return e.repeat ? undefined : turnBack();
   if (goal !== null && progress < 0.72) return;
   if (!room(at(), dir)) {
     // A key held down stops at the section's edge, like a swipe.
@@ -446,8 +510,8 @@ function onClick(e: MouseEvent) {
    finishes arriving. */
 function settle() {
   if (goal !== null || touch || elsewhere() || covered()) return;
-  const i = nearest();
-  if (Math.abs(pages[i].offsetTop - window.scrollY) > 3) glide(i);
+  const { offsetTop } = pages[nearest()];
+  if (Math.abs(offsetTop - window.scrollY) > 3) window.scrollTo({ top: offsetTop, behavior: reduced() ? "instant" : "smooth" });
 }
 
 function onResize() {
@@ -459,7 +523,7 @@ function onResize() {
    Safari on an iPhone can lay the page out before its bars have a place, then
    shrink every section with no resize event: stay on the same one. */
 function onContent() {
-  if (stepped() && goal === null && pages.length && pages[current].offsetHeight !== tall) land(current);
+  if (stepped() && goal === null && !move && pages.length && pages[current].offsetHeight !== tall) land(current);
   if (!stepped() && kept) window.scrollTo({ top: kept.offsetTop, behavior: "instant" });
   update();
   // A section that scrolls must be reachable by keyboard.
@@ -488,7 +552,7 @@ export function startStepScroll() {
   const mq = window.matchMedia(STEP_QUERY);
   const sync = () => {
     const i = at();
-    if (goal !== null) land(i);
+    if (move || goal !== null) land(i);
     root().toggleAttribute("data-step", STEP_SCROLL && mq.matches);
     current = i;
     onResize();
@@ -537,7 +601,6 @@ export function startStepScroll() {
     content.disconnect();
     halt();
     cancelAnimationFrame(slideFrame);
-    hold(null);
     mq.removeEventListener("change", sync);
     hands.forEach((e) => window.removeEventListener(e, letGo, { capture: true }));
     letGo();

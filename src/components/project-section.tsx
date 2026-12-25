@@ -51,7 +51,7 @@ export function ProjectLinks({ project }: { project: Project }) {
   const name = shortTitle(project);
   const links = [...project.links].sort((a, b) => Number(b.accent ?? 0) - Number(a.accent ?? 0));
   return (
-    <div className="project-links arrive" style={{ "--i": 1 } as React.CSSProperties}>
+    <div className="project-links">
       <a
         href={caseStudyPath(project.slug)}
         data-expand={project.slug}
@@ -111,13 +111,13 @@ export function ProjectSection({ project }: { project: Project }) {
             <Typed section={id} className="project-line">
               {line}
             </Typed>
-            <p className="project-about arrive">{marked(project.telling.about, project.telling.mark)}</p>
-            <p className="project-number arrive">
+            <p className="project-about">{marked(project.telling.about, project.telling.mark)}</p>
+            <p className="project-number">
               <b>{number.value}</b> <span>{number.label}</span>
             </p>
             <ProjectLinks project={project} />
           </div>
-          <div className="project-demo arrive" style={{ "--i": 1 } as React.CSSProperties}>
+          <div className="project-demo" data-visual>
             {project.growth && project.media ? (
               <Client media={project.media} growth={project.growth} />
             ) : (

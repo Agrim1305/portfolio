@@ -32,7 +32,7 @@ export function Mentorship() {
       <p className="mentor-intro">
         My university matched me with Bart, an analyst at Google Threat Intelligence. Three habits stayed with me.
       </p>
-      <div className="bento">
+      <div className="bento" data-visual>
         <figure>
           <Image
             src="/images/google/09-with-bart.webp"

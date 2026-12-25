@@ -191,7 +191,7 @@ export function Court() {
   const loading = here || id === "mentorship" ? "eager" : "lazy";
   return (
     <section id="court" aria-labelledby="court-title" className="page" data-chapter={at || undefined}>
-      <div className="court-scene">
+      <div className="court-scene" data-visual>
         <Image src="/images/court/arena.webp" alt="" fill sizes="(min-aspect-ratio: 8/5) 100vw, 160vh" loading={loading} />
       </div>
       <div data-panels data-in-place className="court-panels">

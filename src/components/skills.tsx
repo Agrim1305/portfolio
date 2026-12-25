@@ -103,7 +103,7 @@ export function Skills() {
             </li>
           ))}
         </ul>
-        <div className="skills-cards" data-panels>
+        <div className="skills-cards" data-panels data-visual>
           {SKILLS.map((skill, i) => (
             <Card key={skill.name} skill={skill} demo={DEMOS[i]} />
           ))}
