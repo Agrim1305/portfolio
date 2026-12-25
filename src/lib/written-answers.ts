@@ -71,7 +71,7 @@ export const ON_SECTION: Record<string, OnSection> = {
       },
       {
         q: "Why does keeping it live matter?",
-        a: "Most course projects stop when the course does. He came back to this one alone, fixed it, and has kept it going through two forced hosting moves.",
+        a: "The course ended and the project went offline. He came back to it alone, fixed it, and has kept it going through two forced hosting moves.",
       },
     ],
   },
@@ -111,7 +111,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     questions: [
       {
         q: "Who built you?",
-        a: "Agrim did. I answer from what he wrote about himself. If it is not in there, I am told to say I do not know.",
+        a: "Agrim did. I am told to answer only from his notes, and to say so when something is not in there. I can still mix things up, so check anything important with him.",
         point: ".more > li:first-child h3",
       },
       {

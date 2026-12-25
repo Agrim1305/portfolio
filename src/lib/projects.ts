@@ -121,7 +121,7 @@ export type Project = Star & {
    Tests parked with `test.fixme` run nowhere, and `screenshots.spec.ts`
    is a tool, so neither is counted. Aris's card and
    story, and What I can do, quote it; update it here when the suite changes. */
-export const E2E_TESTS = 280;
+export const E2E_TESTS = 503;
 
 export const projects: Project[] = [
   {
@@ -1161,18 +1161,20 @@ export function slugFromCaseStudyUrl(url: unknown, origin: string) {
 }
 
 /* Plain-text rendering of a Star for the chat assistant. */
-export function starAsKnowledge(s: Star): string[] {
+/* Every part carries the name of what it belongs to: they say "the app" and
+   "the summary", and Aris once told one project's story as another's. */
+export function starAsKnowledge(s: Star, name: string): string[] {
   const lines = [
-    `Situation: ${s.situation}`,
+    `Situation (${name}): ${s.situation}`,
     "",
-    `Task: ${s.task}`,
+    `Task (${name}): ${s.task}`,
     "",
-    `Actions: ${s.actions.map((a, i) => `${i + 1}. ${a.title} ${a.detail}`).join(" ")}`,
+    `Actions (${name}): ${s.actions.map((a, i) => `${i + 1}. ${a.title} ${a.detail}`).join(" ")}`,
     "",
-    `Result: ${s.result}`,
+    `Result (${name}): ${s.result}`,
   ];
-  if (s.deepDive) lines.push("", `Deep dive, ${s.deepDive.title}: ${s.deepDive.body.join(" ")}`);
-  if (s.learned) lines.push("", `What he learned: ${s.learned}`);
+  if (s.deepDive) lines.push("", `Deep dive (${name}), ${s.deepDive.title}: ${s.deepDive.body.join(" ")}`);
+  if (s.learned) lines.push("", `What he learned (${name}): ${s.learned}`);
   return lines;
 }
 
@@ -1187,9 +1189,9 @@ export function projectAsKnowledge(p: Project): string {
     ...(p.privateNote ? [`Source: ${p.privateNote}.`] : []),
     `Case study page: https://agrimsharma.com/projects/${p.slug}`,
     "",
-    `Summary: ${p.oneLiner}`,
+    `Summary (${p.title}): ${p.oneLiner}`,
     "",
-    ...starAsKnowledge(p),
+    ...starAsKnowledge(p, p.title),
   ].join("\n");
 }
 

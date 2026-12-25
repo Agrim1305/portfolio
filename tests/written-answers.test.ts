@@ -34,7 +34,7 @@ const NOTES: Record<string, string> = {
   checks: `5 ${engineeringAsKnowledge()} ${project("concurrent-video-player")}`,
   skills: "3", // the three it goes on to name
   certs: part("## Certifications"),
-  mentorship: part("- Career Access Mentoring Program"),
+  mentorship: part("## Mentorship"),
   court: part("### President, Adelaide University Tennis Club") + part("### Tennis Coach"),
   about: part("## Identity & Status"),
   contact: part("## Contact"),
@@ -83,6 +83,10 @@ test("the academy's dated clicks read as they do in his notes", () => {
 test("a wrong number is caught", () => {
   assert.throws(() => check("It raised eleven warnings.", NOTES["p-decision-guard"], "made up"));
   assert.throws(() => check("8 of 11 were right.", NOTES["p-decision-guard"], "made up"));
+});
+
+test("the notes compare Agrim with nobody", () => {
+  assert.doesNotMatch(kb, /\b(most|other|many|typical) (graduates|students|developers|candidates)\b/i);
 });
 
 test("the notes have every part filled in, and no dashes", () => {

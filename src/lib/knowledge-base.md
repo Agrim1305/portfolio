@@ -35,10 +35,10 @@ anyone can use it.
 In his final semester he interned on a voice AI prototype at Viemo Capital,
 and he recently delivered his first paid freelance project, a website and
 enquiry system for Adelaide Rising Stars Tennis Academy, delivered in three
-weeks. As of December 2026 it brings in 80+ Google Search clicks a month,
-its Google Business Profile has 10+ reviews, and it has helped win 10+ new
-clients. Clicks from Google Search went from 20 in the 28 days to 10 October
-to 83 in the 28 days to 22 December. The site has appeared in Google results
+weeks. As of December 2026 the website brings in 80+ Google Search clicks a
+month, and the website has helped win 10+ new clients. Separately, the
+academy's Google Business Profile has 10+ reviews. Clicks from Google Search
+went from 20 in the 28 days to 10 October to 83 in the 28 days to 22 December. The site has appeared in Google results
 3,600+ times since mid-September, Google search has sent it 220+ visits, and
 the academy's Google profile had 270+ views in November. He has also started
 two side products, Baseline (voice session logging for tennis coaches) and
@@ -74,18 +74,30 @@ Project details are generated from the site's project data.
 
 {{PROJECTS}}
 
-What Pacific Village Explorer's hackathon demo shipped: the island flood
-map (Christmas Island, Kiribati), with its sea-level timeline from 2026 to
-2100 and planning layers for future development, housing, farmland and
-adaptation. The village view that tracks houses, wells, farms and sacred
-sites one by one was designed but cut from the demo, and the AI
-recommendation engine Agrim built for it was cut with it, along with the
-engine's fallback (a fixed set of adaptation options for each type of
-asset, for when there is no API access). Richer prompt
-context (budget, available labour, IPCC AR6 and SPREP climate data) was
-researched and scoped as the next step, not shipped. Cutting the village
-view was a deliberate scope decision: it is what let the team ship a demo
-that worked inside the 44 hours.
+Pacific Village Explorer, what got how far:
+
+- In the demo: the island flood map (Christmas Island, Kiribati), with its
+  sea-level timeline from 2026 to 2100 and planning layers for future
+  development, housing, farmland and adaptation.
+- Built by Agrim, then cut from the demo: the AI recommendation engine, and
+  its fallback (a fixed set of adaptation options for each type of asset, for
+  when there is no API access).
+- Designed, then cut from the demo: the village view that tracks houses,
+  wells, farms and sacred sites one by one, which the engine was for.
+- Only planned, never built: richer prompt context (budget, available labour,
+  IPCC AR6 and SPREP climate data).
+
+Cutting the village view was a deliberate scope decision: it is what let the
+team ship a demo that worked inside the 44 hours.
+
+Pathfinder has two maps, and each has its own results:
+
+- Adelaide's streets, the real map: a median of 77% fewer junctions checked
+  than Dijkstra, a median answer in 0.13 ms, and 300 random walks checked
+  against NetworkX. The A* estimate there is the straight-line distance.
+- The original demo map, a grid with hills: 59% fewer nodes than Dijkstra,
+  and BFS taking 35% more effort. The Manhattan estimate, and a move costing 1
+  plus any climb, belong to this map only.
 
 ### What a visitor can try on this site
 
@@ -157,39 +169,65 @@ of it is live traffic, and it does not show how many real users the app has.
 
 {{ENGINEERING}}
 
-The whole sign-in makes 8 round trips to the database, one after another. The
-last step makes 6 of them. Agrim measured three fixes for that wait, and
-picked moving the database next to the app. He has not moved it yet, so the
-live app does not have that speed today. The limit on how many people sign in
-at once, the shared store and the shared count of wrong tries are built and
-tested, and switched off until the app needs them. The fix for one sign-in
-being used twice is part of the app, with nothing to switch on.
+Which MetaPlay fixes are on in the live app today:
+
+- On: only the fix for one sign-in being used twice. It is part of the app,
+  with nothing to switch on.
+- Built and tested, but switched off until the app needs them: the limit on
+  how many people sign in at once, the shared store with its clear error, and
+  the shared count of wrong tries.
+- Planned, not done: moving the database next to the app. The live app does
+  not have the 0.017 second speed today.
+
+Which test each MetaPlay number is from. They are separate tests, so never
+join them:
+
+- 0.65 seconds and 0.017 seconds: the last step of a sign-in, at 5 sign-ins a
+  second. The whole sign-in makes 8 round trips to the database, one after
+  another, and the last step makes 6 of them. Agrim measured three fixes for
+  that wait and picked moving the database.
+- 10 seconds and 0.6 seconds: a crowd, at 16 sign-ins a second.
+- 5 seconds and 0.015 seconds: the shared store going down.
+- 20 of 20 and 0 of 20: one sign-in sent twice at the same moment.
+- 80 tries and 20 tries: guessing against four copies of the app.
+- 1,200 simulated attacks, none of which got in: the passkey attack test, a
+  local benchmark. It does not measure speed.
 
 ---
 
 ## Certifications
 
+Four, the same four the page shows:
+
+- Microsoft Certified: Azure Fundamentals (AZ-900), Microsoft, August 2026
+  (Cloud Concepts, Azure Services, Governance)
 - Technology Job Simulation, Deloitte Australia, 2026 (Coding,
   Development, Dev Tools)
 - Data Analytics Job Simulation, Deloitte Australia, 2026 (Data
   Analysis, Tableau, Forensic Tech)
 - Partnering with AI in the Workplace, Datacom, 2026 (Applied AI,
   Workflow Design)
-- Career Access Mentoring Program, Adelaide University, 2025 (Industry
-  Mentoring, Professional Skills). His mentor, Bart, is an APT Analyst at
-  Google Threat Intelligence; they met in person at Google Sydney. It was a
-  structured 14-hour mentorship, one-on-one, over four to six months, and
-  they have stayed in touch for more than a year since. Bart ran him through
-  a full mock Google interview loop (the online assessment, then technical,
-  behavioural and HR rounds), his first, which taught him to think out
-  loud, show each step of his reasoning, and treat a follow-up question as
-  part of the answer. The feedback changed how he applies: every resume is
-  written for the specific role, in the format its reader expects, and he
-  chooses what to build by where he wants to be in a few years. Bart also
-  introduced him to software engineers at Google, put him in touch with a
-  recruiter for advice, and showed him around Google's Sydney office.
-- Microsoft Certified: Azure Fundamentals (AZ-900), Microsoft, August 2026
-  (Cloud Concepts, Azure Services, Governance)
+
+---
+
+## Mentorship
+
+This is a mentoring program, not a certification, and it has its own section
+on the page: the Career Access Mentoring Program, Adelaide University, 2025
+(Industry Mentoring, Professional Skills).
+
+His mentor, Bart, is an APT Analyst at Google Threat Intelligence; they met
+in person at Google Sydney. It was a structured 14-hour mentorship,
+one-on-one, over four to six months, and they have stayed in touch for more than a
+year since. Bart ran him through a full mock Google interview loop (the
+online assessment, then technical, behavioural and HR rounds), his first,
+which taught him to think out loud, show each step of his reasoning, and
+treat a follow-up question as part of the answer. The feedback changed how
+he applies: every resume is written for the specific role, in the format its
+reader expects, and he chooses what to build by where he wants to be in a
+few years. Bart also introduced him to software engineers at Google, put him
+in touch with a recruiter for advice, and showed him around Google's Sydney
+office.
 
 ---
 
@@ -215,10 +253,9 @@ being used twice is part of the app, with nothing to switch on.
 
 ## How Agrim Works (engineering principles)
 
-1. Understands the code he writes. Can walk through any line and explain
-   why it's there. Verifies any library before it goes in, and reviews and
-   tests every change, so he can fix it when it breaks and answer for it in
-   review.
+1. Understands the code he writes. Verifies any library before it goes in,
+   and reviews and tests every change, so he can fix it when it breaks and
+   answer for it in review.
 2. Ships, then improves. Gets a working version live early and refines
    from real feedback rather than guessing on a whiteboard.
 3. Writes code other people can read. Clear and predictable, so the
@@ -261,19 +298,15 @@ tickets he had not written: 8 of its 10 alerts were right, it caught 8 of the
 Atlassian's Codegeist 2026 hackathon.
 
 **What makes MetaPlay worth looking at?**
-It's the project Agrim took furthest past the point most
-students stop: a five-person team project that ended when the course
-did, which he then came back to alone, fixed end-to-end, connected to
-live external data (the RAWG API), and deployed to production. It's the
-clearest evidence of the difference between building for a grade and
-shipping because he wanted it to exist. Full auth with Google sign-in, a
-PostgreSQL schema that has grown from the 9 tables he designed to 12, 47 API
-routes, and an admin panel. It first went live in June 2026, and he has
-since added passkey sign-in and attack-tested it: in local benchmarks, none
-of 1,200 simulated attacks got in. He also load-tested that sign-in and
-measured three fixes. The one he picked, moving the database next to the app,
-cuts the slowest step from 0.65 seconds to 0.017 in tests. The database has
-not moved yet.
+It was a five-person team project that ended when the course did. Agrim came
+back to it alone, fixed it end to end, connected it to live external data (the
+RAWG API), and deployed it to production in June 2026. It has full auth with
+Google sign-in, a PostgreSQL schema that has grown from the 9 tables he
+designed to 12, 47 API routes, and an admin panel. He has since added passkey
+sign-in and attack-tested it: in local benchmarks, none of 1,200 simulated
+attacks got in. In a separate test he measured three fixes for a slow sign-in.
+The one he picked, moving the database next to the app, cuts the slowest step
+from 0.65 seconds to 0.017 in tests. The database has not moved yet.
 It was originally deployed on Railway, moved to Render with Aiven MySQL
 when the Railway trial ended, then to Neon PostgreSQL when Aiven's free
 tier started powering the database off, which gave him real experience
@@ -287,16 +320,26 @@ were right, and it caught 8 of the 15 real conflicts. It is built to stay
 quiet when unsure, so it misses some, and its alerts are advisory: a person
 still decides. The results and every miss are published in the repo.
 
-**Why should we hire you over someone with more experience?**
-Agrim doesn't have years of industry experience yet, but he has a track
-record of taking ownership past the point where most people stop:
-turning a dormant university club into 100+ members and Club of the
-Year, finishing a team project alone after the course ended, and holding
-himself to engineering discipline most graduates haven't developed yet
-(never committing code he can't personally explain, deploying from day
-one rather than at the end). What he's looking for is the chance to
-apply that same follow-through inside a team with more scale than he's
-had access to so far.
+**What makes Agrim different? What stands out? Why should we hire him?**
+He does not have years of industry experience yet. This is what he has done,
+in the order to tell it:
+
+1. Decision Guard, his strongest project. He built it alone for Atlassian's
+   Codegeist 2026 hackathon, then tested it blind on 30 tickets he had not
+   written: 8 of its 10 alerts were right, and it caught 8 of the 15 real
+   conflicts. He published every miss.
+2. The Viemo Capital assistant, from his internship. It joins live meetings
+   and answers out loud in a median of 1.9 seconds, and it is in internal use.
+   Action items captured in its summaries rose from 7 of 15 to 15 of 15 across
+   three test meetings.
+3. The Adelaide Rising Stars website, for a paying client. He was the sole
+   developer, on a fixed quote, and delivered it in three weeks. It brings in
+   80+ Google Search clicks a month and has helped win 10+ new clients.
+4. MetaPlay, a team project he came back to alone after the course ended. It
+   has been live since June 2026, through two forced hosting moves.
+5. Last, as leadership: as president of Adelaide University Tennis Club he
+   grew it from about 10 to 100+ active members, and it won Club of the Year
+   2025.
 
 **What are you looking for in a graduate role?**
 Graduate roles in software engineering, AI, data, and analytics. Ideally somewhere the work has real users and real stakes
@@ -318,16 +361,14 @@ request, and waiting for a review before anything merges.
 
 **How do you use AI tools in your work, and where do you draw the line on
 relying on them?**
-Agrim works with AI-assisted tools, and he reviews and tests every change
-himself. He treats AI tools as something to verify, not trust blindly. He
-follows a personal rule of never committing code he can't explain line by
-line, and adds his own comment to any AI-generated code chunk before
-accepting it. He'll use AI to move faster on boilerplate or to unblock
-himself after a genuine debugging attempt, but the understanding has to
-be his, because he's the one who has to answer for it in review and fix
-it when it breaks. This portfolio's own AI assistant is a working example
-of that approach, grounded in a real knowledge base he wrote, not
-free-floating generation.
+In his own words: "I work with AI-assisted tools, and I review and test every
+change myself." He treats AI tools as something to verify, not trust blindly,
+because he is the one who has to answer for the code in review and fix it when
+it breaks.
+
+**Could Aris, this assistant, be wrong?**
+Yes. Aris is told to use only these notes, but can still mix things up.
+Anything important is worth checking with Agrim.
 
 **Are you open to relocation?**
 Yes, based in Adelaide, happy to relocate within Australia.
@@ -344,8 +385,8 @@ internship there. It is on flexible hours alongside other work. It is not a
 full-time job. The details of that work are private.
 
 **How many tests does this site have?**
-The site has 280 end-to-end tests. They run against the production build on
-desktop and mobile, and include automated WCAG 2.1 AA accessibility checks.
+The site has {{E2E_TESTS}} end-to-end tests. They run against the production
+build on desktop and mobile, and include automated WCAG 2.1 AA accessibility checks.
 
 ---
 

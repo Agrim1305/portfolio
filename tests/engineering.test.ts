@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PROBLEMS, type Problem } from "../src/lib/engineering.ts";
+import { engineeringAsKnowledge, PROBLEMS, type Problem } from "../src/lib/engineering.ts";
 
 /* Copies of MetaPlay's public notes, byte for byte, at the commit the section
    links to. Line breaks fall anywhere in them, so they are read as one line. */
@@ -44,4 +44,8 @@ test("what is not live yet says so", () => {
   const fixed = Object.fromEntries(PROBLEMS.map((p) => [p.name, p.fixed.line]));
   assert.match(fixed.Slow, /have not moved the database yet/);
   for (const name of ["Crowded", "Broken", "Guessed"]) assert.match(fixed[name], /built, and off/);
+  // Aris reads the status itself, so it has to agree with the sentence.
+  const live = Object.fromEntries(PROBLEMS.map((p) => [p.name, p.live]));
+  assert.deepEqual(live, { Slow: "planned", Crowded: "built, off", Broken: "built, off", Doubled: "on", Guessed: "built, off" });
+  assert.equal(engineeringAsKnowledge().match(/^- MetaPlay, "/gm)!.length, PROBLEMS.length);
 });

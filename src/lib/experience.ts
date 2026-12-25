@@ -231,7 +231,7 @@ function roleAsKnowledge(r: Role): string {
     `Numbers: ${r.stats.map((s) => `${s.value} ${s.label}`).join("; ")}.`,
   ];
   if (r.beats) lines.push("", ...r.beats.map((b) => `${b.label}: ${b.text}`));
-  if (r.story) lines.push("", ...starAsKnowledge(r.story));
+  if (r.story) lines.push("", ...starAsKnowledge(r.story, r.org));
   return lines.join("\n");
 }
 

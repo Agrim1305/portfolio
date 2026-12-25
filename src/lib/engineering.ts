@@ -10,6 +10,10 @@ export type Problem = {
   fixed: Side;
   /** What the number counts. */
   counts: string;
+  /** Whether the live app has the fix today. */
+  live: "on" | "built, off" | "planned";
+  /** What was happening in the test the two numbers come from. */
+  during: string;
   habit: string;
   test: string;
   notes: "docs/scale/README.md" | "docs/passkeys/decisions-log.md";
@@ -29,6 +33,8 @@ export const PROBLEMS: Problem[] = [
       measured: "14.1 to 16.5 ms",
     },
     counts: "Slowest 1 in 100, last step of a sign-in",
+    live: "planned",
+    during: "5 sign-ins a second",
     habit: "Measure first, then choose.",
     test: "scripts/load/signin-load.js",
     notes: "docs/scale/README.md",
@@ -46,6 +52,8 @@ export const PROBLEMS: Problem[] = [
       measured: "584.8 to 639.3 ms",
     },
     counts: "Slowest 1 in 100, at 16 sign-ins a second",
+    live: "built, off",
+    during: "16 sign-ins a second",
     habit: "Say no early, so most people get a yes.",
     test: "test/admission.check.js",
     notes: "docs/scale/README.md",
@@ -63,6 +71,8 @@ export const PROBLEMS: Problem[] = [
       measured: "4.5 to 14.9 ms",
     },
     counts: "Time to an answer while the store is down",
+    live: "built, off",
+    during: "10 sign-ins a second, with the shared store cut off",
     habit: "When unsure, fail safely.",
     test: "test/redis-stores.check.js",
     notes: "docs/scale/README.md",
@@ -80,6 +90,8 @@ export const PROBLEMS: Problem[] = [
       measured: "0 / 20 double successes",
     },
     counts: "Twenty tries, before and after",
+    live: "on",
+    during: "one sign-in sent twice at the same moment, 20 times",
     habit: "Do not trust a guess. Test it.",
     test: "test/passkeys.attacks.check.js",
     notes: "docs/passkeys/decisions-log.md",
@@ -97,15 +109,24 @@ export const PROBLEMS: Problem[] = [
       measured: "20 in every run",
     },
     counts: "Tries before an address is stopped",
+    live: "built, off",
+    during: "four copies of the app running",
     habit: "Keep each fact in one place.",
     test: "test/redis-stores.check.js",
     notes: "docs/scale/README.md",
   },
 ];
 
-/* The same five, for Aris's notes. */
+const LIVE: Record<Problem["live"], string> = {
+  on: "ON in the live app",
+  "built, off": "BUILT and tested, but SWITCHED OFF in the live app",
+  planned: "PLANNED, not done yet, so not in the live app",
+};
+
+/* The same five, for Aris's notes. Each says whose it is, whether the fix is
+   on, and which test its numbers are from, so none is taken for another. */
 export const engineeringAsKnowledge = () =>
   PROBLEMS.map(
-    ({ name, broken, fixed, counts }) =>
-      `- ${name}. Before: ${broken.number}. ${broken.line} After: ${fixed.number}. ${fixed.line} (What the number counts: ${counts}.)`,
+    ({ name, broken, fixed, counts, live, during }) =>
+      `- MetaPlay, "${name}". The fix is ${LIVE[live]}. Before: ${broken.number}. ${broken.line} After: ${fixed.number}. ${fixed.line} Both numbers are from one test: ${during}. They count: ${counts}.`,
   ).join("\n");
