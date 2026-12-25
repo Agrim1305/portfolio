@@ -23,7 +23,7 @@ const STILL_QUERY = "(min-width: 48rem) and (prefers-reduced-motion: reduce)";
 // How long a one-beat face lasts, and how long without input before the
 // cloud gets sleepy.
 const BEAT_MS = 1400;
-const SLEEP_MS = 60_000;
+const SLEEP_MS = 35_000;
 
 // The hello bubble puts itself away after this long, unless the pointer or
 // focus is on it.
@@ -120,7 +120,7 @@ export function Dock({
 
   // The face. The chat's own moods come first; then a one-beat face: happy
   // as the chat opens, surprised as a new section's question appears, a
-  // wink at the first hover of a visit; then sleepy after a minute without
+  // wink at the first hover of a visit; then sleepy after 35 seconds without
   // input, until the pointer moves; otherwise idle.
   const [beat, setBeat] = useState<Mood | null>(null);
   const [sleepy, setSleepy] = useState(false);

@@ -4,8 +4,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { isPlainClick, useGoTo } from "@/components/frame/page-cover";
 import { Sheet } from "@/components/sheet";
-import { OPENING_EVENT } from "@/lib/boot-script";
 import { navLinks, sectionFor } from "@/lib/sections";
+import { OPENING_EVENT } from "@/lib/step-mode";
 import { useView } from "@/lib/step-scroll";
 
 function Resume() {

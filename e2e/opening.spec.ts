@@ -52,23 +52,45 @@ test("Aris wakes, the page opens around him, and he lands exactly on the real Ar
   expect(left.filter(Boolean)).toEqual([]);
 });
 
-test("the letters sit exactly on the real name", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".opening-name span")).toHaveCount(11);
-  const off = await page.evaluate(() => {
-    const text = document.querySelector("#top h1")!.firstChild!;
-    const range = document.createRange();
-    return [...document.querySelectorAll<HTMLElement>(".opening-name span")].map((span, n) => {
-      const i = n < 5 ? n : n + 1;
-      range.setStart(text, i);
-      range.setEnd(text, i + 1);
-      const real = range.getBoundingClientRect();
-      return Math.hypot(parseFloat(span.style.left) - real.left, parseFloat(span.style.top) - real.top);
+for (const [when, ms] of [
+  ["", 0],
+  [", even if its font arrives while they move", 2100],
+] as const) {
+  test(`the letters sit exactly on the real name${when}`, async ({ page }) => {
+    await page.route(/\.woff2/, async (route) => {
+      await new Promise((r) => setTimeout(r, ms));
+      await route.continue();
     });
+    // How far the furthest letter is from its place, on every frame.
+    await page.addInitScript(() => {
+      const w = window as unknown as { off: number[] };
+      w.off = [];
+      const look = () => {
+        const spans = [...document.querySelectorAll<HTMLElement>(".opening-name span")];
+        if (spans.length === 11) {
+          const text = document.querySelector("#top h1")!.firstChild!;
+          const range = document.createRange();
+          const each = spans.map((span, n) => {
+            const i = n < 5 ? n : n + 1;
+            range.setStart(text, i);
+            range.setEnd(text, i + 1);
+            const real = range.getBoundingClientRect();
+            return Math.hypot(parseFloat(span.style.left) - real.left, parseFloat(span.style.top) - real.top);
+          });
+          w.off.push(Math.max(...each));
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(boot(page)).toHaveCount(1);
+    await over(page);
+    const off = await page.evaluate(() => (window as unknown as { off: number[] }).off);
+    expect(off.length).toBeGreaterThan(5);
+    expect(off.at(-1)).toBeLessThan(0.1);
   });
-  expect(off).toHaveLength(11);
-  expect(Math.max(...off)).toBeLessThan(0.1);
-});
+}
 
 test("plays once a visit", async ({ page }) => {
   await page.goto("/");

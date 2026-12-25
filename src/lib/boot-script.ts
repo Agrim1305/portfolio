@@ -1,7 +1,4 @@
-import { STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
-
-// On window: play the opening again.
-export const OPENING_EVENT = "opening:play";
+import { OPENING_EVENT, STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
 
 /* The opening, about three seconds, once a visit: Aris wakes on a pale
    screen, looks around, and the page opens out from him while he glides to
@@ -54,6 +51,7 @@ function opening() {
     if (over) return;
     over = true;
     moves.forEach((m) => m.cancel());
+    document.fonts.onloadingdone = null;
     letters.replaceChildren();
     letters.removeAttribute("style");
     sheet.removeAttribute("style");
@@ -103,16 +101,39 @@ function opening() {
     Object.assign(letters.style, { font, letterSpacing, color });
     const text = heading.firstChild!;
     const range = document.createRange();
+    const placed: (() => void)[] = [];
     [...text.textContent!].forEach((letter, i) => {
       if (!letter.trim()) return;
-      range.setStart(text, i);
-      range.setEnd(text, i + 1);
-      const box = range.getBoundingClientRect();
       const span = document.createElement("span");
       span.textContent = letter;
-      span.style.cssText = `left:${box.left}px;top:${box.top}px;line-height:${box.height}px`;
       letters.append(span);
+      placed.push(() => {
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        const box = range.getBoundingClientRect();
+        span.style.cssText = `left:${box.left}px;top:${box.top}px;line-height:${box.height}px`;
+      });
     });
+    const place = () => placed.forEach((put) => put());
+    place();
+    // On a slow phone the name's font can still arrive while they move.
+    document.fonts.onloadingdone = place;
+  }
+
+  function wake() {
+    // Opens his eyes, with a small stretch.
+    move(eyes, { scale: "1 1" }, 500, 160);
+    move([cloud], { scale: "0.98 1.05" }, 500, 160);
+    move([cloud], { scale: "1 1" }, 660, 140);
+    // Looks left, then right.
+    move(eyes, { translate: "-22px -6px" }, 800, 200);
+    move([cloud], { rotate: "-4deg" }, 800, 240);
+    move(eyes, { translate: "22px -6px" }, 1140, 240, IN_OUT);
+    move([cloud], { rotate: "4deg" }, 1140, 280, IN_OUT);
+    // Smiles.
+    move(eyes, { translate: "0 0", scale: "1 0.32" }, 1500, 180);
+    move([cloud], { rotate: "0deg", scale: "1.05 0.93" }, 1500, 160);
+    return rest();
   }
 
   /* The page opens around him as he glides to his place. Measured only now,
@@ -158,20 +179,8 @@ function opening() {
   // The click that asked for a replay is over before it can skip it.
   skips.forEach((type) => addEventListener(type, skip, { capture: true, passive: false }));
   addEventListener("resize", finish);
-  // Wakes, with a small stretch.
-  move(eyes, { scale: "1 1" }, 500, 160);
-  move([cloud], { scale: "0.98 1.05" }, 500, 160);
-  move([cloud], { scale: "1 1" }, 660, 140);
-  // Looks left, then right.
-  move(eyes, { translate: "-22px -6px" }, 800, 200);
-  move([cloud], { rotate: "-4deg" }, 800, 240);
-  move(eyes, { translate: "22px -6px" }, 1140, 240, IN_OUT);
-  move([cloud], { rotate: "4deg" }, 1140, 280, IN_OUT);
-  // Smiles.
-  move(eyes, { translate: "0 0", scale: "1 0.32" }, 1500, 180);
-  move([cloud], { rotate: "0deg", scale: "1.05 0.93" }, 1500, 160);
   // Whatever goes wrong, the page is uncovered.
-  rest().then(reveal).then(finish, finish);
+  Promise.resolve().then(wake).then(reveal).then(finish, finish);
 }
 
 /* Runs in the head, before anything is painted. On the home page it marks the

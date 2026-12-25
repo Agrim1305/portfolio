@@ -219,14 +219,14 @@ test.describe("the cloud's faces", () => {
     await expect(face(page)).toHaveAttribute("data-mood", "idle");
   });
 
-  test("sleepy after a minute without input, awake as the pointer moves", async ({ page }) => {
+  test("sleepy after 35 seconds without input, awake as the pointer moves", async ({ page }) => {
     await page.clock.install();
     await home(page);
-    // The minute starts once the page has hydrated, which can come after
+    // The 35 seconds start once the page has hydrated, which can come after
     // load on a busy machine; keep the clock moving until it has run out.
     await expect
       .poll(async () => {
-        await page.clock.fastForward(61_000);
+        await page.clock.fastForward(36_000);
         return face(page).getAttribute("data-mood");
       })
       .toBe("sleepy");
