@@ -7,6 +7,7 @@ import { Opening } from "@/components/frame/opening";
 import { Page } from "@/components/frame/page";
 import { StepScroll } from "@/components/frame/step-scroll";
 import { Hero } from "@/components/hero";
+import { Mentorship } from "@/components/mentorship";
 import { MoreWork } from "@/components/more-work";
 import { Nav } from "@/components/nav";
 import { ProjectSection } from "@/components/project-section";
@@ -34,9 +35,7 @@ export default function Home() {
         <Engineering />
         <Skills />
         <Certifications />
-        <Page id="mentorship" title="Fourteen hours with a mentor from Google.">
-          <p>One-on-one, with a full mock Google interview and a visit to the Google office in Sydney.</p>
-        </Page>
+        <Mentorship />
         <Page id="court" title="Built on court">
           <p>
             I&apos;ve competed since I was a kid in India, from a top-90 national junior ranking to the Rafa Nadal

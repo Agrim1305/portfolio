@@ -4,9 +4,6 @@ import { returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
-const scrollTo = (page: Page, id: string, by = 0) =>
-  page.locator(`#${id}`).evaluate((el, by) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + by, behavior: "instant" }), by);
-
 // Obsolete: the card carousel is gone. Goes with the old components (Prompt 4).
 test.fixme("a cover's stack word fits inside its cover at every width", async ({ page }) => {
   await page.goto("/");
@@ -106,65 +103,43 @@ test.describe("the merger beats", () => {
   });
 });
 
-test.describe("Google bento", () => {
-  test.fixme(true, "Parked: this section comes back in Prompt 4");
-  const tiles = (page: Page) => page.locator("#mentorship figure");
+test.describe("Mentorship", () => {
+  const tiles = (page: Page) => page.locator("#mentorship .bento > *");
 
-  test("the mentor visit is the large tile, two rows tall, with the sign above the selfie beside it; captions sit on the photos", async ({ page, isMobile }) => {
+  test("the photo with Bart is the large tile, with the habits and the sign beside it", async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop bento");
-    await page.goto("/");
-    await scrollTo(page, "mentorship");
-    await expect(tiles(page).locator("figcaption")).toHaveText([
-      "Visiting my mentor at Google Sydney",
-      "Google Sydney office",
-      "With Bart at Google Sydney",
-    ]);
-    const [big, sign, selfie] = await tiles(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
-    expect(big.right).toBeLessThan(sign.left);
-    expect(sign.left).toBeCloseTo(selfie.left, 0);
-    expect(sign.bottom).toBeLessThan(selfie.top);
-    expect(big.top).toBeCloseTo(sign.top, 0);
-    expect(big.bottom).toBeCloseTo(selfie.bottom, 0);
-    // Each caption overlays the foot of its own photo.
-    for (const [tile, caption] of await tiles(page).evaluateAll((els) =>
-      els.map((el) => [el.getBoundingClientRect().toJSON(), el.querySelector("figcaption")!.getBoundingClientRect().toJSON()]),
-    )) {
-      expect(caption.bottom).toBeCloseTo(tile.bottom, 0);
-      expect(caption.left).toBeCloseTo(tile.left, 0);
-    }
+    await page.goto("/#mentorship");
+    const [big, , follow, reader, sign] = await tiles(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    expect(big.right).toBeLessThan(reader.left);
+    expect(big.top).toBeCloseTo(follow.top, 0);
+    expect(big.bottom).toBeCloseTo(sign.bottom, 0);
+    expect(sign.left).toBeCloseTo(follow.left, 0);
+    await expect(page.locator("#mentorship figcaption")).toHaveText("With Bart at Google Sydney");
   });
 
-  test("the credential is one small pill under the description's first column", async ({ page, isMobile }) => {
-    await page.goto("/");
-    await scrollTo(page, "mentorship");
-    const pill = page.locator("#mentorship").getByRole("link", { name: /Certificate of Completion Credential$/ });
-    await expect(pill).toHaveAttribute("href", "https://www.linkedin.com/feed/update/urn:li:activity:7376092779933835264/");
-    await expect(pill).toHaveAttribute("target", "_blank");
-    const [link, text, thumb] = await Promise.all([
-      pill.boundingBox(),
-      // The text block, four paragraphs in two columns.
-      page.locator("#mentorship div:has(> p)").last().boundingBox(),
-      pill.locator("img").boundingBox(),
-    ]);
-    expect(link!.height).toBeCloseTo(36, 0);
-    expect(thumb!.height).toBeCloseTo(24, 0);
-    expect(link!.x).toBeCloseTo(text!.x, 0);
-    expect(link!.y).toBeGreaterThan(text!.y + text!.height);
-    // No full-width row any more: from lg up it fits under the first column.
-    if (!isMobile) expect(link!.width).toBeLessThan(text!.width / 2);
-    await expect(page.locator("#mentorship").getByText("Certificate of Completion", { exact: true })).toHaveCount(1);
-  });
-
-  test("phones stack the tiles, large tile first", async ({ page, isMobile }) => {
+  test("phones show both photos whole, at the full width", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the phone layout");
-    await page.goto("/");
-    const boxes = await tiles(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
-    expect(await tiles(page).nth(0).locator("figcaption").textContent()).toBe("Visiting my mentor at Google Sydney");
-    for (let i = 1; i < boxes.length; i++) {
-      expect(boxes[i].top).toBeGreaterThan(boxes[i - 1].bottom);
-      expect(boxes[i].left).toBeCloseTo(boxes[0].left, 0);
-      expect(boxes[i].width).toBeCloseTo(boxes[0].width, 0);
+    await page.goto("/#mentorship");
+    const photos = page.locator("#mentorship .bento img");
+    await expect(photos).toHaveCount(2);
+    for (const photo of await photos.all()) {
+      const { shown, real } = await photo.evaluate((img: HTMLImageElement) => ({
+        shown: img.clientWidth / img.clientHeight,
+        real: Number(img.getAttribute("width")) / Number(img.getAttribute("height")),
+      }));
+      expect(shown).toBeCloseTo(real, 1);
     }
+  });
+
+  test("it reads as a mentorship through the university, never a job at Google, and links its certificate", async ({ page }) => {
+    await page.goto("/#mentorship");
+    const section = page.locator("#mentorship");
+    await expect(section.getByRole("heading", { level: 2 })).toHaveText("Fourteen hours with a mentor from Google.");
+    await expect(section).toContainText("Adelaide University's Career Access Mentoring Program");
+    expect(await section.innerText()).not.toMatch(/\b(intern|internship|worked at|employed|my role)\b/i);
+    const link = section.getByRole("link", { name: "See the certificate" });
+    await expect(link).toHaveAttribute("href", "https://www.linkedin.com/feed/update/urn:li:activity:7376092779933835264/");
+    await expect(link).toHaveAttribute("target", "_blank");
   });
 });
 

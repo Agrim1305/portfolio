@@ -25,7 +25,7 @@ mark {
   background-size: 0 100%;
 }
 /* A faint drawing behind a section, in one colour. */
-:is(.viemo, #more, #checks, #skills, #certs)::before {
+:is(.viemo, #more, #checks, #skills, #certs, #mentorship)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -57,6 +57,12 @@ mark {
   background: #2b4a9c;
   mask-image: url("/images/patterns/lines.svg");
   opacity: 0.15;
+}
+
+#mentorship::before {
+  background: #1a56c4;
+  mask-image: url("/images/patterns/pixels.svg");
+  opacity: 0.055;
 }
 
 /* ---- Viemo Capital ---- */
@@ -3126,5 +3132,177 @@ mark {
   }
   .wallet p {
     height: 130px;
+  }
+}
+
+/* ---- Mentorship ---- */
+#mentorship .page-scroll {
+  padding-top: 0;
+}
+#mentorship .page-body {
+  display: grid;
+  margin-block: 0;
+}
+/* The office runs the full width, above everything. */
+.office {
+  position: relative;
+  order: -1;
+  height: clamp(260px, 46vh, 560px);
+  margin: 0 calc(-1 * var(--gutter)) clamp(24px, 5vh, 52px);
+}
+.office img {
+  object-fit: cover;
+  object-position: 50% 78%;
+}
+#mentorship h2 {
+  max-width: 19ch;
+  margin: 0;
+  font-size: clamp(36px, 4.4vw, 76px);
+}
+.mentor-intro {
+  margin-top: 14px;
+  color: #444746;
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.4;
+}
+.bento {
+  display: grid;
+  gap: 14px;
+  margin-top: clamp(26px, 5vh, 52px);
+}
+.bento > * {
+  position: relative;
+  border-radius: 36px;
+  overflow: hidden;
+}
+.bento img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bento figcaption {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  padding: 9px 17px;
+  border-radius: 30px;
+  background: #fff;
+  color: #1f1f1f;
+  font-size: 15.5px;
+  font-weight: 520;
+  line-height: 1.3;
+}
+.bento > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(18px, 1.9vw, 30px);
+  background: #c2dbff;
+  color: #041e49;
+}
+.bento > :nth-child(3) {
+  background: #ffdf99;
+  color: #241a00;
+}
+.bento > :nth-child(4) {
+  background: #c4eed0;
+  color: #072711;
+}
+.bento h3 {
+  font-size: clamp(20px, 1.9vw, 30px);
+  font-weight: 560;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.bento p {
+  margin-top: 6px;
+  font-size: 16.5px;
+  line-height: 1.35;
+}
+.mentor-facts {
+  display: grid;
+  gap: 22px 36px;
+  margin-top: clamp(30px, 5vh, 54px);
+}
+.mentor-facts > div {
+  padding-top: 16px;
+  border-top: 1px solid #c9d1de;
+}
+.mentor-facts dt {
+  font-size: clamp(20px, 1.6vw, 25px);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.mentor-facts dd {
+  margin-top: 6px;
+  color: #444746;
+  font-size: 17px;
+  line-height: 1.45;
+}
+#mentorship .mentor-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  max-width: none;
+  margin-top: 26px;
+  font-size: clamp(19px, 1.6vw, 24px);
+  font-weight: 520;
+}
+.mentor-end .pill {
+  background: #e9eef6;
+}
+.mentor-end .pill:hover {
+  background: #d6e0ee;
+}
+@media (width > 920px) {
+  #mentorship .page-body {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: 60px;
+    align-items: end;
+  }
+  #mentorship .page-body > :not(h2, .mentor-intro) {
+    grid-column: 1 / -1;
+  }
+  .bento {
+    grid-template: repeat(2, clamp(210px, 27vh, 290px)) / 1.5fr 1fr 1fr;
+  }
+  .bento > :first-child {
+    grid-row: span 2;
+  }
+  .bento img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 28%;
+  }
+  .mentor-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width <= 920px) {
+  /* The whole drawing, under the bar. */
+  .office {
+    height: auto;
+    aspect-ratio: 1600 / 600;
+    margin-top: 76px;
+  }
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .bento > * {
+    border-radius: 28px;
+  }
+  .bento > div {
+    min-height: 140px;
+  }
+  .bento > :is(figure, :nth-child(4)) {
+    grid-column: 1 / -1;
+  }
+  .bento > :nth-child(4) {
+    min-height: 0;
+  }
+  .bento p {
+    font-size: 15.5px;
   }
 }
