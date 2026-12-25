@@ -314,9 +314,6 @@ mark {
 [data-panels] > :focus-visible {
   outline-offset: -4px;
 }
-[data-step] [data-panels] > [data-more] {
-  mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
-}
 [data-step] .viemo-nav {
   display: block;
 }
@@ -511,11 +508,6 @@ mark {
   --quiet: rgb(255 255 255 / 0.14);
   --quieter: #d7deeb;
 }
-.project[data-project="decision-guard"] {
-  --hl: #cfe1ff;
-  --quiet: #e6ebf4;
-  --quieter: #2c3a56;
-}
 .project-scene {
   z-index: -2;
   object-fit: cover;
@@ -663,172 +655,6 @@ mark {
   color: #4a5774;
   font-size: 15px;
 }
-.demo-note a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* ---- Decision Guard ---- */
-.guard label {
-  display: block;
-  margin-bottom: 10px;
-  font-size: 18px;
-  font-weight: 680;
-}
-.guard-task {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-right: 12px;
-  border: 2px solid #0c66e4;
-  border-radius: 8px;
-}
-.guard-task:focus-within {
-  outline: 2px solid #0c66e4;
-  outline-offset: 2px;
-}
-.guard-task input {
-  flex: 1;
-  min-width: 0;
-  height: 58px;
-  padding-left: 16px;
-  outline: 0;
-  font-size: clamp(17px, 1.35vw, 22px);
-  font-weight: 560;
-  letter-spacing: -0.015em;
-}
-.guard-task span {
-  padding: 6px 12px;
-  border-radius: 6px;
-  background: #dcf5e4;
-  color: #0e5a31;
-  font-size: 15px;
-  font-weight: 660;
-  white-space: nowrap;
-}
-/* Its room is kept, so the buttons below stay where they are. */
-.guard-task [data-later] {
-  visibility: hidden;
-}
-.guard-task [data-alert] {
-  background: #ffe2b0;
-  color: #6b3a00;
-}
-.guard-answer {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 14px;
-  min-height: min(272px, 34vh);
-}
-/* A sample's answer comes in parts: the decision, then the reason. */
-.guard-answer[data-stage] {
-  position: relative;
-}
-.guard-answer:is([data-stage="0"], [data-stage="1"], [data-stage="2"]) {
-  border-radius: 8px;
-  background: #f4f6fa;
-}
-.guard-answer:is([data-stage="0"], [data-stage="1"], [data-stage="2"]) .guard-found,
-.guard-answer:not([data-stage="4"]) :is(.guard-found > :not(h3), .guard-code) {
-  visibility: hidden;
-}
-.guard-checking {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  color: #17233d;
-  font-size: 18px;
-  font-weight: 600;
-  text-align: center;
-}
-.guard-found,
-.guard-code {
-  padding: 18px 20px;
-  border-radius: 8px;
-}
-.guard-found {
-  border-left: 5px solid #2f9e5c;
-  background: #eef8f1;
-}
-.guard-found[data-alert] {
-  border-color: #e08a00;
-  background: #fff6e5;
-}
-.guard-found h3 {
-  font-size: clamp(18px, 1.35vw, 22px);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-.guard-found p {
-  margin-top: 6px;
-  font-size: 16.5px;
-  line-height: 1.4;
-}
-.guard-found dl {
-  display: grid;
-  gap: 7px;
-  margin-top: 14px;
-  font-size: 15.5px;
-  line-height: 1.38;
-}
-.guard-found dl div {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-}
-.guard-found dt {
-  color: #56637d;
-}
-.guard-code {
-  background: #0f1a30;
-  color: #b9c6e0;
-  font-size: 14.5px;
-  line-height: 1.4;
-}
-.guard-code h3 {
-  color: #9fb0cf;
-  font-size: 15px;
-  font-weight: 400;
-}
-.guard-code h3 + p {
-  margin: 6px 0 12px;
-  color: #e4ebf8;
-  font: 500 14.5px/1.5 var(--font-jetbrains), monospace;
-  overflow-wrap: anywhere;
-}
-.guard-code u {
-  padding: 1px 3px;
-  border-radius: 3px;
-  background: #ffb84d;
-  color: #241500;
-  text-decoration: none;
-}
-.guard-code ul {
-  margin-bottom: 10px;
-}
-.guard-code li {
-  display: grid;
-  grid-template-columns: 62px 1fr 38px;
-  align-items: center;
-  gap: 8px;
-  color: #e4ebf8;
-  font: 500 14px/1.7 var(--font-jetbrains), monospace;
-}
-.guard-code i {
-  height: 9px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #6fa8ff var(--share), #25365a var(--share));
-}
-.guard-code b {
-  font-weight: 600;
-  text-align: right;
-}
-.guard-code code {
-  color: #fff;
-  font-family: var(--font-jetbrains), monospace;
-}
 
 @media (width > 920px) and (height <= 760px) {
   .project .page-scroll {
@@ -859,29 +685,10 @@ mark {
   .demo-note {
     margin-top: 9px;
   }
-  .guard-task input {
-    height: 48px;
-  }
-  .guard-answer {
-    min-height: 236px;
-  }
-  .guard-found,
-  .guard-code {
-    padding: 13px 16px;
-  }
-  .guard-found dl {
-    gap: 4px;
-    margin-top: 9px;
-    font-size: 15px;
-  }
 }
 @media (width <= 920px) {
   .project::before {
     background: linear-gradient(0deg, var(--cover) 46%, transparent 86%);
-  }
-  .project[data-project="decision-guard"]::before {
-    background: var(--cover);
-    opacity: 0.96;
   }
   .project .page-scroll {
     padding: 78px 22px 84px;
@@ -930,36 +737,6 @@ mark {
     flex: none;
     min-height: 44px;
   }
-  /* The middle of a tall answer is below the fold. */
-  .guard-checking {
-    align-items: start;
-  }
-  .guard label {
-    font-size: 16.5px;
-  }
-  .guard-task {
-    display: block;
-    padding: 0;
-  }
-  .guard-task input {
-    width: 100%;
-    height: 48px;
-    padding-left: 12px;
-    font-size: 16.5px;
-  }
-  .guard-task span {
-    display: inline-block;
-    margin: 0 0 9px 10px;
-  }
-  .guard-answer {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-    min-height: 0;
-  }
-  .guard-found,
-  .guard-code {
-    padding: 13px 15px;
-  }
 }
 @media (width <= 920px) and (height <= 780px) {
   .project .page-scroll {
@@ -975,12 +752,6 @@ mark {
     font-size: 15.5px;
     line-height: 1.36;
   }
-}
-
-/* ---- Tabs and the app's screens, in MetaPlay and Pathfinder ---- */
-.project[data-project="metaplay"] {
-  --tab: #4a1220;
-  --tab-line: #c93f58;
 }
 .demo-tabs {
   display: inline-flex;
@@ -1006,9 +777,6 @@ mark {
 .demo-tabs [aria-pressed="true"]:hover {
   background: var(--tab);
   color: #fff;
-}
-.demo-tabs + .demo-choices {
-  margin-top: 0;
 }
 .demo-screens {
   display: flex;
@@ -1065,14 +833,6 @@ mark {
   object-fit: cover;
   object-position: top;
 }
-/* In a short frame the sign-in page moves up just enough to show its passkey
-   button, which ends 0.46 of the picture's width down (1.13 on phones). */
-.demo-frame div:has(img[src*="metaplay-login"]) {
-  container-type: size;
-}
-.demo-frame img[src*="metaplay-login"] {
-  object-position: 50% min(0px, 100cqh - 48cqw);
-}
 .demo-caption {
   display: block;
   margin-top: 12px;
@@ -1084,210 +844,12 @@ mark {
   margin-top: 4px;
 }
 
-/* ---- MetaPlay: attack the sign-in ---- */
-.attack {
-  display: grid;
-  grid-template: "message checks" "message answer" / minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 12px;
-}
-.attack-message {
-  display: flex;
-  flex-direction: column;
-  grid-area: message;
-}
-.attack-message label {
-  margin-bottom: 7px;
-  font-size: 15.5px;
-  font-weight: 600;
-}
-.attack-message textarea {
-  flex: 1;
-  min-height: 150px;
-  padding: 13px 15px;
-  border: 2px solid #cfd8e6;
-  border-radius: 8px;
-  background: #0f1a30;
-  color: #dce6f9;
-  font: 500 clamp(14px, 1.05vw, 16px) / 1.6 var(--font-jetbrains), monospace;
-  resize: none;
-}
-.page .attack-message p {
-  margin-top: 8px;
-  overflow: hidden;
-  color: #56637d;
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.attack-message code {
-  font: 13px var(--font-jetbrains), monospace;
-}
-.attack-message .pill {
-  justify-content: center;
-  min-height: 50px;
-  margin-top: 10px;
-  background: #c93f58;
-  color: #fff;
-  font-size: 16px;
-}
-.attack-message .pill:hover {
-  background: #a82f46;
-}
-.attack-answer {
-  display: flex;
-  flex-direction: column;
-  grid-area: answer;
-  gap: 5px;
-  min-height: 122px;
-  padding: 15px 18px;
-  border-radius: 8px;
-  background: #1d0d14;
-  color: #fbe9ec;
-  font-size: 16px;
-  line-height: 1.42;
-}
-.attack-answer b {
-  color: #ff8b9e;
-  font-size: clamp(24px, 2vw, 34px);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.028em;
-}
-.attack-answer[data-in="true"] b {
-  color: #7fe0a8;
-}
-.attack-checks {
-  display: grid;
-  grid-area: checks;
-  gap: 5px;
-}
-.attack-checks li {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-height: clamp(34px, 4.8vh, 42px);
-  padding: 0 16px;
-  border-radius: 8px;
-  background: #f4f6fa;
-  color: #56637d;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.2;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-.attack-checks i {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #d3dae7 center / 14px no-repeat;
-  transition: background-color 0.2s;
-}
-.attack-checks [data-now] {
-  background: #dfe8ff;
-  box-shadow: inset 0 0 0 2px #3f6fe0;
-  color: #17233d;
-}
-.attack-checks [data-now] i {
-  background-color: #3f6fe0;
-}
-.attack-checks [data-passed="true"] {
-  background: #e9f7ee;
-  color: #0f4d2b;
-}
-.attack-checks [data-passed="true"] i {
-  background-color: #2f9e5c;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2.4'%3E%3Cpath d='M2 7.5 5.5 11 12 3.5'/%3E%3C/svg%3E");
-}
-.attack-checks [data-passed="false"] {
-  background: #ffe6e4;
-  color: #8a1410;
-}
-.attack-checks [data-passed="false"] i {
-  background-color: #d5342c;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2.4'%3E%3Cpath d='m3 3 8 8m0-8-8 8'/%3E%3C/svg%3E");
-}
-
-/* ---- MetaPlay: the proof ---- */
-.proof-total {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  font-size: 17px;
-  line-height: 1.4;
-}
-.proof-total b {
-  flex: none;
-  color: #a82f46;
-  font-size: clamp(36px, 3.6vw, 60px);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.028em;
-}
-.proof-kinds {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 30px;
-  margin: 16px 0;
-}
-.proof-kinds li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  border-top: 1px solid #dbe2ee;
-  font-size: 16px;
-  line-height: 1.3;
-}
-.proof-kinds b {
-  font-weight: 660;
-  white-space: nowrap;
-}
-.proof-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.proof-links .pill {
-  min-height: 46px;
-  background: #e9edf5;
-  color: #17233d;
-  font-size: 16px;
-}
-.proof-links .pill:hover {
-  background: #d8e0ee;
-}
-
 @media (width > 920px) and (height <= 760px) {
-  .demo-tabs + .demo-choices {
-    gap: 5px;
-  }
-  .demo-tabs + .demo-choices button {
-    padding-inline: 9px;
-  }
   .demo-tabs {
     margin-bottom: 8px;
   }
   .demo-frame div {
     max-height: calc(100svh - 414px);
-  }
-  .attack-message textarea {
-    min-height: 110px;
-  }
-  .attack-checks li {
-    min-height: 32px;
-  }
-  .attack-answer {
-    min-height: 96px;
-    padding: 11px 15px;
-  }
-  .proof-kinds {
-    margin: 10px 0;
-  }
-  .proof-kinds li {
-    padding: 6px 0;
   }
 }
 @media (width <= 920px) {
@@ -1325,44 +887,705 @@ mark {
     margin-top: 10px;
     font-size: 16.5px;
   }
-  .attack {
-    grid-template: "message" "answer" "checks" / minmax(0, 1fr);
-  }
-  .attack-message textarea {
-    min-height: 162px;
-    font-size: 16px;
-    line-height: 1.45;
-  }
-  .attack-answer {
-    min-height: 104px;
-  }
-  .attack-checks li {
-    min-height: 36px;
-    padding-inline: 12px;
-    font-size: 15.5px;
-  }
-  .proof-total {
-    display: block;
-    font-size: 16px;
-  }
-  .proof-total b {
-    display: block;
-    margin-bottom: 6px;
-  }
-  .proof-kinds {
-    grid-template-columns: 1fr;
-  }
   /* The picture is the point here, so the paragraph steps aside. */
-  .project:is([data-project="metaplay"], [data-project="pathfinder"]) .project-about {
+  .project[data-project="pathfinder"] .project-about {
     display: none;
   }
 }
-@media (width <= 620px) {
-  .project[data-project="metaplay"] .demo-frame div {
-    aspect-ratio: 39 / 47;
+
+/* ---- Decision Guard and MetaPlay ----
+   The demo is the screen; a title, a sentence, a number and a button keep out
+   of its way. */
+.scene .page-scroll {
+  padding: 0;
+}
+.scene-in {
+  flex: 1 0 auto;
+  display: grid;
+}
+.scene h2 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(34px, 3.2vw, 56px);
+}
+.scene-head p {
+  margin-top: 6px;
+  font-size: clamp(18px, 1.4vw, 23px);
+  line-height: 1.4;
+}
+.scene-foot > p {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 16.5px;
+  line-height: 1.35;
+}
+.scene-foot b {
+  flex: none;
+  color: var(--accent-1);
+  font-size: clamp(40px, 3.6vw, 62px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.036em;
+}
+.scene-foot span {
+  max-width: 17em;
+}
+.scene .project-links {
+  align-items: center;
+  gap: 4px 22px;
+  margin: 0;
+}
+.scene .project-links .pill {
+  min-height: 48px;
+}
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 560;
+  opacity: 0.86;
+}
+.quiet:hover {
+  opacity: 1;
+}
+.quiet svg {
+  width: 16px;
+}
+
+/* ---- Decision Guard: one large line ---- */
+[data-project="decision-guard"] .scene-in {
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: clamp(16px, 3vh, 34px);
+  padding: 96px var(--gutter) 88px;
+  text-align: center;
+}
+[data-project="decision-guard"] .scene-demo {
+  align-self: center;
+  width: 100%;
+}
+[data-project="decision-guard"] .scene-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 44px;
+  text-align: left;
+}
+[data-project="decision-guard"] .demo-still {
+  width: auto;
+  max-width: 100%;
+  max-height: 46vh;
+}
+/* Room for two lines, so the answer stays where it is. */
+.guard-line {
+  --type: clamp(40px, min(6vw, 10.4vh), 104px);
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  min-height: calc(var(--type) * 2.16 + 32px);
+}
+.guard-line[data-long] {
+  --type: clamp(26px, min(3.7vw, 6.4vh), 64px);
+  min-height: calc(var(--type) * 3.6 + 32px);
+}
+.guard label {
+  color: #4a5774;
+  font-size: 17px;
+}
+.guard-task {
+  display: grid;
+  color: #0c55c8;
+  font-size: var(--type);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.038em;
+}
+.guard-task > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+.guard-task > span {
+  visibility: hidden;
+}
+.guard-task textarea {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: none;
+  caret-color: #ff7a35;
+  resize: none;
+}
+.guard-task textarea:focus-visible {
+  outline: 3px solid #0c66e4;
+  outline-offset: 10px;
+  border-radius: 6px;
+}
+.guard-answer {
+  position: relative;
+  min-height: 116px;
+  margin-top: clamp(14px, 2.6vh, 28px);
+}
+/* A sample's answer comes in parts: the verdict, the decision, the reason.
+   Each has its place from the start, so nothing moves as they show. */
+.guard-answer > :not(.guard-checking),
+.guard-why > * {
+  transition: opacity 0.3s;
+}
+.guard-answer:is([data-stage="0"], [data-stage="1"]) .guard-verdict,
+.guard-answer:is([data-stage="0"], [data-stage="1"], [data-stage="2"]) .guard-why,
+.guard-answer[data-stage="3"] .guard-why span {
+  visibility: hidden;
+  opacity: 0;
+}
+.page .guard-answer p {
+  max-width: none;
+}
+.guard-checking {
+  position: absolute;
+  inset: 0 0 auto;
+  color: #4a5774;
+  font-size: clamp(24px, 2.3vw, 38px);
+  line-height: 1.15;
+}
+.guard-verdict {
+  color: #0e6b39;
+  font-size: clamp(24px, 2.3vw, 38px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
+}
+.guard-verdict[data-alert] {
+  color: #a34a00;
+}
+.guard-why {
+  margin-top: 8px;
+  font-size: clamp(17px, 1.35vw, 22px);
+  line-height: 1.4;
+}
+.guard-why b {
+  font-weight: 660;
+}
+.guard-samples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 30px;
+}
+.guard-samples button {
+  min-height: 44px;
+  padding: 0;
+  color: #4a5774;
+  font-size: 16px;
+}
+.guard-samples button:hover,
+.guard-samples [aria-pressed="true"] {
+  color: #101a30;
+}
+.guard-samples [aria-pressed="true"] {
+  font-weight: 660;
+}
+@media (width > 920px) and (height <= 760px) {
+  [data-project="decision-guard"] .scene-in {
+    gap: 10px;
+    padding-block: 84px 80px;
   }
-  .demo-frame img[src*="metaplay-login"] {
-    object-position: 50% min(0px, 100cqh - 115cqw);
+  .scene h2 {
+    font-size: 32px;
+  }
+  .scene-head p {
+    margin-top: 2px;
+    font-size: 17px;
+  }
+  .guard-answer {
+    min-height: 82px;
+    margin-top: 12px;
+  }
+  .scene-foot b {
+    font-size: 40px;
+  }
+}
+@media (width <= 920px) {
+  [data-project="decision-guard"] .scene-in {
+    justify-items: start;
+    gap: 12px;
+    padding: 80px 22px 86px;
+    text-align: left;
+  }
+  .guard-task > * {
+    text-align: left;
+  }
+  .guard-line {
+    --type: clamp(38px, 10.8vw, 84px);
+    align-content: start;
+    min-height: calc(var(--type) * 3.24 + 32px);
+  }
+  .guard-line[data-long] {
+    --type: clamp(26px, 7.2vw, 56px);
+    min-height: calc(var(--type) * 4.86 + 32px);
+  }
+  .guard-answer {
+    min-height: 106px;
+    margin-top: 12px;
+  }
+  .guard-samples {
+    display: grid;
+    justify-content: start;
+    justify-items: start;
+  }
+  .guard-samples button {
+    min-height: 40px;
+    text-align: left;
+  }
+  [data-project="decision-guard"] .scene-foot {
+    justify-content: start;
+  }
+}
+
+/* ---- MetaPlay: the app is the screen ---- */
+[data-project="metaplay"] {
+  --app: #0b0d10;
+}
+[data-project="metaplay"] .scene-in {
+  grid-template: 1fr auto auto / minmax(0, 470px) minmax(0, 1fr);
+}
+[data-project="metaplay"] .scene-demo {
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+}
+/* One corner, in the app's own dark. */
+[data-project="metaplay"] :is(.scene-head, .scene-foot) {
+  z-index: 1;
+  grid-column: 1;
+  padding-inline: 34px 28px;
+  background: var(--app);
+}
+[data-project="metaplay"] .scene-head {
+  grid-row: 2;
+  padding-top: 28px;
+  border-radius: 0 26px 0 0;
+}
+[data-project="metaplay"] .scene-foot {
+  grid-row: 3;
+  padding-block: 16px 24px;
+}
+[data-project="metaplay"] .scene-foot b {
+  font-size: 44px;
+}
+[data-project="metaplay"] .project-links {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.metaplay {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  min-width: 0;
+  min-height: 620px;
+  background: var(--app);
+}
+[data-step] .metaplay {
+  min-height: 100dvh;
+}
+/* Its own top bar starts under this page's, and stays readable. */
+.metaplay-app {
+  position: absolute;
+  inset: 84px 0 0;
+  overflow: hidden;
+}
+.metaplay-app img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+/* The sign-in page moves up where it must, so its passkey button, which ends
+   0.46 of the picture's width down, clears the arrow. */
+.metaplay-app[data-screen="login"] {
+  container-type: size;
+}
+.metaplay-app[data-screen="login"] img {
+  object-position: 50% min(0px, 100cqh - 47cqw - 76px);
+}
+.metaplay-views {
+  position: sticky;
+  bottom: 24px;
+  z-index: 1;
+  display: flex;
+  grid-area: 2 / 1;
+  justify-self: end;
+  gap: 0 20px;
+  margin-right: 116px;
+  padding-inline: 20px;
+  border-radius: 30px;
+  background: var(--app);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+[data-over] .metaplay-views {
+  background: none;
+  box-shadow: none;
+}
+.metaplay-views button {
+  min-height: 44px;
+  color: #b9c0cc;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.metaplay-views button:hover,
+.metaplay-views [aria-pressed="true"] {
+  color: #fff;
+}
+.metaplay-views [aria-pressed="true"] {
+  font-weight: 660;
+}
+
+/* Attacking it, or its proof, is a scene of its own: only the title stays. */
+.scene:has([data-over]) :is(.scene-head p, .scene-foot) {
+  display: none;
+}
+.scene:has([data-over]) .scene-head {
+  grid-row: 1;
+  align-self: start;
+  padding: 28px 0 0 var(--gutter);
+  background: none;
+}
+.scene:has([data-over]) h2 {
+  font-size: 24px;
+}
+:is(.attack, .proof) {
+  padding: 92px var(--gutter) 40px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.attack, .proof) {
+    animation: take-over 0.55s var(--soft-out);
+  }
+}
+@keyframes take-over {
+  from {
+    clip-path: circle(0 at 78% 100%);
+  }
+  to {
+    clip-path: circle(140% at 78% 100%);
+  }
+}
+.metaplay :is(.attack, .proof) {
+  grid-area: 1 / 1 / 3 / 1;
+}
+
+/* ---- MetaPlay: attack the sign-in ---- */
+.attack {
+  display: grid;
+  grid-template: "ways ways" auto "answer answer" auto "message checks" 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(14px, 3vh, 34px) clamp(36px, 6vw, 110px);
+  padding-bottom: 92px;
+  background: #240a12;
+  transition: background-color 0.4s;
+}
+.attack[data-in="false"] {
+  background: #5a0f1e;
+}
+.attack[data-in="true"] {
+  background: #0b3a26;
+}
+.attack-ways {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: ways;
+  gap: 0 26px;
+}
+.attack-ways button {
+  min-height: 44px;
+  color: #e3c9cf;
+  font-size: 17px;
+}
+.attack-ways button:hover,
+.attack-ways [aria-pressed="true"] {
+  color: #fff;
+}
+.attack-ways [aria-pressed="true"] {
+  font-weight: 700;
+}
+.attack-answer {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  grid-area: answer;
+  gap: 10px;
+  min-height: clamp(120px, 23vh, 220px);
+  font-size: clamp(18px, 1.5vw, 24px);
+  line-height: 1.4;
+}
+.attack-answer b {
+  font-size: clamp(64px, min(9.4vw, 16vh), 168px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+.attack-message {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  grid-area: message;
+}
+.attack-message label {
+  font-size: 16px;
+}
+.attack-message textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 128px;
+  margin-top: 6px;
+  padding: 12px 0;
+  border-block: 1px solid rgb(255 255 255 / 0.3);
+  background: none;
+  font: 500 clamp(15px, 1.2vw, 18px) / 1.6 var(--font-jetbrains), monospace;
+  resize: none;
+}
+.page .attack-message p {
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attack-message code {
+  font: 14px var(--font-jetbrains), monospace;
+}
+.attack-message .pill {
+  min-height: 48px;
+  margin-top: 12px;
+  background: var(--accent-1);
+  color: var(--on-accent);
+}
+.attack-checks {
+  display: grid;
+  grid-area: checks;
+  align-content: space-between;
+  gap: 4px;
+}
+.attack-checks li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 34px;
+  color: #e3c9cf;
+  font-size: clamp(17px, 1.55vw, 25px);
+  font-weight: 560;
+  line-height: 1.2;
+}
+.attack-checks i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.attack-checks :is([data-now], [data-passed]) {
+  color: #fff;
+}
+.attack-checks [data-now] i {
+  background: #fff;
+}
+.attack-checks [data-passed] i {
+  border: 0;
+  background: #2f9e5c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2.4'%3E%3Cpath d='M2 7.5 5.5 11 12 3.5'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+.attack-checks [data-passed="false"] i {
+  background: #d5342c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2.4'%3E%3Cpath d='m3 3 8 8m0-8-8 8'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+
+/* ---- MetaPlay: the proof ---- */
+.proof {
+  display: grid;
+  align-content: space-between;
+  gap: clamp(12px, 2.6vh, 30px);
+  padding-top: 118px;
+  padding-bottom: 88px;
+  background: #240a12;
+}
+.page .proof p {
+  max-width: 34em;
+  font-size: clamp(17px, 1.4vw, 22px);
+  line-height: 1.4;
+}
+.page .proof .proof-total {
+  max-width: none;
+}
+.proof-total b {
+  display: block;
+  color: var(--accent-1);
+  font-size: clamp(64px, min(12vw, 21vh), 220px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  margin-bottom: 0.14em;
+}
+.proof-kinds {
+  display: grid;
+  grid: repeat(5, auto) / auto-flow 1fr;
+  gap: 0 clamp(36px, 6vw, 110px);
+}
+.proof-kinds li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: clamp(4px, 0.9vh, 10px);
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.3;
+}
+.proof-kinds b {
+  font-weight: 660;
+  white-space: nowrap;
+}
+.proof-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+
+@media (width > 920px) and (height <= 760px) {
+  [data-project="metaplay"] .scene-in {
+    grid-template-columns: minmax(0, 408px) minmax(0, 1fr);
+  }
+  [data-project="metaplay"] .scene-head {
+    padding-top: 18px;
+  }
+  [data-project="metaplay"] .scene-foot {
+    padding-block: 10px 12px;
+  }
+  [data-project="metaplay"] .scene-foot b {
+    font-size: 38px;
+  }
+  [data-project="metaplay"] .project-links {
+    margin-top: 8px;
+  }
+  .metaplay-views {
+    gap: 0 15px;
+    margin-right: 108px;
+    padding-inline: 14px;
+  }
+  .metaplay-views button {
+    font-size: 14.5px;
+  }
+  .attack {
+    gap: 12px 60px;
+  }
+  .proof {
+    padding-top: 100px;
+  }
+}
+/* A tall screen: the app on top, its names, then the words. */
+@media (width <= 920px) {
+  [data-project="metaplay"] .scene-in {
+    grid-template: auto auto 1fr / minmax(0, 1fr);
+  }
+  [data-project="metaplay"] .scene-demo {
+    grid-area: 1 / 1;
+  }
+  [data-project="metaplay"] .scene-head {
+    padding: 8px 22px 0;
+    border-radius: 0;
+  }
+  [data-project="metaplay"] .scene-foot {
+    padding: 14px 22px 88px;
+  }
+  .metaplay,
+  [data-step] .metaplay {
+    align-content: start;
+    min-height: 0;
+  }
+  .metaplay-app,
+  .metaplay-app[data-screen="login"] {
+    position: static;
+    padding-top: 72px;
+    container-type: normal;
+  }
+  .metaplay-app img,
+  .metaplay-app[data-screen] img {
+    height: auto;
+    max-height: calc(100svh - 456px);
+    object-position: bottom;
+  }
+  .metaplay-app[data-screen="profile"] img {
+    object-position: top;
+  }
+  /* A row to swipe along. */
+  .metaplay-views {
+    position: static;
+    justify-self: stretch;
+    margin: 0;
+    padding-inline: 22px;
+    overflow-x: auto;
+    border-radius: 0;
+    box-shadow: none;
+    scrollbar-width: none;
+  }
+  .metaplay-views button {
+    flex: none;
+    font-size: 16px;
+  }
+  .scene-foot b {
+    font-size: 42px;
+  }
+  .scene:has([data-over]) .scene-in {
+    grid-template-rows: 1fr;
+  }
+  .scene:has([data-over]) .scene-head {
+    display: none;
+  }
+  [data-step] .metaplay[data-over] {
+    grid-template-rows: auto 1fr;
+    min-height: 100dvh;
+  }
+  .metaplay[data-over] .metaplay-views {
+    grid-row: 1;
+    margin-top: 72px;
+    background: var(--app);
+  }
+  .metaplay :is(.attack, .proof) {
+    grid-area: 2 / 1;
+    padding: 8px 22px 92px;
+  }
+  .attack {
+    grid-template: "ways" auto "answer" auto "message" auto "checks" 1fr / minmax(0, 1fr);
+    gap: 14px;
+  }
+  .attack-ways {
+    flex-wrap: nowrap;
+    gap: 20px;
+    overflow-x: auto;
+    margin-inline: -22px;
+    padding-inline: 22px;
+    scrollbar-width: none;
+  }
+  .attack-ways button {
+    flex: none;
+  }
+  .attack-answer {
+    justify-content: start;
+    min-height: 142px;
+  }
+  .attack-message textarea {
+    min-height: 172px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .attack-checks {
+    align-content: start;
+  }
+  .proof-kinds {
+    grid: auto-flow / 1fr;
   }
 }
 
@@ -3645,9 +3868,6 @@ mark {
   [data-step] .court-panels > .chapter {
     gap: 14px;
     align-content: start;
-  }
-  [data-step] .court-panels > .chapter[data-more] {
-    mask-image: linear-gradient(#000 calc(100% - 158px), transparent calc(100% - 122px));
   }
   [data-step] .chapter .pill {
     margin-top: 12px;

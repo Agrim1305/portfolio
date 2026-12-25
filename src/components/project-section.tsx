@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ClicksChart } from "@/components/clicks-chart";
 import { Demo } from "@/components/demo";
+import { ScreenShot } from "@/components/demo-parts";
 import { GithubIcon } from "@/components/social-links";
 import { marked, Out, shortTitle, THEMES } from "@/components/story";
 import { Typed } from "@/components/typed";
@@ -8,13 +9,25 @@ import { caseStudyPath, type Growth, type Project, type ProjectMedia } from "@/l
 import { FIRST_PROJECT, sections } from "@/lib/sections";
 
 const SCENES: Record<string, string> = {
-  "decision-guard": "/images/scenes/jira.svg",
-  metaplay: "/images/scenes/shelf.svg",
   pathfinder: "/images/scenes/city.webp",
   "adelaide-rising-stars": "/images/scenes/lines.svg",
 };
 // What a link is called here, where there is less room.
 const SHORT: Record<string, string> = { "Watch the demo": "Demo video", "Live demo": "Open the app" };
+
+/* What stands in for a demo that hasn't come. */
+function Still({ media }: { media: ProjectMedia }) {
+  return (
+    <Image
+      src={media.src}
+      alt={media.alt}
+      width={media.width}
+      height={media.height}
+      sizes="(min-width: 921px) 60vw, 100vw"
+      className="demo-still"
+    />
+  );
+}
 
 /* A client's site has nothing to try, so its screen shows the site and what
    happened next. */
@@ -46,8 +59,9 @@ function Client({ media, growth }: { media: ProjectMedia; growth: Growth }) {
   );
 }
 
-/* Its story first, then its own links, the live one before the source. */
-export function ProjectLinks({ project }: { project: Project }) {
+/* Its story first, then its own links, the live one before the source.
+   `quiet`: only the story is a button, and the rest are plain words. */
+export function ProjectLinks({ project, quiet = false }: { project: Project; quiet?: boolean }) {
   const name = shortTitle(project);
   const links = [...project.links].sort((a, b) => Number(b.accent ?? 0) - Number(a.accent ?? 0));
   return (
@@ -68,17 +82,62 @@ export function ProjectLinks({ project }: { project: Project }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Source code for ${name}`}
-            className="pill"
+            className={quiet ? "quiet" : "pill"}
           >
-            <GithubIcon />
+            {quiet ? "Source" : <GithubIcon />}
           </a>
         ) : (
-          <Out key={l.label} href={l.url} className="pill">
+          <Out key={l.label} href={l.url} className={quiet ? "quiet" : "pill"}>
             {SHORT[l.label] ?? l.label}
           </Out>
         ),
       )}
     </div>
+  );
+}
+
+/* A lead project whose demo is the whole screen, with a title, one sentence,
+   one number and one button. Each is laid out in its own way (sections.css). */
+export function ProjectScene({ project }: { project: Project }) {
+  const id = `p-${project.slug}`;
+  const { background, ink } = sections.find((s) => s.id === id)!;
+  const { accent, ink: onAccent } = THEMES[project.slug];
+  const { line, number } = project.screen;
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="page scene"
+      data-project={project.slug}
+      style={{ background, color: ink, "--accent-1": accent, "--on-accent": onAccent } as React.CSSProperties}
+    >
+      {id === FIRST_PROJECT && <span id="work" />}
+      <div className="page-scroll" role="group" aria-labelledby={`${id}-title`}>
+        <div className="scene-in">
+          <header className="scene-head">
+            <h2 id={`${id}-title`}>{shortTitle(project)}</h2>
+            <p>{line}</p>
+          </header>
+          <div className="scene-demo" data-visual>
+            <Demo slug={project.slug}>
+              {project.slug === "metaplay" ? (
+                <div className="metaplay-app">
+                  <ScreenShot src="/images/demos/metaplay-home" alt="MetaPlay home page with five games on the Playing shelf" />
+                </div>
+              ) : (
+                <Still media={project.media!} />
+              )}
+            </Demo>
+          </div>
+          <div className="scene-foot">
+            <p>
+              <b>{number.value}</b> <span>{number.label}</span>
+            </p>
+            <ProjectLinks project={project} quiet />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -122,17 +181,7 @@ export function ProjectSection({ project }: { project: Project }) {
               <Client media={project.media} growth={project.growth} />
             ) : (
               <Demo slug={project.slug} address={(host + pathname).replace(/\/$/, "")}>
-                {project.media && (
-                  <Image
-                    src={project.media.src}
-                    alt={project.media.alt}
-                    width={project.media.width}
-                    height={project.media.height}
-                    sizes="(min-width: 921px) 60vw, 100vw"
-                    className="demo-still"
-                  />
-    
-            )}
+                {project.media && <Still media={project.media} />}
             </Demo>
             )}
           </div>

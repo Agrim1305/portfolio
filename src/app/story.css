@@ -601,6 +601,22 @@ details + .story-stack {
   border-radius: 28px;
   background: #f1f5fd;
 }
+/* Facts to read rather than to compare. */
+.story-list {
+  margin-top: 28px;
+}
+.story-list div {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 4px 24px;
+  padding-block: 12px;
+  border-top: 1px solid #dde3ee;
+  font-size: 18px;
+  line-height: 1.45;
+}
+.story-list dt {
+  color: #46536d;
+}
 .story-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -639,6 +655,9 @@ details + .story-stack {
   line-height: 1.5;
 }
 @media (width <= 920px) {
+  .story-list div {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .story-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
