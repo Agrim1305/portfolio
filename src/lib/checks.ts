@@ -226,8 +226,8 @@ export const AI: Risk[] = [
     owasp: "LLM09 Misinformation",
     status: "Partly",
     could: "It invents a job, a date or a number, and sounds sure.",
-    did: "Aris is told to answer only from my notes. I asked him 30 questions and read every answer. 27 were right. Three had a wrong detail, so this stays Partly.",
-    proof: { label: "See every answer", url: REPO + "58329dd1acde6a91f76788205650a4b18c904e7b/docs/honesty/README.md" },
+    did: "Aris is told to answer only from my notes. I asked him 30 questions and read every answer. 29 were right. One had a wrong detail, so this stays Partly.",
+    proof: { label: "See every answer", url: REPO + "94ad06386d8bf6e0c0e5570ccbeb0123987dd3db/docs/honesty/README.md" },
     demo: { ask: "Did Agrim win a Nobel Prize?", label: "Ask if I won a Nobel Prize" },
   },
   {

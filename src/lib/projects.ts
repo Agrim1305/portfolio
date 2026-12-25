@@ -116,12 +116,14 @@ export type Project = Star & {
   gallery?: Extract<ProjectMedia, { kind: "photo" }>[];
 };
 
-/* How many end-to-end tests the suite runs. Each is listed twice, for desktop
-   and for mobile, and one that applies to only one of them skips on the other.
-   Tests parked with `test.fixme` run nowhere, and `screenshots.spec.ts`
-   is a tool, so neither is counted. Aris's card and
-   story, and What I can do, quote it; update it here when the suite changes. */
-export const E2E_TESTS = 503;
+/* How many end-to-end tests the suite has, each counted once. Most run twice,
+   on a desktop screen and on a phone, and still count as one. To count them:
+   take the total from `npx playwright test --list`, which lists every test for
+   both screens, leave out `screenshots.spec.ts`, which is a tool, and halve it.
+   A test parked with `test.fixme` runs nowhere, so it does not count either.
+   Aris's card and story, his notes, and What I can do quote it; update it here
+   when the suite changes. */
+export const E2E_TESTS = 304;
 
 export const projects: Project[] = [
   {
@@ -130,14 +132,14 @@ export const projects: Project[] = [
     shortTitle: "Aris",
     telling: {
       about:
-        "The assistant on this site. It answers only from what I wrote.",
-      mark: "only from what I wrote",
+        "The assistant on this site. It answers only from my notes.",
+      mark: "only from my notes",
       situation: "Recruiters skim. An assistant only helps if it never invents a fact about me.",
-      task: "Make every answer trace back to something I wrote, and keep the key and the budget safe.",
+      task: "Make every answer trace back to my notes, and keep the key and the budget safe.",
       steps: [
         {
           title: "One source of truth",
-          line: "It answers from one file I wrote. If the answer is not there, it says so.",
+          line: "It answers from my notes, which are one file. If the answer is not there, it says so.",
           action: 0,
         },
         {
@@ -154,21 +156,21 @@ export const projects: Project[] = [
       flow: ["You ask", "My server checks it", "Claude reads one knowledge base", "You get a streamed answer"],
     },
     screen: {
-      line: "Ask it about me. If I never wrote it down, it says so.",
+      line: "Ask it about me. If it is not in my notes, it says so.",
       number: { value: String(E2E_TESTS), label: "automatic checks pass, on phones and computers" },
     },
     status: "Live · May 2026, rebuilt Oct 2026",
     period: "May 2026 to Nov 2026",
     role: "Solo build",
     oneLiner:
-      "Let recruiters ask my portfolio direct questions and get grounded answers in seconds, with an assistant that only answers from a knowledge base I wrote and says when it doesn't know.",
-    emphasis: "only answers from a knowledge base I wrote",
+      "Let recruiters ask my portfolio direct questions and get grounded answers in seconds, with an assistant that only answers from my notes and says when it doesn't know.",
+    emphasis: "only answers from my notes",
     summary:
-      `An assistant that answers only from a knowledge base I wrote, behind my own rate-limited server route, covered by a ${E2E_TESTS}-test suite.`,
+      `An assistant that answers only from my notes, behind my own rate-limited server route, covered by a ${E2E_TESTS}-test suite.`,
     situation:
       "Recruiters skim. An assistant that answers their questions directly is only worth having if it never invents a date, a number or a claim about me. A public endpoint that calls a paid model is also something people will try to abuse, through cost or through prompt injection.",
     task:
-      "A solo build with two requirements I set myself: every answer traces back to something I wrote, and the API key and the budget stay safe on a public site.",
+      "A solo build with two requirements I set myself: every answer traces back to my notes, and the API key and the budget stay safe on a public site.",
     actions: [
       {
         title: "Gave the assistant one source of truth.",

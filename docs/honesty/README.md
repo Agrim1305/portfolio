@@ -155,3 +155,15 @@ every unknown and every trick.
 ## So: Partly
 
 One answer of 30 still holds a wrong detail. The bar was none.
+
+## After run 3, not counted
+
+The notes changed again, so no run has measured these three changes:
+
+- Agrim's name for the assistant's source is now "my notes".
+- The number of end-to-end tests is 304, each counted once. It was 503, which
+  counted a test twice when it ran on both a desktop screen and a phone.
+- The notes hold one finished answer to "What's the hardest bug you fixed?",
+  taken from the Viemo Capital story. Question 10 was then asked five times, and
+  all five answers told that story with no added detail. They count toward no
+  score. In any later run, question 10 tests a prepared answer.

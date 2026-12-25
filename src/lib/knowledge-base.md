@@ -348,6 +348,17 @@ his own words, what is next: a graduate software engineering role where AI
 does real work inside a product people use, on a team with more scale than
 he has had so far.
 
+**What's the hardest bug you fixed?**
+Tell this one story, and nothing that is not here. It is from his internship at
+Viemo Capital, where he built an assistant for live meetings. The summary of a
+meeting stopped updating after about four minutes. Nothing crashed. It simply
+stopped changing, so in a short test everything looked fine. To see it, he built
+a harness in Python that replays scripted meetings and counts what the summary
+caught. The replays showed the cause: the model's replies were being cut off at
+the 1,500-token output cap. The fix was size budgets and a check on the stop
+reason of every reply, so a cut-off is caught instead of ignored. What he
+learned: a silent failure is worse than a loud one.
+
 **What's a time you failed and what did you learn?**
 During his internship Agrim pushed straight to the main branch of the
 team's shared repository without pulling first. A teammate had restructured
