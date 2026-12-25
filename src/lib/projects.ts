@@ -188,7 +188,7 @@ export const projects: Project[] = [
       {
         title: "Let the assistant act, without trusting it.",
         detail:
-          "Aris can look a project up or open its case study through Claude tool calling. Both tools are read-only. The model only ever supplies a project slug. The server checks it against the list of real projects and builds the URL itself, and the browser checks again. A cap of three tool rounds means one visitor message can never cost more than four API calls.",
+          "Through Claude tool calling, Aris can look a project up, open its case study, show a section of the page, or start an email to me. None of these sends, saves or deletes anything: only the visitor can send the email. The model supplies a name from a fixed list, or a few plain words about what the email is for. The server checks that and builds the rest itself, and the browser checks again. A cap of three tool rounds means one visitor message can never cost more than four API calls.",
       },
       {
         title: "Planned for failure.",
@@ -202,8 +202,8 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Live on agrimsharma.com. The end-to-end suite passes, including every accessibility check, and the API key has never reached the browser. The worst a successful prompt injection can do is open one of my own project pages.",
-    resultHighlights: ["every accessibility check", "open one of my own project pages"],
+      "Live on agrimsharma.com. The end-to-end suite passes, including every accessibility check, and the API key has never reached the browser. The worst a successful prompt injection can do is move the visitor to another page of my own site, or show them a draft email that only they can send.",
+    resultHighlights: ["every accessibility check", "another page of my own site"],
     metrics: [
       {
         value: String(E2E_TESTS),
@@ -218,7 +218,7 @@ export const projects: Project[] = [
       body: [
         "Aris can open a case study on your screen. The obvious way to build that is to let the model return a link. Then a visitor can ask it to open any address on the internet, and the only defence is whether the model refuses. Models can be talked into things, so that is the wrong place for the guarantee.",
         "Instead the model can only name a project by its slug. The server looks the slug up in the same data file that builds the site, and writes the URL itself. An unknown slug comes back to the model as an error. The browser then checks again that the address is exactly a listed project page on this site before it opens anything.",
-        "Both tools are read-only, and a cap of three tool rounds bounds the cost of every message. So the worst a successful prompt injection can do is open one of my own project pages.",
+        "The other tools are as narrow. They read a project, show a section of this page, or put up a draft email that only the visitor can send. A cap of three tool rounds bounds the cost of every message. So the worst a successful prompt injection can do is move the visitor to another page of my own site, or show them a draft they did not ask for.",
       ],
       code: {
         file: "src/lib/aris-tools.ts",

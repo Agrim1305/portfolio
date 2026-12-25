@@ -50,7 +50,7 @@ export const PRINCIPLES: Principle[] = [
   {
     name: "Give the least access",
     idea: "Each part gets only what it needs.",
-    used: "Aris can name a project from this list and nothing else, so it can only open pages I chose.",
+    used: "Aris can only open what is on my lists. This one is the projects, so it cannot open a page I did not choose.",
     code: `properties: {
   slug: {
     type: "string",
@@ -217,7 +217,7 @@ export const AI: Risk[] = [
     owasp: "LLM06 Excessive Agency",
     status: "Built in",
     could: "If it can act, it can act wrongly.",
-    did: "Aris has two tools: look up a project, and open its page. My code checks each request before anything happens.",
+    did: "Aris has four tools: look up a project, open its page, show a section, and start an email that only you can send. My code checks each request before anything happens.",
     proof: { label: "See the code", url: SITE + "src/lib/aris-tools.ts#L55-L68" },
   },
   {

@@ -80,7 +80,7 @@ function ToolCheck() {
         </div>
         <div data-ok={Boolean(action)}>
           <dt>{action ? "My code allows it, and builds the link" : "My code refuses"}</dt>
-          <dd>{action?.url ?? content}</dd>
+          <dd>{action?.action === "open" ? action.url : content}</dd>
         </div>
       </dl>
       </div>
