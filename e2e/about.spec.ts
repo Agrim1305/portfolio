@@ -59,9 +59,15 @@ test("Contact fits on one screen", async ({ page }) => {
 
 test("on the ordinary page a linked section stays put while what is above it loads", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const id of ["p-metaplay", "p-adelaide-rising-stars", "contact"]) {
+  // "work" is a mark inside the first project's section, not a section.
+  for (const [hash, id] of [
+    ["work", "p-decision-guard"],
+    ["p-metaplay", "p-metaplay"],
+    ["p-adelaide-rising-stars", "p-adelaide-rising-stars"],
+    ["contact", "contact"],
+  ]) {
     await page.goto("about:blank");
-    await page.goto(`/#${id}`);
+    await page.goto(`/#${hash}`);
     await page.waitForTimeout(900);
     const { top, end } = await page.locator(`#${id}`).evaluate((el) => ({
       top: Math.round(el.getBoundingClientRect().top),

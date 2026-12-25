@@ -509,6 +509,16 @@ html[data-step] {
     margin-top: 18px;
   }
 }
+/* No slack left above the name, so the room for the top bar is spelt out,
+   and the name gives some back to keep the chat box on screen. */
+@media (width > 920px) and (height <= 680px) {
+  .hero .page-scroll {
+    padding-top: 84px;
+  }
+  .hero h1 {
+    font-size: min(11.4vw, 20vh);
+  }
+}
 @media (width <= 920px) {
   /* Everything sits together at the foot of the screen, under the thumb. */
   .hero .page-scroll {

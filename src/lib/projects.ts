@@ -123,7 +123,7 @@ export type Project = Star & {
    A test parked with `test.fixme` runs nowhere, so it does not count either.
    Aris's card and story, his notes, and What I can do quote it; update it here
    when the suite changes. */
-export const E2E_TESTS = 304;
+export const E2E_TESTS = 306;
 
 export const projects: Project[] = [
   {
@@ -153,7 +153,7 @@ export const projects: Project[] = [
           action: 3,
         },
       ],
-      flow: ["You ask", "My server checks it", "Claude reads one knowledge base", "You get a streamed answer"],
+      flow: ["You ask", "My server checks it", "Claude reads only my notes", "You get a streamed answer"],
     },
     screen: {
       line: "Ask it about me. If it is not in my notes, it says so.",
@@ -175,7 +175,7 @@ export const projects: Project[] = [
       {
         title: "Gave the assistant one source of truth.",
         detail:
-          "Its only permitted source is one knowledge base file, and its instructions tell it to say it does not know instead of inferring. Project facts are generated from the same data file that renders this page, so the site and the assistant cannot drift apart.",
+          "Its only permitted source is my notes, kept in one file, and its instructions tell it to say it does not know instead of inferring. Project facts are generated from the same data file that renders this page, so the site and the assistant cannot drift apart.",
       },
       {
         title: "Kept the model provider behind my own server.",
@@ -1085,7 +1085,7 @@ export const projects: Project[] = [
       {
         title: "Built it so the owners never need a developer for content.",
         detail:
-          "A static Nuxt site. Squads, coaches, mentors and results live in Nuxt Content collections and partners in the app config, so adding a coach is a data change, not a code change.",
+          "A static Nuxt site. Squads, coaches, mentors, results and partners live in Nuxt Content collections, so adding a coach is a data change, not a code change.",
       },
       {
         title: "Made enquiries reach the owners straight away.",

@@ -508,7 +508,10 @@ export function startStepScroll() {
   root().toggleAttribute("data-step", STEP_SCROLL && mq.matches);
   // Coming from another page the layout has just changed, so find the place
   // the address or the browser's Back asked for again.
-  const linked = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+  // The section itself: #work is only a mark inside the first project's.
+  const linked = window.location.hash
+    ? (document.getElementById(window.location.hash.slice(1))?.closest<HTMLElement>(".page") ?? null)
+    : null;
   if (!wasStepped && stepped()) linked?.scrollIntoView({ behavior: "instant" });
   // Not on Back or a reload, where the browser returns to the exact place.
   if (linked && Math.abs(linked.getBoundingClientRect().top) < 2) kept = linked;

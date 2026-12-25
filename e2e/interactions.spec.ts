@@ -622,6 +622,8 @@ test("Ctrl+K inside a text field is left alone", async ({ page }) => {
 });
 
 for (const [width, height] of [
+  [1280, 560],
+  [1920, 620],
   [1280, 720],
   [1440, 800],
   [1440, 900],
@@ -630,7 +632,7 @@ for (const [width, height] of [
   test.describe(`hero at ${width}x${height}`, () => {
     test.use({ viewport: { width, height } });
 
-    test("the email, GitHub and LinkedIn buttons and the whole Ask card, input included, are on screen before any scroll", async ({ page, isMobile }) => {
+    test("the name is clear of the top bar, and the email, GitHub and LinkedIn buttons and the whole Ask card, input included, are on screen before any scroll", async ({ page, isMobile }) => {
       test.skip(isMobile, "sized for desktop screens");
       await home(page);
       const hero = page.locator("#top");
@@ -644,6 +646,9 @@ for (const [width, height] of [
       // They rise in with the hero; measure where they land.
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      const bar = (await page.locator(".nav").boundingBox())!;
+      expect(name.y).toBeGreaterThanOrEqual(bar.y + bar.height);
       for (const [i, target] of targets.entries()) {
         const box = (await target.boundingBox())!;
         expect(box.y, `target ${i}`).toBeGreaterThanOrEqual(0);
