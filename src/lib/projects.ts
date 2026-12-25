@@ -1075,7 +1075,7 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Delivered in three weeks on the fixed quote. The site scores 100 for SEO and 100 for accessibility in Lighthouse. As of December 2026 it brings in 80+ Google Search clicks a month, the Google Business Profile has 10+ reviews, and it has helped win 10+ new clients. Clicks from Google Search grew from 20 in the 28 days to 10 October to 83 in the 28 days to 22 December.",
+      "Delivered in three weeks on the fixed quote. The site scores 100 for SEO and 100 for accessibility in Lighthouse. As of December 2026 it brings in 80+ Google Search clicks a month, the Google Business Profile has 10+ reviews, and it has helped win 10+ new clients.",
     resultHighlights: ["80+ Google Search clicks a month", "10+ new clients"],
     metrics: [
       { value: "10+", label: "new clients since the site went live" },
