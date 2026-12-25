@@ -43,8 +43,11 @@
   color: var(--bar);
   font-weight: 600;
 }
+/* A tap in Safari on an iPhone takes the focus away first, so the link waits
+   a moment before it hides, or the tap lands on nothing. */
 .skip-link:not(:focus) {
   translate: 0 calc(-100% - 20px);
+  transition: translate 0s 0.3s;
 }
 
 /* ---- Top bar ---- */
