@@ -23,6 +23,7 @@ import { sections, type Section } from "./sections.ts";
 
 export const MAX_TOOL_STEPS = 3;
 
+export const DECLINED = "I can't help with that one. You can ask me about Agrim's work, or email him at agrimsh22@gmail.com.";
 export const CUT_SHORT = "That answer was cut short. Ask me to continue and I'll give you the rest.";
 
 const slugInput = {
@@ -231,12 +232,15 @@ export function textCleaner() {
 
 type TextBlock = { type: "text"; text: string };
 type ToolUseBlock = { type: "tool_use"; id: string; name: string; input: unknown };
+/* What the model thought. The text arrives empty, but the signed block has to go
+   back untouched with a tool's result. */
+type ThinkingBlock = { type: "thinking"; thinking: string; signature: string } | { type: "redacted_thinking"; data: string };
 type Message = { role: "user" | "assistant"; content: string | object[] };
 
 /* Reads one streamed model turn: text goes to `onText` as it arrives, tool
    calls are collected, and the turn's blocks come back whole. */
 async function readTurn(body: ReadableStream<Uint8Array>, onText: (text: string) => void) {
-  const blocks: (TextBlock | (ToolUseBlock & { json: string }))[] = [];
+  const blocks: (TextBlock | ThinkingBlock | (ToolUseBlock & { json: string }))[] = [];
   let stopReason: string | null = null;
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -264,13 +268,18 @@ async function readTurn(body: ReadableStream<Uint8Array>, onText: (text: string)
         blocks[event.index] =
           start?.type === "tool_use"
             ? { type: "tool_use", id: start.id, name: start.name, input: {}, json: "" }
-            : { type: "text", text: "" };
+            : start?.type === "thinking" || start?.type === "redacted_thinking"
+              ? start
+              : { type: "text", text: "" };
       } else if (event.type === "content_block_delta" && block) {
         if (block.type === "text" && event.delta?.type === "text_delta" && event.delta.text) {
           block.text += event.delta.text;
           onText(event.delta.text);
         } else if (block.type === "tool_use" && event.delta?.type === "input_json_delta") {
           block.json += event.delta.partial_json ?? "";
+        } else if (block.type === "thinking") {
+          block.thinking += event.delta?.thinking ?? "";
+          block.signature += event.delta?.signature ?? "";
         }
       } else if (event.type === "message_delta") {
         stopReason = event.delta?.stop_reason ?? stopReason;
@@ -280,11 +289,15 @@ async function readTurn(body: ReadableStream<Uint8Array>, onText: (text: string)
     }
   }
 
-  const content: (TextBlock | ToolUseBlock)[] = [];
+  const content: (TextBlock | ThinkingBlock | ToolUseBlock)[] = [];
   for (const block of blocks) {
     if (!block) continue;
     if (block.type === "text") {
       if (block.text) content.push(block);
+      continue;
+    }
+    if (block.type !== "tool_use") {
+      content.push(block);
       continue;
     }
     // Malformed input becomes {}, which runTool rejects like any bad slug.
@@ -307,7 +320,7 @@ async function readTurn(body: ReadableStream<Uint8Array>, onText: (text: string)
    the call after the last round forbids tools, so it has to answer. */
 export async function answer(
   apiKey: string,
-  request: { model: string; max_tokens: number; system: string; messages: Message[] },
+  request: { model: string; max_tokens: number; output_config?: { effort: string }; system: string; messages: Message[] },
   section?: Section
 ): Promise<ReadableStream<Uint8Array> | null> {
   const messages = [...request.messages];
@@ -358,7 +371,11 @@ export async function answer(
           const turn = await readTurn(body, (text) => write(cleaner.push(text)));
           const calls = turn.content.filter((b) => b.type === "tool_use");
           if (turn.stopReason !== "tool_use" || !calls.length || step > MAX_TOOL_STEPS) {
-            write(cleaner.flush());
+            if (turn.stopReason === "refusal") {
+              // Declined by the provider's own checks, perhaps part way through.
+              if (wroteText) emit({ type: "reset" });
+              write(DECLINED);
+            } else write(cleaner.flush());
             const cutShort = turn.stopReason === "max_tokens";
             if (cutShort) write(`\n\n${CUT_SHORT}`);
             const capped = step > MAX_TOOL_STEPS;

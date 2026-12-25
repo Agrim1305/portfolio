@@ -7,6 +7,7 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import {
   answer,
   CUT_SHORT,
+  DECLINED,
   emailDraft,
   emailTopic,
   listedSection,
@@ -18,7 +19,7 @@ import {
 import { getProject, projectAsKnowledge, projects, slugFromCaseStudyUrl } from "../src/lib/projects.ts";
 import { sections } from "../src/lib/sections.ts";
 
-type Block = { text: string } | { tool: string; input: unknown; id?: string };
+type Block = { text: string } | { signature: string } | { tool: string; input: unknown; id?: string };
 type ApiRequest = {
   tools: unknown;
   tool_choice?: { type: string };
@@ -37,7 +38,10 @@ const ORIGIN = "https://agrimsharma.com";
 function sse(blocks: Block[], stop?: string): string {
   const events: object[] = [{ type: "message_start", message: { id: "msg_test" } }];
   blocks.forEach((b, index) => {
-    if ("text" in b) {
+    if ("signature" in b) {
+      events.push({ type: "content_block_start", index, content_block: { type: "thinking", thinking: "", signature: "" } });
+      events.push({ type: "content_block_delta", index, delta: { type: "signature_delta", signature: b.signature } });
+    } else if ("text" in b) {
       events.push({ type: "content_block_start", index, content_block: { type: "text", text: "" } });
       for (const piece of b.text.match(/[\s\S]{1,12}/g) ?? []) {
         events.push({ type: "content_block_delta", index, delta: { type: "text_delta", text: piece } });
@@ -416,6 +420,27 @@ test("an answer that hits the token limit says so in a new paragraph; no other a
 
   mockModel([[{ text: "MetaPlay is live." }]]);
   assert.equal(answerText(await events(await answer("key", REQUEST))), "MetaPlay is live.");
+});
+
+test("the model's thinking goes back untouched with a tool's result, and never to the visitor", async () => {
+  const requests = mockModel([
+    [{ signature: "signed" }, { tool: "get_project", input: { slug: "metaplay" }, id: "toolu_1" }],
+    [{ signature: "again" }, { text: "MetaPlay is live." }],
+  ]);
+  const list = await events(await answer("key", REQUEST));
+  assert.equal(answerText(list), "MetaPlay is live.");
+  assert.ok(!JSON.stringify(list).includes("signed"));
+  assert.deepEqual(requests[1].messages[1].content, [
+    { type: "thinking", thinking: "", signature: "signed" },
+    { type: "tool_use", id: "toolu_1", name: "get_project", input: { slug: "metaplay" } },
+  ]);
+});
+
+test("a reply the provider declines becomes one plain line, with nothing half finished left", async () => {
+  for (const blocks of [[], [{ text: "Agrim once " }]]) {
+    mockModel([blocks], "refusal");
+    assert.equal(answerText(await events(await answer("key", REQUEST))), DECLINED);
+  }
 });
 
 /* What the visitor reads when the text arrives in these pieces. */

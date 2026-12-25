@@ -10,8 +10,10 @@ import { engineeringAsKnowledge } from "./engineering.ts";
 import { experienceAsKnowledge } from "./experience.ts";
 import { E2E_TESTS, projectsAsKnowledge } from "./projects.ts";
 
-export const MODEL = "claude-haiku-4-5-20251001";
-const MAX_TOKENS = 600;
+export const MODEL = "claude-haiku-5-5";
+// This model thinks before it answers, and its thinking counts toward the limit.
+const EFFORT = "medium";
+const MAX_TOKENS = 4000;
 
 let cachedKnowledgeBase: string | null = null;
 
@@ -63,6 +65,7 @@ export function askAris(apiKey: string, { message, history, section }: Chat) {
     {
       model: MODEL,
       max_tokens: MAX_TOKENS,
+      output_config: { effort: EFFORT },
       system: buildSystemPrompt(loadKnowledgeBase()) + where,
       messages: [...history, { role: "user", content: message }],
     },
