@@ -982,7 +982,7 @@ mark {
 }
 /* Room for two lines, so the answer stays where it is. */
 .guard-line {
-  --type: clamp(40px, min(6vw, 10.4vh), 104px);
+  --type: clamp(40px, min(5.6vw, 10.4vh), 104px);
   display: grid;
   align-content: end;
   gap: 4px;
@@ -1514,22 +1514,21 @@ mark {
   .metaplay-app img,
   .metaplay-app[data-screen] img {
     height: auto;
-    max-height: calc(100svh - 456px);
+    max-height: calc(100svh - 500px);
     object-position: bottom;
   }
   .metaplay-app[data-screen="profile"] img {
     object-position: top;
   }
-  /* A row to swipe along. */
+  /* The app's screens, then what to try, all in sight. */
   .metaplay-views {
     position: static;
+    flex-wrap: wrap;
     justify-self: stretch;
     margin: 0;
     padding-inline: 22px;
-    overflow-x: auto;
     border-radius: 0;
     box-shadow: none;
-    scrollbar-width: none;
   }
   .metaplay-views button {
     flex: none;

@@ -25,7 +25,7 @@ async function violations(page: Page, within = "html") {
 }
 
 test("home page passes axe", async ({ page }) => {
-  await page.goto("/");
+  await home(page);
   expect(await violations(page)).toEqual([]);
 });
 

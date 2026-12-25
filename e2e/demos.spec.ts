@@ -116,6 +116,18 @@ test.describe("Decision Guard", () => {
     await expect(guard.getByLabel("Type a task for the team")).toHaveValue("Rewrite the app in Vue");
   });
 
+  test("on a laptop the first sample stays on one line", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone's line wraps");
+    for (const [width, height] of [[1440, 900], [1280, 665], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      const guard = await open(page, "decision-guard");
+      await expect(guard.getByLabel("Type a task for the team")).toHaveValue("Switch STT to self-hosted Whisper");
+      const lines = await guard.locator(".guard-task").evaluate((el) => Math.round(el.clientHeight / parseFloat(getComputedStyle(el).fontSize)));
+      expect(lines, `${width}x${height}`).toBe(1);
+      await page.goto("about:blank");
+    }
+  });
+
   test("arrow keys inside the box move the cursor, not the page", async ({ page }) => {
     const guard = await open(page, "decision-guard");
     await guard.getByLabel("Type a task for the team").focus();
@@ -254,6 +266,12 @@ test.describe("MetaPlay", () => {
         .poll(() => picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, /-phone\.webp$/.test(img.currentSrc)]))
         .toEqual(isMobile ? [780, true] : [1440, false]);
     }
+  });
+
+  test("every view and both things to try are in sight without scrolling", async ({ page }) => {
+    const metaplay = await open(page, "metaplay");
+    for (const name of ["Your shelf", "Discover", "Profile", "Sign in", "Attack it", "See the proof"])
+      await expect(metaplay.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
   });
 
   test("the sign-in picture shows its whole passkey button", async ({ page, isMobile }) => {
