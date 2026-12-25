@@ -1,4 +1,4 @@
-The matching engine and sample decisions of Decision Guard, copied unchanged
+The matching engine, sample decisions and blind tickets of Decision Guard, copied unchanged
 from https://github.com/Agrim1305/decision-guard at commit
 652e6b0122b7abc6b4135c3f4fdf4c4759565944.
 

@@ -9,6 +9,7 @@ import { Hero } from "@/components/hero";
 import { MoreWork } from "@/components/more-work";
 import { Nav } from "@/components/nav";
 import { ProjectSection } from "@/components/project-section";
+import { Skills } from "@/components/skills";
 import { StoryWindow } from "@/components/story-window";
 import { Viemo } from "@/components/viemo";
 import { leadProjects } from "@/lib/sections";
@@ -30,16 +31,10 @@ export default function Home() {
         ))}
         <MoreWork />
         <Engineering />
-        <Page id="skills" title="What I can do">
-          <p>TypeScript, Python, Java, React, Next.js, Node, PostgreSQL</p>
-        </Page>
+        <Skills />
         <Page id="certs" title="Certifications">
           <ul className="page-list">
             <li>Azure Fundamentals (AZ-900), Microsoft</li>
-            <li>Technology Job Simulation, Deloitte Australia</li>
-            <li>Data Analytics Job Simulation, Deloitte Australia</li>
-            <li>Partnering with AI in the Workplace, Datacom</li>
-            <li>Career Access Mentoring Program, Adelaide University</li>
           </ul>
         </Page>
         <Page id="mentorship" title="Fourteen hours with a mentor from Google.">

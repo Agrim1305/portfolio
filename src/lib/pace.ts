@@ -20,6 +20,9 @@ export const PACE = {
     /** Between the verdict, the decision and the reason. */
     reveal: 500,
   },
+  /** "What I can do": each blind ticket, and the server asking for its database. */
+  blind: 110,
+  database: 900,
   /** One sign-in sent twice, twenty times: each try, in "Security, AI and data". */
   race: 150,
   /** Pathfinder, "Try the search". */
