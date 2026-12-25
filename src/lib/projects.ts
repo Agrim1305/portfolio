@@ -487,8 +487,8 @@ export const projects: Project[] = [
     title: "MetaPlay",
     telling: {
       about:
-        "It is a game library with friends and reviews. Five of us built it for a course, then it went offline. I went back alone, and it has been live since June 2026. The hardest part to get right was sign-in, so try to break it.",
-      mark: "it has been live since June 2026",
+        "It is a game library with friends and reviews. Five of us built it for a course, then it went offline. I went back alone, and my version first went live in June 2026. The hardest part to get right was sign-in, so try to break it.",
+      mark: "first went live in June 2026",
       situation: "A five-person university project. A year later it was offline and the sign-in was broken.",
       task: "Nobody asked me to. I decided it should be live, so getting it there was mine alone.",
       steps: [
@@ -522,7 +522,7 @@ export const projects: Project[] = [
       "Took a finished five-person team assignment to a live product on my own, and kept it running through two forced hosting moves.",
     emphasis: "a live product on my own",
     summary:
-      "A team assignment I took to production alone a year after the course ended. Live since June 2026, now with passkey sign-in I built and attacked myself.",
+      "A team assignment I took to production alone a year after the course ended. It first went live in June 2026, now with passkey sign-in I built and attacked myself.",
     situation:
       "MetaPlay started as a five-person university project: one place to discover games, build a collection and review them, backed by real game data instead of a static seed list. When the course ended, so did everyone's involvement. A year later it was not deployed anywhere, and the sign-in and deployment configuration no longer worked.",
     task:
@@ -570,8 +570,8 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Live since June 2026 with collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes, its schema has grown from the 9 tables I designed to 12, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
-    resultHighlights: ["Live since June 2026", "none of 1,200 simulated passkey attacks got in"],
+      "First went live in June 2026. It has collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes, its schema has grown from the 9 tables I designed to 12, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
+    resultHighlights: ["First went live in June 2026", "none of 1,200 simulated passkey attacks got in"],
     metrics: [
       { value: "Live", label: "publicly deployed" },
       {

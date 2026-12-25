@@ -210,7 +210,7 @@ live external data (the RAWG API), and deployed to production. It's the
 clearest evidence of the difference between building for a grade and
 shipping because he wanted it to exist. Full auth with Google sign-in, a
 PostgreSQL schema that has grown from the 9 tables he designed to 12, 47 API
-routes, and an admin panel. It has been live since June 2026, and he has
+routes, and an admin panel. It first went live in June 2026, and he has
 since added passkey sign-in and attack-tested it: in local benchmarks, none
 of 1,200 simulated attacks got in. He also load-tested that sign-in and
 measured three fixes. The one he picked, moving the database next to the app,
