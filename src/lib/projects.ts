@@ -540,7 +540,7 @@ export const projects: Project[] = [
       {
         title: "Found what makes sign-in slow.",
         detail:
-          "In a local copy of the production path, 98% of sign-in time was 8 database round trips made one after another. Moving the database next to the app cut the slowest 1% of verify requests from about 600 ms to under 20 ms in that test. Faster code could not have done it.",
+          "In a local copy of the production path, 98% of sign-in time was 8 database round trips made one after another. Moving the database next to the app takes the slowest step from 0.65 seconds to 0.017 in that test. Faster code could not have done it. The database has not moved yet.",
       },
     ],
     result:

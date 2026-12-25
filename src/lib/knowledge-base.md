@@ -209,7 +209,10 @@ shipping because he wanted it to exist. Full auth with Google sign-in, a
 PostgreSQL schema that has grown from the 9 tables he designed to 12, 47 API
 routes, and an admin panel. It has been live since June 2026, and he has
 since added passkey sign-in and attack-tested it: in local benchmarks, none
-of 1,200 simulated attacks got in.
+of 1,200 simulated attacks got in. He also load-tested that sign-in and
+measured three fixes. The one he picked, moving the database next to the app,
+cuts the slowest step from 0.65 seconds to 0.017 in tests. The database has
+not moved yet.
 It was originally deployed on Railway, moved to Render with Aiven MySQL
 when the Railway trial ended, then to Neon PostgreSQL when Aiven's free
 tier started powering the database off, which gave him real experience

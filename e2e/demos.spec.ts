@@ -52,6 +52,85 @@ test.describe("Decision Guard", () => {
   });
 });
 
+test.describe("MetaPlay", () => {
+  test("the same signed message gets in once, and is refused the second time", async ({ page }) => {
+    const metaplay = await open(page, "metaplay");
+    await metaplay.getByRole("button", { name: "Attack it" }).click();
+    const answer = metaplay.getByRole("status");
+    await expect(answer).toContainText("You are in");
+    await metaplay.getByRole("button", { name: "Try to sign in" }).click();
+    await expect(answer).toContainText("Blocked");
+    await expect(answer).toContainText("already used");
+    await expect(metaplay.locator('.attack-checks [data-passed="false"]')).toHaveText(/New, and never used before/);
+  });
+
+  test("every attack is blocked, and says why", async ({ page, isMobile }) => {
+    const metaplay = await open(page, "metaplay");
+    await metaplay.getByRole("button", { name: "Attack it" }).click();
+    const answer = metaplay.getByRole("status");
+    for (const [attack, reason] of [
+      ["Replay it", "already used"],
+      ["Fake website", "not the real one"],
+      ["Change one number", "the signature no longer fits"],
+      ["Copied key", "behind the real key"],
+      ["No one there", "Nobody touched the key"],
+    ]) {
+      const button = metaplay.getByRole("button", { name: attack });
+      if (isMobile) await button.tap();
+      else await button.press("Enter");
+      await expect(answer).toContainText(reason);
+      await expect(answer).toContainText("Blocked");
+    }
+  });
+
+  test("a message the visitor edits is refused by the signature check", async ({ page }) => {
+    const metaplay = await open(page, "metaplay");
+    await metaplay.getByRole("button", { name: "Attack it" }).click();
+    const answer = metaplay.getByRole("status");
+    await expect(answer).toContainText("You are in");
+    const message = metaplay.getByLabel("The signed message");
+    await message.fill((await message.inputValue()).replace("true", "false"));
+    await expect(answer).toHaveText("You changed the message. Now try to sign in.");
+    await metaplay.getByRole("button", { name: "Try to sign in" }).click();
+    await expect(answer).toContainText("the signature no longer fits");
+    await message.fill("hello");
+    await metaplay.getByRole("button", { name: "Try to sign in" }).click();
+    await expect(answer).toContainText("cannot read this message");
+  });
+
+  test("the app shows four real screens, with their own pictures on phones", async ({ page, isMobile }) => {
+    const metaplay = await open(page, "metaplay");
+    for (const screen of ["Your shelf", "Discover", "Profile", "Sign in"]) {
+      await metaplay.getByRole("button", { name: screen, exact: true }).click();
+      const picture = metaplay.locator(".demo-frame img");
+      await expect(picture).toBeVisible();
+      await expect
+        .poll(() => picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, /-phone\.webp$/.test(img.currentSrc)]))
+        .toEqual(isMobile ? [780, true] : [1440, false]);
+    }
+  });
+
+  test("the proof links to one fixed commit, and says what it does not cover", async ({ page }) => {
+    const metaplay = await open(page, "metaplay");
+    await metaplay.getByRole("button", { name: "See the proof" }).click();
+    await expect(metaplay.locator(".proof-kinds li")).toHaveCount(10);
+    await expect(metaplay).toContainText("It only covers the attacks I wrote.");
+    for (const name of ["Read the attack code", "See the raw results"])
+      await expect(metaplay.getByRole("link", { name })).toHaveAttribute("href", /\/Metaplay\/blob\/[0-9a-f]{40}\//);
+  });
+});
+
+test("under reduced motion a demo shows its answer at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const guard = page.locator("#p-decision-guard");
+  await guard.scrollIntoViewIfNeeded();
+  await expect(guard.locator(".guard-found")).toContainText("DEC-1");
+  const metaplay = page.locator("#p-metaplay");
+  await metaplay.getByRole("button", { name: "Attack it" }).click();
+  await expect(metaplay.locator('.attack-checks [data-passed="true"]')).toHaveCount(5);
+});
+
 test("if a demo's script fails to load, its screenshot stays and the page works", async ({ page }) => {
   // The demo's script is the one that carries its own words.
   await page.route(/\/_next\/static\/.*\.js/, async (route) => {

@@ -77,7 +77,7 @@ export function ProjectSection({ project }: { project: Project }) {
             </div>
           </div>
           <div className="project-demo arrive" style={{ "--i": 1 } as React.CSSProperties}>
-            <Demo slug={project.slug}>
+            <Demo slug={project.slug} address={new URL(links[0].url).host}>
               {project.media && (
                 <Image
                   src={project.media.src}

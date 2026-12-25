@@ -2,8 +2,9 @@
 
 import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 
-const DEMOS: Record<string, React.LazyExoticComponent<React.ComponentType>> = {
+const DEMOS: Record<string, React.LazyExoticComponent<React.ComponentType<{ address: string }>>> = {
   "decision-guard": lazy(() => import("./decision-guard-demo")),
+  metaplay: lazy(() => import("./metaplay-demo")),
 };
 
 /* Anything a demo throws, or a script that never came, leaves the still. */
@@ -19,8 +20,8 @@ class Safely extends Component<{ still: React.ReactNode; children: React.ReactNo
 
 /* A project's demo. Its script and data are fetched once the visitor is one
    section away; until then, and if they fail, the project's screenshot
-   (`children`) stands there. */
-export function Demo({ slug, children }: { slug: string; children: React.ReactNode }) {
+   (`children`) stands there. `address` is where the real app lives. */
+export function Demo({ slug, address, children }: { slug: string; address: string; children: React.ReactNode }) {
   const [near, setNear] = useState(false);
   const mark = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -33,7 +34,7 @@ export function Demo({ slug, children }: { slug: string; children: React.ReactNo
     <>
       <span ref={mark} hidden />
       <Safely still={children}>
-        <Suspense fallback={children}>{near && Live ? <Live /> : children}</Suspense>
+        <Suspense fallback={children}>{near && Live ? <Live address={address} /> : children}</Suspense>
       </Safely>
     </>
   );
