@@ -14,7 +14,7 @@ const LINKS = [
   {
     id: "checks",
     title: "I think about the whole system",
-    text: "I load-tested my own sign-in, compared four fixes, and picked the free one.",
+    text: "I load-tested my own sign-in and measured three fixes. My pick cuts the slowest step from 0.65 seconds to 0.017 in tests.",
   },
   {
     id: "p-decision-guard",

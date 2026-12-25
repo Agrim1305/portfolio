@@ -210,16 +210,6 @@ export function jumpTo(id: string) {
 
 const wheel = newWheelState();
 
-/* Uses up the gesture this event belongs to, so the wheel that skipped the
-   opening doesn't also move the page. A step holds everything back while it
-   moves; here nothing moves, so the same time is held by the clock. Without
-   it, events merged by the busy page read as a second, harder flick. */
-let spentUntil = 0;
-export function spendGesture(e: WheelEvent) {
-  spentUntil = e.timeStamp + 600;
-  readWheel(wheel, e.timeStamp, e.deltaY, { busy: true, sinceLanding: null, room: false });
-}
-
 // Something else has the page: the opening or a page change, or an open
 // sheet, or the visitor has pinched in and is panning around.
 const covered = () => "boot" in root().dataset || "cover" in root().dataset;
@@ -231,10 +221,13 @@ function onWheel(e: WheelEvent) {
   // Ctrl and the wheel is the browser's zoom; sideways is its Back swipe.
   if (elsewhere() || e.ctrlKey || e.shiftKey || scrollsItself(e.target)) return;
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
+  // Cancelled already: the wheel that skipped the opening, and the 600ms after
+  // it (see boot-script.ts). It is used up, so it doesn't also move the page.
+  const spent = e.defaultPrevented;
   if (e.cancelable) e.preventDefault();
   const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1);
   const act = readWheel(wheel, e.timeStamp, delta, {
-    busy: covered() || e.timeStamp < spentUntil || (goal !== null && progress < 0.72),
+    busy: covered() || spent || (goal !== null && progress < 0.72),
     sinceLanding: goal === null ? e.timeStamp - landed : null,
     room: room(at(), Math.sign(delta)),
   });

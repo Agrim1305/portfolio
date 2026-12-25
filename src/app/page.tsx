@@ -25,6 +25,7 @@ function CaseLink({ project }: { project: Project }) {
 export default function Home() {
   return (
     <>
+      <Opening />
       <Nav />
       <main>
         <Hero />
@@ -62,7 +63,8 @@ export default function Home() {
           </ul>
         </Page>
         <Page id="checks" title="How I engineer">
-          <p>I load-tested my own sign-in, compared four fixes, and picked the free one.</p>
+          <p>I load-tested my own sign-in and measured three fixes. Putting the app and its database side by side won. It is my
+            plan, and I have not moved the database yet.</p>
         </Page>
         <Page id="skills" title="What I can do">
           <p>TypeScript, Python, Java, React, Next.js, Node, PostgreSQL</p>
@@ -97,7 +99,6 @@ export default function Home() {
       </main>
       <NextButton />
       <AskAgrim heroId="top" />
-      <Opening />
       <StepScroll />
     </>
   );

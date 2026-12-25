@@ -8,7 +8,7 @@ import { roles } from "@/lib/experience";
 
 /* The first screen. All of it is in the server's HTML, name first: the name
    is the largest paint and waits for nothing. `data-enter` marks what the
-   opening brings in after the name (see opening.tsx). */
+   opening brings in after the name (see boot-script.ts). */
 export function Hero() {
   const [latest] = roles;
   return (

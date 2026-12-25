@@ -834,7 +834,7 @@ html[data-step] {
   display: block;
 }
 
-/* ---- The opening (see opening.tsx) ---- */
+/* ---- The opening (see boot-script.ts) ---- */
 .opening {
   display: none;
 }
@@ -852,48 +852,39 @@ html[data-step] {
 }
 .opening-aris {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 47%;
+  left: 50%;
   width: min(230px, 46vw);
+  transform-origin: 0 0;
+  translate: -50% -50%;
 }
 .opening-aris svg {
   display: block;
   width: 100%;
   overflow: visible;
+  transform-origin: 50% 100%;
 }
 .opening-aris path {
   fill: var(--aris);
 }
+/* Asleep, until he wakes. */
 .opening-aris rect {
   fill: var(--aris-eye);
-}
-/* Asleep, until the script takes over. */
-[data-boot=""] .opening-aris {
-  top: 47%;
-  left: 50%;
-  translate: -50% -50%;
-}
-[data-boot=""] .opening-aris rect {
-  transform: scaleY(0.09);
   transform-box: fill-box;
   transform-origin: center;
-}
-.opening-name {
-  position: absolute;
-  inset: 0 auto auto 0;
-  pointer-events: none;
+  scale: 1 0.09;
 }
 .opening-name span {
   position: absolute;
   white-space: pre;
 }
-[data-boot="playing"] .hero h1 {
+[data-boot] .hero h1 {
   color: transparent;
 }
-[data-boot="playing"] :is(#hero-cloud, .dock-corner) {
+[data-boot] :is(#hero-cloud, .dock-corner) {
   visibility: hidden !important;
 }
-/* A control's own transition would drag behind the timeline. */
-[data-boot="playing"] :is([data-enter], .nav, .next-button) {
+/* A control's own transition would drag behind the opening. */
+[data-boot] :is([data-enter], .nav, .next-button) {
   transition: none;
 }
