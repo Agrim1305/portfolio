@@ -75,7 +75,8 @@ test("on the ordinary page a linked section stays put while what is above it loa
     await page.waitForTimeout(900);
     const { top, end } = await page.locator(`#${id}`).evaluate((el) => ({
       top: Math.round(el.getBoundingClientRect().top),
-      end: Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight,
+      // The browser rounds the page's height up, so its end can be a pixel short.
+      end: Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 1,
     }));
     if (!end) expect(Math.abs(top)).toBeLessThanOrEqual(2);
   }
