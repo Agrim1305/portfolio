@@ -74,6 +74,15 @@ test("timestamps that jitter don't split a flick", () => {
   assert.equal(play(jittered).steps, 1);
 });
 
+// Recorded in WebKit on a busy machine: one event, then the rest of them merged
+// into another in the same millisecond.
+// prettier-ignore
+const BUNCHED: Event[] = [[0, 6], [18, 28], [36, 80], [92, 150], [92, 391], [172, 182], [173, 651], [228, 145], [228, 396], [253, 121], [253, 115], [292, 110], [292, 105], [345, 100], [345, 187], [408, 87], [408, 239], [471, 73], [472, 198], [535, 60], [535, 166], [608, 50], [608, 138], [675, 42], [675, 149], [712, 33], [712, 32], [750, 30], [750, 29], [783, 28], [783, 26], [842, 25], [842, 69], [896, 21], [897, 57], [946, 17], [947, 33], [998, 15], [999, 28], [1051, 13], [1051, 25], [1102, 12], [1102, 32], [1160, 10], [1161, 18], [1208, 8], [1208, 16], [1266, 7], [1266, 20], [1324, 6], [1324, 12], [1387, 5]];
+
+test("a flick a busy Safari hands over in pairs is still one step", () => {
+  assert.equal(play(BUNCHED).steps, 1);
+});
+
 test("a second flick over the tail of the first is a second step", () => {
   const first = flick(200).filter(([t]) => t < 1000);
   assert.equal(play([...first, ...flick(200, 1010)]).steps, 2);

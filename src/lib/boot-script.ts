@@ -52,7 +52,6 @@ function opening() {
     if (over) return;
     over = true;
     moves.forEach((m) => m.cancel());
-    document.fonts.onloadingdone = null;
     letters.replaceChildren();
     letters.removeAttribute("style");
     sheet.removeAttribute("style");
@@ -119,8 +118,9 @@ function opening() {
     });
     const place = () => placed.forEach((put) => put());
     place();
-    // On a slow phone the name's font can still arrive while they move.
-    document.fonts.onloadingdone = place;
+    // On a slow phone the name's font can still arrive while they move. Safari
+    // sends no loadingdone event for it.
+    document.fonts.ready.then(place);
   }
 
   function wake() {

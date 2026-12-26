@@ -22,8 +22,9 @@ const CARRY_ON_EVENTS = 6;
 export type WheelState = {
   time: number;
   dir: number;
-  /** The last event's size, and the running averages of size and speed. */
+  /** The last event's size and gap, and the running averages of size and speed. */
   size: number;
+  gap: number;
   avgSize: number;
   avgSpeed: number;
   travelled: number;
@@ -36,6 +37,7 @@ export const newWheelState = (): WheelState => ({
   time: -Infinity,
   dir: 0,
   size: 0,
+  gap: Infinity,
   avgSize: 0,
   avgSpeed: 0,
   travelled: 0,
@@ -58,8 +60,11 @@ export function readWheel(s: WheelState, time: number, delta: number, view: Whee
   const size = Math.abs(delta);
   const dir = Math.sign(delta);
   const gap = time - s.time;
-  // Pixels per 60 Hz frame, so merged events read as their true speed.
-  const speed = (size * 16) / Math.max(gap, 4);
+  // Pixels per 60 Hz frame, so merged events read as their true speed. Over
+  // two events: a busy Safari sends one, then the rest merged into another in
+  // the same millisecond, and neither alone tells how fast the finger is.
+  const [far, long] = s.gap > LONG_PAUSE_MS ? [size, gap] : [size + s.size, gap + s.gap];
+  const speed = (far * 16) / Math.max(long, 4);
 
   // After a pause, one event about as fast as the gesture before it is that
   // gesture's events merged by a busy page, not a new one.
@@ -90,6 +95,7 @@ export function readWheel(s: WheelState, time: number, delta: number, view: Whee
   s.time = time;
   s.dir = dir;
   s.size = size;
+  s.gap = gap;
 
   // One long unbroken swipe arrives, then keeps scrolling where it arrived.
   // Never a second step: only a new gesture leaves a section.
