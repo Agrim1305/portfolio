@@ -573,6 +573,13 @@ function followAddress(changed?: Event) {
   jumpTo(section.id);
 }
 
+/* Next.js keeps its own copy of the address, and isn't told about an entry it
+   didn't make: a typed section, or Back to one. Writing the address again tells
+   it. Otherwise its copy, a story just closed, can land over this one late. */
+function tellNext() {
+  if (!window.history.state) window.history.replaceState(null, "", window.location.href);
+}
+
 const TOUCHES = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
 /* Runs the page. Called once the home page is on screen; returns the undo. */
 export function startStepScroll() {
@@ -641,6 +648,7 @@ export function startStepScroll() {
   for (const type of TOUCHES) window.addEventListener(type, onTouch, { passive: false });
   window.addEventListener("resize", resize, { passive: true });
   window.addEventListener("hashchange", followAddress);
+  window.addEventListener("popstate", tellNext);
   document.addEventListener("click", onClick);
   document.addEventListener("focusin", onFocus);
   document.addEventListener("selectionchange", onSelect);
@@ -658,6 +666,7 @@ export function startStepScroll() {
     for (const type of TOUCHES) window.removeEventListener(type, onTouch);
     window.removeEventListener("resize", resize);
     window.removeEventListener("hashchange", followAddress);
+    window.removeEventListener("popstate", tellNext);
     document.removeEventListener("click", onClick);
     document.removeEventListener("focusin", onFocus);
     document.removeEventListener("selectionchange", onSelect);

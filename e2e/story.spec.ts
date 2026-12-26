@@ -168,6 +168,24 @@ test("the merger is told in full under the short story", async ({ page }) => {
   }
 });
 
+test("a story closed at once and another opened from the next address both close", async ({ page, browserName }) => {
+  await home(page);
+  const window = page.locator("dialog[open]");
+  for (const room of ["experience", "p-decision-guard", "p-metaplay"]) {
+    // Every step on the heels of the last, as fast as the page allows.
+    await page.evaluate((room) => void (location.hash = room), room);
+    await expect(page.locator(".room")).toHaveAttribute("aria-labelledby", `${room}-title`);
+    await page.locator(".room a[data-expand]").first().evaluate((el) => (el as HTMLElement).click());
+    await window.waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    // Safari tells the page of a new address a moment late, so there no faster
+    // than a person.
+    if (browserName !== "chromium") await page.waitForTimeout(250);
+  }
+  await expect(page).toHaveURL(/#p-metaplay$/);
+});
+
 test("with a modifier key held, the button is an ordinary link", async ({ page, context, isMobile }) => {
   test.skip(isMobile, "a keyboard is a desktop input");
   await home(page);
