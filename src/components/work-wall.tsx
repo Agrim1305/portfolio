@@ -1,0 +1,315 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { SCENES } from "@/components/project-section";
+import { shortTitle } from "@/components/story";
+import { paneFor } from "@/lib/panes";
+import { caseStudyPath } from "@/lib/projects";
+import { startRing } from "@/lib/ring";
+import { leadProjects, moreProjects, sections, VIEMO_PATH } from "@/lib/sections";
+import { nudge, setTurns, turn, turned, useView } from "@/lib/step-scroll";
+
+const MORE_SCENES: Record<string, string> = {
+  "portfolio-ai-assistant": "/images/scenes/pages.svg",
+  "pacific-village-explorer": "/images/scenes/sea.svg",
+  "concurrent-video-player": "/images/scenes/film.svg",
+};
+const { background, ink } = sections.find((s) => s.id === "work")!;
+
+type Card = { id: string; href: string; room?: string; expand?: string; field: string; name: string; what: string; how: string; number: string; says: string; scene?: string };
+
+/* Which part of the field each one is evidence for, and one line for an
+   engineer. In this order: backend and AI first, because that is the work I
+   am looking for. */
+const FIELDS: Record<string, { field: string; how: string }> = {
+  experience: {
+    field: "AI engineering, real time",
+    how: "Streaming speech to text, the Claude API and spoken replies over WebSockets. The 1.9 s is a median.",
+  },
+  metaplay: {
+    field: "Backend and security",
+    how: "Node, Express and PostgreSQL, with passkey sign-in. Load tested, attack tested, and live.",
+  },
+  "decision-guard": {
+    field: "AI tooling and search",
+    how: "BM25 search, then rules in a fixed order. 8 of 10 alerts were right, and it caught 8 of 15 conflicts.",
+  },
+  "concurrent-video-player": {
+    field: "Concurrency",
+    how: "One decoder thread feeds a pool of workers in Java. Measured on my university course’s own benchmark.",
+  },
+  pathfinder: {
+    field: "Algorithms",
+    how: "A* against Dijkstra in Python, on 7,539 real junctions. 300 random walks matched NetworkX.",
+  },
+  "portfolio-ai-assistant": {
+    field: "AI engineering",
+    how: "Claude tool calling behind my own server, answering from one file. One wrong detail in 30 is still open.",
+  },
+  "adelaide-rising-stars": {
+    field: "Client work, end to end",
+    how: "Scoped, quoted, built in Nuxt and launched in three weeks, then measured in Search Console.",
+  },
+  "pacific-village-explorer": {
+    field: "Team hackathon",
+    how: "I built the AI engine. The demo was stronger without it, so we left it out.",
+  },
+};
+const LEADS = leadProjects.map((p) => p.slug);
+const card = (slug: string): Card => {
+  const p = [...leadProjects, ...moreProjects].find((one) => one.slug === slug)!;
+  const lead = LEADS.includes(slug);
+  return {
+    ...FIELDS[slug],
+    id: lead ? `p-${slug}` : slug,
+    href: caseStudyPath(slug),
+    room: lead ? `p-${slug}` : undefined,
+    expand: lead ? undefined : slug,
+    name: shortTitle(p),
+    what: p.screen.line,
+    number: p.screen.number.value,
+    says: p.screen.number.label,
+    scene: lead ? SCENES[slug] : MORE_SCENES[slug],
+  };
+};
+const CARDS: Card[] = [
+  {
+    ...FIELDS.experience,
+    id: "experience",
+    href: VIEMO_PATH,
+    room: "experience",
+    name: "Viemo Capital",
+    what: "I built an assistant that sits in on meetings and answers out loud.",
+    number: "1.9 s",
+    says: "from question to answer",
+  },
+  ...Object.keys(FIELDS).slice(1).map(card),
+];
+export const WINDOWS = CARDS.length;
+
+const link = (c: Card) => ({ href: c.href, "data-opens": c.room, "data-expand": c.expand });
+
+/* Everything I built, through a wall of windows. The page's own scroll turns
+   it, and so does a drag, the arrows or the keyboard. The windows are drawn
+   (lib/ring.ts); the links over them are real, and are all there is without
+   JavaScript, WebGL or motion. */
+export function WorkWall() {
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  const view = useView();
+  const [at, setAt] = useState(0);
+  if (view.id === "work" && view.panel !== at) setAt(view.panel);
+
+  // A room was turned to from another room: the wall follows, so it folds
+  // back into the right window.
+  const room = CARDS.findIndex((c) => c.id === view.id);
+  if (room >= 0 && room !== at) setAt(room);
+  useEffect(() => {
+    if (room >= 0) turn("work", room, true);
+  }, [room]);
+
+  useEffect(() => {
+    const el = canvas.current!;
+    const box = stage.current!;
+    const page = box.closest<HTMLElement>(".page")!;
+    const root = document.documentElement;
+    const tracks = [...document.querySelectorAll(".track")];
+    const next = tracks[tracks.findIndex((track) => track.contains(page)) + 1];
+    // Behind the next section, or a room that has finished opening, nobody can
+    // see it. It keeps its place, to fold a room back into, but draws nothing.
+    const covered = () => next.getBoundingClientRect().top <= 0 || document.querySelector<HTMLElement>(".room")?.style.clipPath === "";
+    const loaded: { image: HTMLImageElement; i: number }[] = [];
+    let ring: ReturnType<typeof startRing> = null;
+    let raf = 0;
+    let shown = 0;
+    const pointer = { x: 0, y: 0 };
+
+    const begin = () => {
+      const panes = CARDS.map(({ id }, i) =>
+        paneFor(id, (src) => {
+          const image = document.createElement("img");
+          image.src = src;
+          loaded.push({ image, i });
+          return image;
+        }),
+      );
+      ring = startRing(el, panes, { rim: [0.24, 0.25, 0.285], band: [0.068, 0.072, 0.086] });
+      // Nothing to draw with: a plain row to look along, in one step.
+      if (!ring) return setTurns("work", 1);
+      ring.resize();
+      for (const { image, i } of loaded) image.addEventListener("load", () => ring?.repaint(i));
+      document.fonts.ready.then(() => ring?.repaint(0));
+      setDrawn(true);
+    };
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      // Only where the page moves by itself, and only once the wall is near.
+      if (!("step" in root.dataset)) return void (ring && drawnOff());
+      const top = page.getBoundingClientRect();
+      const near = top.top < window.innerHeight * 1.2 && top.bottom > 0 && !(page.hasAttribute("data-waiting") && page.style.clipPath === "inset(50%)");
+      if (!near && !(top.top < window.innerHeight * 2)) return;
+      if (!ring) {
+        begin();
+        if (!ring) return cancelAnimationFrame(raf);
+      }
+      if (!near) return;
+      const to = turned("work");
+      shown += (to - shown) * (Math.abs(to - shown) > 3 ? 1 : 0.2);
+      const open = Number(page.style.getPropertyValue("--open") || 1);
+      if (!covered()) ring!.draw(shown, open, root.hasAttribute("data-room"), pointer, now / 1000);
+      const { top: lintel, bottom: sill } = ring!.edges();
+      page.style.setProperty("--plate", `${lintel.toFixed(1)}px`);
+      page.style.setProperty("--sill", `${sill.toFixed(1)}px`);
+      [...list.current!.children].forEach((li, i) => {
+        const { style } = li as HTMLElement;
+        const d = i - shown;
+        style.visibility = Math.abs(d) < 1.6 ? "" : "hidden";
+        if (Math.abs(d) >= 1.6) return;
+        const b = ring!.box(d);
+        for (const k of ["width", "height"] as const) style[k] = `${b[k].toFixed(1)}px`;
+        // Moved by a transform, which costs the page no layout.
+        style.transform = `translate(${b.left.toFixed(1)}px,${b.top.toFixed(1)}px)`;
+      });
+    };
+    const drawnOff = () => {
+      ring?.stop();
+      ring = null;
+      setDrawn(false);
+    };
+
+    // Dragged sideways, it turns with the hand. A click that was a drag is
+    // stopped before it can open anything.
+    let from: { x: number; y: number; sure?: boolean } | null = null;
+    let far = 0;
+    const down = (e: PointerEvent) => {
+      if (e.button || !(e.target as Element).closest(".ring-stage")) return;
+      from = { x: e.clientX, y: e.clientY };
+      far = 0;
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") {
+        pointer.x = e.clientX / window.innerWidth - 0.5;
+        pointer.y = 0.5 - e.clientY / window.innerHeight;
+      }
+      if (!from) return;
+      const by = e.clientX - from.x;
+      // Up or down is the page's own, on a phone.
+      if (e.pointerType !== "mouse" && !from.sure) {
+        if (Math.abs(e.clientY - from.y) >= Math.abs(by)) return void (from = null);
+        from.sure = true;
+      }
+      far += Math.abs(by);
+      if (far < 6) return;
+      from.x = e.clientX;
+      box.toggleAttribute("data-held", true);
+      nudge("work", (-by / (window.innerWidth * (window.innerWidth > 920 ? 0.5 : 0.7))));
+    };
+    const up = (e: PointerEvent) => {
+      if (!from) return;
+      from = null;
+      box.removeAttribute("data-held");
+      if (far >= 6) {
+        const stop = (click: Event) => {
+          click.preventDefault();
+          click.stopPropagation();
+        };
+        window.addEventListener("click", stop, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", stop, true), 60);
+        return;
+      }
+      // A press on a window at the side turns to it.
+      const hit = [...list.current!.children].findIndex((li) => {
+        const r = li.getBoundingClientRect();
+        return (li as HTMLElement).style.visibility !== "hidden" && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+      });
+      if (hit >= 0 && hit !== Math.round(shown)) turn("work", hit);
+    };
+    const resize = new ResizeObserver(() => ring?.resize());
+    resize.observe(el);
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      ring?.stop();
+      resize.disconnect();
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
+
+  const c = CARDS[at];
+  return (
+    <section id="work" aria-labelledby="work-title" className="page wall" data-drawn={drawn || undefined} style={{ background, color: ink }}>
+      <div className="wall-sign" aria-hidden>
+        {[..."Work"].map((letter, i) => (
+          <span key={letter} style={{ "--i": i } as React.CSSProperties}>
+            {letter}
+          </span>
+        ))}
+      </div>
+      <div className="page-scroll">
+        <h2 id="work-title">Work</h2>
+        <div ref={stage} className="ring-stage">
+          <canvas ref={canvas} aria-hidden />
+          <ul ref={list} className="ring-list">
+            {CARDS.map((card, i) => (
+              <li key={card.id} data-card={card.id} data-now={i === at || undefined}>
+                {card.scene && <Image src={card.scene} alt="" aria-hidden fill sizes="80vw" loading="lazy" />}
+                <a {...link(card)} draggable={false} onFocus={() => drawn && turn("work", i)}>
+                  <h3>{card.name}</h3>
+                  <p>{card.field}</p>
+                  <p>
+                    <b>{card.number}</b> {card.says}
+                  </p>
+                  <p>{card.what}</p>
+                  <p>{card.how}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {drawn && (
+          <>
+            {/* The same words as the link above it, large. */}
+            <div className="ring-say" key={at} aria-hidden>
+              <b data-long={c.number.length > 5 || undefined}>{c.number}</b>
+              <div>
+                <small>{c.says}</small>
+                <p>
+                  <strong>{c.name}</strong> {c.what}
+                </p>
+                <p className="ring-how">{c.how}</p>
+              </div>
+            </div>
+            <p className="ring-field" key={c.field} aria-hidden>
+              {c.field}
+            </p>
+            <div className="ring-turn">
+              <button type="button" aria-label="The project before" disabled={!at} onClick={() => turn("work", at - 1)}>
+                <ArrowLeft aria-hidden />
+              </button>
+              <a {...link(c)} data-window={c.id}>
+                Step inside<span className="sr-only">: {c.name}</span>
+              </a>
+              <span className="ring-count" aria-hidden>
+                {at + 1} / {WINDOWS}
+              </span>
+              <button type="button" aria-label="The project after" disabled={at === WINDOWS - 1} onClick={() => turn("work", at + 1)}>
+                <ArrowRight aria-hidden />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

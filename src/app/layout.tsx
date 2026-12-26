@@ -1,35 +1,27 @@
-import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist, Newsreader } from "next/font/google";
-import { SmoothScroll } from "@/components/smooth-scroll";
+import type { Metadata, Viewport } from "next";
+import { Archivo, Google_Sans, JetBrains_Mono } from "next/font/google";
+import { bootScript } from "@/lib/boot-script";
 import "./globals.css";
+import "./frame.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Everything on the site is set in this, the hero's name included, so it is
+// the one font worth preloading.
+// Its width moves too: the big numbers open out.
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
+const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], preload: false });
+// The Mentorship section only.
+const googleSans = Google_Sans({
+  variable: "--font-google",
   subsets: ["latin"],
-  display: "optional",
-});
-
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-});
-
-// Only ever used for italic accent words, so the upright cut is never loaded.
-// Not preloaded: it isn't needed for the first paint to read correctly, and
-// the size-matched fallback keeps the swap from shifting the layout.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  style: "italic",
-  weight: "500",
   preload: false,
+  // Next has no metrics for it yet to match a fallback to.
+  adjustFontFallback: false,
 });
 
-// Both taken word for word from the hero: the name with its eyebrow line,
-// and the intro.
-const title = "Agrim Sharma | Software Engineering · Adelaide";
+// Both taken word for word from the first screen.
+const title = "Agrim Sharma | Software engineer in Adelaide";
 const description =
-  "Software engineer building real-time AI systems. Computer Science (AI) graduate of Adelaide University.";
+  "I build software people actually use, from the backend to the AI on top. Computer Science (AI) graduate, December 2026. Full working rights in Australia.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://agrimsharma.com"),
@@ -50,18 +42,24 @@ export const metadata: Metadata = {
   },
 };
 
+// The browser's own bars and scrollbars, in the page's colour.
+export const viewport: Viewport = { themeColor: "#0b0c0f", colorScheme: "dark" };
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    // The head script marks this element before React arrives.
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+      </head>
       <body
-        className={`${geistSans.variable} ${bricolage.variable} ${newsreader.variable} font-sans antialiased`}
+        className={`${archivo.variable} ${jetbrains.variable} ${googleSans.variable} font-sans antialiased`}
       >
         {children}
-        <SmoothScroll />
       </body>
     </html>
   );

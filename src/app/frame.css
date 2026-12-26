@@ -1,0 +1,1601 @@
+/* The home page's frame (the 2027 redesign): top bar, phone menu, sections,
+   first screen, "next" button, page change and opening.
+
+   The page is an ordinary scrolling page by default. It becomes a page of
+   screens only while <html> carries data-step, which a script sets when
+   motion is allowed and the screen is tall enough (see step-mode.ts), so
+   without JavaScript every word is simply there to scroll to. */
+
+:root {
+  --bar: var(--card);
+  --bar-raised: var(--raised);
+  --aris: #ff9142;
+  --aris-eye: #15110e;
+  --gutter: clamp(24px, 6vw, 104px);
+  --soft-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phone-only {
+  display: none;
+}
+@media (width <= 920px) {
+  .wide-only {
+    display: none !important;
+  }
+  .phone-only {
+    display: inline;
+  }
+}
+
+/* ---- Skip link ----
+   The first Tab stop, over the top bar, and off screen until it has focus. */
+.skip-link {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding-inline: 26px;
+  border-radius: 40px;
+  background: #f2f4f8;
+  color: var(--bar);
+  font-weight: 600;
+}
+/* A tap in Safari on an iPhone takes the focus away first, so the link waits
+   a moment before it hides, or the tap lands on nothing. */
+.skip-link:not(:focus) {
+  translate: 0 calc(-100% - 20px);
+  transition: translate 0s 0.3s;
+}
+
+/* ---- Top bar ---- */
+.nav {
+  position: fixed;
+  inset: 14px 0 auto;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 52px);
+  width: fit-content;
+  height: 60px;
+  margin-inline: auto;
+  padding: 0 8px 0 26px;
+  border-radius: 40px;
+  background: var(--bar);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+  color: #f2f4f8;
+}
+.nav-mark {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.nav-links {
+  display: flex;
+  gap: 2px;
+}
+.nav-links a {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 15px;
+  border-radius: 30px;
+  color: var(--soft);
+  font-size: 16.5px;
+  font-weight: 560;
+  transition: background-color 0.2s, color 0.2s;
+}
+.nav-links a:hover,
+.nav-links a[aria-current] {
+  background: var(--bar-raised);
+  color: #fff;
+}
+.nav-resume {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 30px;
+  background: #f2f4f8;
+  color: #0b0e12;
+  font-size: 16px;
+  font-weight: 640;
+}
+.nav-sound {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  color: var(--soft);
+}
+.nav-sound:hover,
+.nav-sound[aria-pressed="true"] {
+  background: var(--bar-raised);
+  color: #fff;
+}
+.nav-sound svg {
+  width: 20px;
+}
+.nav-menu {
+  display: none;
+}
+@media (width <= 920px) {
+  .nav {
+    top: 8px;
+    gap: 4px;
+    width: calc(100% - 16px);
+    height: 56px;
+    padding: 0 6px 0 20px;
+  }
+  .nav-mark {
+    margin-right: auto;
+  }
+  .nav-links {
+    display: none;
+  }
+  .nav > .nav-resume {
+    padding: 0 14px;
+    background: none;
+    color: #f2f4f8;
+  }
+  .nav-menu {
+    display: block;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 30px;
+    background: #f2f4f8;
+    color: #14161c;
+    font-size: 17px;
+    font-weight: 640;
+  }
+}
+
+/* ---- Phone menu ---- */
+.menu {
+  width: 100%;
+  height: 100dvh;
+  background: var(--ground);
+  color: var(--text);
+}
+/* It opens out of the button that was pressed, and folds back into it. */
+.sheet.menu,
+.sheet.menu[open] {
+  translate: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet.menu {
+    clip-path: circle(0 at calc(100% - 58px) 36px);
+    opacity: 1;
+    transition:
+      clip-path 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+      overlay 0.5s allow-discrete,
+      display 0.5s allow-discrete;
+  }
+  .sheet.menu[open] {
+    clip-path: circle(150vmax at calc(100% - 58px) 36px);
+    transition-duration: 0.95s;
+  }
+  @starting-style {
+    .sheet.menu[open] {
+      clip-path: circle(0 at calc(100% - 58px) 36px);
+    }
+  }
+  /* A line runs down the menu, lights a stop at each name, and the name
+     comes up out of it. The sound's notes fall on the same beats. */
+  .menu[open] nav::before {
+    animation: menu-line 0.62s 0.14s var(--soft-out) both;
+  }
+  .menu[open] nav a::before {
+    animation: menu-stop 0.5s calc(var(--i) * 55ms + 0.16s) var(--soft-out) both;
+  }
+  .menu[open] nav a span {
+    animation: menu-name 0.7s calc(var(--i) * 55ms + 0.18s) var(--soft-out) both;
+  }
+  .menu[open] .menu-foot {
+    animation: menu-foot 0.5s 0.6s both;
+  }
+  @keyframes menu-line {
+    from {
+      scale: 1 0;
+    }
+  }
+  @keyframes menu-stop {
+    from {
+      scale: 0.2;
+      opacity: 0;
+    }
+    60% {
+      scale: 1.5;
+    }
+  }
+  @keyframes menu-name {
+    from {
+      translate: 0 112%;
+      rotate: 5deg;
+    }
+  }
+  @keyframes menu-foot {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.menu-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 14px max(22px, env(safe-area-inset-bottom)) 28px;
+}
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.menu-head button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 17.5px;
+  font-weight: 640;
+  letter-spacing: 0;
+}
+.menu nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block: auto;
+  padding-block: 12px;
+}
+.menu nav {
+  position: relative;
+  padding-left: 40px;
+}
+.menu nav::before {
+  content: "";
+  position: absolute;
+  inset: clamp(34px, 7svh, 52px) auto clamp(34px, 7svh, 52px) 7px;
+  width: 2px;
+  background: var(--edge);
+  transform-origin: 50% 0;
+}
+.menu nav a::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.36em;
+  border: 3px solid var(--rule);
+  border-radius: 50%;
+  background: var(--ground);
+}
+.menu nav a[aria-current]::before {
+  border-color: var(--aris);
+  background: var(--aris);
+}
+.menu nav a span {
+  display: block;
+  transform-origin: 0 100%;
+}
+.menu nav a {
+  overflow: clip;
+  overflow-clip-margin: 0;
+  padding-block: clamp(5px, 1.2svh, 12px);
+  font-size: clamp(38px, 11vw, 52px);
+  font-weight: 660;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.menu nav a[aria-current] {
+  color: var(--aris);
+}
+.menu-foot {
+  display: flex;
+  gap: 26px;
+}
+.menu-foot a {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 17.5px;
+  font-weight: 640;
+}
+
+/* ---- Sections ---- */
+.page {
+  position: relative;
+  isolation: isolate;
+  outline: none;
+  /* Its own padding clears the top bar. */
+  scroll-margin-top: 0 !important;
+}
+/* Focus lands on the section itself after a page change; it is a place, not
+   a control. */
+.page:focus-visible {
+  outline: none;
+}
+.page-scroll {
+  display: flex;
+  flex-direction: column;
+  padding: 112px var(--gutter) 96px;
+}
+.page-body {
+  /* Never squeezed under its own words: a full screen scrolls instead. */
+  flex: none;
+  width: 100%;
+  margin-block: auto;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.page h2 {
+  max-width: 18ch;
+  margin-bottom: 0.45em;
+  font-size: clamp(40px, 5.4vw, 84px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+}
+.page h3 {
+  font-size: 22px;
+  font-weight: 640;
+  line-height: 1.25;
+}
+.page p {
+  max-width: 62ch;
+}
+.page-body a:not([aria-label], [href^="mailto:"], .pill) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 640;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#mentorship {
+  font-family: var(--font-google), sans-serif;
+}
+
+html[data-step] {
+  scroll-behavior: auto;
+}
+/* A section sticks to the screen while its track goes by: at its foot when it
+   is taller than the screen. The lengths come from step-scroll.ts. */
+[data-step] .track {
+  position: relative;
+  /* It lies over the section before, whose links still have to work. */
+  pointer-events: none;
+}
+.track > * {
+  pointer-events: auto;
+}
+[data-step] .page {
+  position: sticky;
+  top: var(--top, 0px);
+  min-height: 100dvh;
+  overflow: clip;
+}
+/* In its place already, and uncovered there. */
+[data-step] .page[data-waiting] {
+  position: fixed;
+  inset: 0 0 auto;
+  will-change: clip-path;
+}
+[data-step] .page:has([data-panels]) {
+  height: 100dvh;
+}
+[data-step] .page-scroll {
+  min-height: 100dvh;
+}
+/* Until the script has measured the page, the ones that wait under others. */
+[data-step]:not([data-at]) .track[data-way] {
+  visibility: hidden;
+}
+/* Headings rise out of their own line. */
+.page h2 {
+  transition:
+    clip-path 0.7s var(--soft-out),
+    translate 0.7s var(--soft-out);
+}
+[data-step] .page h2 {
+  clip-path: inset(-10% -5% -20% -5%);
+}
+[data-step][data-at] .page:not([data-in]) h2 {
+  clip-path: inset(-10% -5% 105% -5%);
+  translate: 0 70%;
+}
+.finale {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.page-scroll:focus-visible {
+  outline-offset: -6px;
+}
+
+/* ---- First screen ---- */
+.hero {
+  background: var(--ground);
+  color: var(--text);
+}
+.hero-cells {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.hero-pause {
+  position: absolute;
+  top: 96px;
+  right: 28px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(20 22 28 / 0.72);
+  color: var(--soft);
+}
+.hero-pause svg {
+  width: 17px;
+  fill: currentColor;
+}
+.hero .page-scroll {
+  min-height: 100svh;
+  padding-top: 40px;
+  padding-bottom: 28px;
+}
+.hero-words {
+  position: relative;
+  margin-block: auto;
+}
+.hero h1 {
+  width: fit-content;
+  margin-left: -0.045em;
+  font-size: clamp(64px, 11.4vw, 196px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.028em;
+  white-space: nowrap;
+}
+.hero-line {
+  text-wrap: balance;
+  margin-top: clamp(22px, 3.6vh, 40px);
+  font-size: clamp(25px, 3vw, 48px);
+  font-weight: 560;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
+}
+.hero .hero-facts {
+  max-width: 31em;
+  margin-top: clamp(12px, 2vh, 20px);
+  color: var(--soft);
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.45;
+}
+.hero-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(26px, 4.4vh, 48px);
+}
+.hero-contact > a,
+.quick-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 54px;
+  height: 54px;
+  border-radius: 40px;
+  background: rgb(255 255 255 / 0.14);
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+.hero-contact > .hero-email {
+  padding: 0 24px 0 20px;
+}
+.hero-contact > a:hover {
+  background: rgb(255 255 255 / 0.28);
+}
+.hero-contact svg {
+  width: 22px;
+  height: 22px;
+}
+.hero-contact .quick-open {
+  padding: 0 24px;
+  background: #fff;
+  color: var(--ground);
+  font-size: 16.5px;
+  font-weight: 640;
+}
+.hero-contact .quick-open:hover {
+  background: #dfe0e5;
+}
+.hero-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 24px;
+}
+.hero-ask {
+  position: relative;
+  width: 400px;
+  max-width: 100%;
+  margin-right: calc(28px - var(--gutter));
+}
+#hero-cloud {
+  position: absolute;
+  top: -66px;
+  right: 26px;
+  z-index: 1;
+  width: 96px;
+}
+.ask-card {
+  padding: 12px;
+  border-radius: 30px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.ask-chips {
+  display: flex;
+  gap: 8px;
+  padding-right: 96px;
+}
+.ask-chips button {
+  height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--rule);
+  border-radius: 30px;
+  font-size: 15.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ask-chips button:hover {
+  background: var(--bar-raised);
+}
+.ask-card form {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  margin-top: 10px;
+  padding: 0 4px 0 18px;
+  border: 1px solid var(--rule);
+  border-radius: 30px;
+  background: var(--ground);
+}
+.ask-card form:focus-within {
+  border-color: var(--aris);
+}
+.ask-card input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  font-size: 16.5px;
+}
+.ask-card input::placeholder {
+  color: var(--faint);
+}
+.ask-card form button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--point);
+  color: #160702;
+}
+.ask-card form svg {
+  width: 21px;
+}
+@media (width > 920px) and (height <= 760px) {
+  .hero .page-scroll {
+    padding-bottom: 20px;
+  }
+  .hero h1 {
+    font-size: min(11.4vw, 23vh);
+  }
+  .hero-line {
+    margin-top: 16px;
+  }
+  .hero-contact {
+    margin-top: 18px;
+  }
+}
+/* No slack left above the name, so the room for the top bar is spelt out,
+   and the name gives some back to keep the chat box on screen. */
+@media (width > 920px) and (height <= 680px) {
+  .hero .page-scroll {
+    padding-top: 84px;
+  }
+  .hero h1 {
+    font-size: min(11.4vw, 20vh);
+  }
+}
+/* Shorter still, the chat box stands beside the buttons, not under them. */
+@media (width >= 1100px) and (height <= 600px) {
+  .hero-ask {
+    margin-top: -84px;
+  }
+}
+@media (width <= 920px) {
+  /* Everything sits together at the foot of the screen, under the thumb. */
+  .hero .page-scroll {
+    justify-content: flex-start;
+    padding: 72px 12px 16px;
+  }
+  .hero-words {
+    /* Not flex-end on the parent: on a screen too short for it all, that
+       pushes the name up where no scrolling can reach it. */
+    margin-block: auto 0;
+    padding-inline: 12px;
+  }
+  .hero h1 {
+    width: min-content;
+    font-size: clamp(56px, min(20.5vw, 11.5svh), 140px);
+    white-space: normal;
+  }
+  .hero-line {
+    margin-top: 14px;
+    font-size: clamp(19px, 5.6vw, 30px);
+  }
+  .hero .hero-facts {
+    margin-top: 10px;
+    font-size: 16.5px;
+  }
+  .hero-contact {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 20px;
+    /* Aris stands on the box at the right. */
+    padding-right: 78px;
+  }
+  .hero-contact > a,
+  .hero-contact > .hero-email {
+    flex: none;
+    width: 46px;
+    min-width: 0;
+    padding: 0;
+    height: 46px;
+    background: rgb(255 255 255 / 0.16);
+  }
+  .hero-contact .quick-open {
+    height: 46px;
+    padding: 0 16px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .hero-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 9px;
+    margin-top: 22px;
+  }
+  .hero-ask {
+    width: 100%;
+    margin: 0;
+  }
+  #hero-cloud {
+    top: -58px;
+    right: 14px;
+    width: 72px;
+  }
+  .ask-chips {
+    padding-right: 0;
+  }
+  .hero-pause {
+    top: 76px;
+    right: 14px;
+  }
+}
+@media (width <= 360px) {
+  .hero-contact {
+    gap: 6px;
+    padding-right: 70px;
+  }
+  .hero-contact > a {
+    width: 44px;
+  }
+  .hero-contact .quick-open {
+    padding: 0 10px;
+  }
+}
+
+/* ---- The 30-second version ----
+   Five scenes, told like a story: a picture, and the words as they are said. */
+.reel {
+  width: min(1120px, calc(100% - 32px));
+  height: min(640px, calc(100dvh - 32px));
+  margin: auto;
+  border-radius: 32px;
+  background: var(--ground);
+  color: var(--text);
+  overflow: hidden;
+}
+.reel[open] {
+  display: flex;
+  flex-direction: column;
+  padding: 24px clamp(20px, 3.4vw, 46px) clamp(18px, 2.6vw, 34px);
+}
+.reel-bars {
+  display: flex;
+  gap: 6px;
+  margin-right: 60px;
+}
+.reel-bars button {
+  position: relative;
+  flex: 1;
+  height: 44px;
+}
+.reel-bars button::before,
+.reel-bars i {
+  content: "";
+  position: absolute;
+  inset: 20px 0;
+  border-radius: 4px;
+  background: var(--edge);
+}
+.reel-bars i {
+  background: #fff;
+  transform-origin: 0 50%;
+}
+.reel-close {
+  position: absolute;
+  top: 24px;
+  right: clamp(14px, 3vw, 40px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--raised);
+}
+.reel-close:hover {
+  background: var(--edge);
+}
+.reel-close svg {
+  width: 20px;
+}
+.reel-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.reel-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 4.6vw, 68px);
+  visibility: hidden;
+  transition: visibility 0s 0.45s;
+}
+.reel-scene[data-on] {
+  visibility: visible;
+  transition: visibility 0s;
+}
+.reel-scene > p {
+  font-size: clamp(25px, 2.75vw, 38px);
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: pretty;
+}
+.reel-scene > p span {
+  opacity: 0.26;
+  transition: opacity 0.35s;
+}
+.reel-scene > p [data-said] {
+  opacity: 1;
+}
+.reel-shows {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  height: min(100%, 420px);
+}
+.reel-photo {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 370px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  /* A ring, with a little room inside it. */
+  outline: 3px solid var(--point);
+  outline-offset: 9px;
+}
+.reel-photo img {
+  object-fit: cover;
+  object-position: 54% 62%;
+}
+.reel-shows b {
+  font-size: clamp(64px, 8.4vw, 118px);
+  font-weight: 740;
+  font-stretch: 114%;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.reel-voice b {
+  display: block;
+  margin-bottom: 10px;
+}
+.reel-shows span {
+  color: var(--soft);
+  font-size: clamp(16px, 1.3vw, 19px);
+}
+.reel-voice > div {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 0.5vw, 7px);
+  height: 130px;
+  margin-bottom: 22px;
+}
+.reel-voice i {
+  flex: 1;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--point);
+  scale: 1 0.06;
+}
+.reel-bug > div {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 26px;
+}
+.reel-bug i {
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: var(--raised);
+}
+.reel-bug p {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+.reel-bug p span {
+  width: 60px;
+}
+.reel-bug b {
+  font-size: clamp(40px, 5vw, 70px);
+}
+.reel-bug p:last-child b {
+  color: #7fe0a8;
+}
+.reel-clicks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 22px;
+  height: 100%;
+}
+.reel-clicks p {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  height: 100%;
+}
+.reel-clicks i {
+  flex: 0 1 15%;
+  margin-bottom: 14px;
+  border-radius: 10px 10px 0 0;
+  background: var(--rule);
+  transform-origin: 50% 100%;
+}
+.reel-clicks p + p i {
+  flex-basis: 60%;
+  background: var(--point);
+}
+.reel-clicks b {
+  font-size: clamp(48px, 5.6vw, 80px);
+}
+.reel-end {
+  display: grid;
+  gap: 10px;
+}
+.reel-end li {
+  width: fit-content;
+  padding: 12px 24px 14px;
+  border-radius: 40px;
+  background: var(--raised);
+  font-size: clamp(21px, 2.1vw, 30px);
+  font-weight: 640;
+  letter-spacing: -0.025em;
+}
+.reel-end li:last-child {
+  background: var(--point);
+  color: #1f0e05;
+}
+.reel-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+}
+.reel-foot > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 50px;
+  height: 50px;
+  border-radius: 30px;
+  background: var(--raised);
+  font-size: 16px;
+  font-weight: 640;
+  white-space: nowrap;
+  transition: background-color 0.2s, scale 0.14s;
+}
+.reel-foot > :active {
+  scale: 0.96;
+}
+.reel-foot > button:hover {
+  background: var(--edge);
+}
+.reel-foot svg {
+  flex: none;
+  width: 19px;
+}
+.reel-foot .reel-voice-button {
+  padding: 0 20px 0 16px;
+  background: #fff;
+  color: var(--ground);
+}
+.reel-foot .reel-voice-button:hover {
+  background: #dfe2e8;
+}
+.reel-foot small {
+  color: #565c6b;
+  font-size: 14px;
+  font-weight: 500;
+}
+.reel-foot > a {
+  margin-left: auto;
+  padding: 0 18px 0 22px;
+}
+.reel-foot > a:hover {
+  background: var(--edge);
+}
+@media (width <= 920px) {
+  .reel {
+    height: min(740px, calc(100dvh - 20px));
+    width: calc(100% - 20px);
+    border-radius: 26px;
+  }
+  .reel[open] {
+    padding: 14px 18px 18px;
+  }
+  .reel-bars {
+    margin-right: 52px;
+  }
+  .reel-close {
+    top: 14px;
+    right: 12px;
+  }
+  .reel-scene {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    align-items: end;
+    gap: 22px;
+    padding-bottom: 8px;
+  }
+  .reel-scene > p {
+    /* The longest one's room, so the picture never jumps. */
+    min-height: 5em;
+    font-size: clamp(21px, 6vw, 27px);
+  }
+  .reel-shows {
+    height: 100%;
+    max-height: 340px;
+  }
+  .reel-photo {
+    width: min(100%, 300px, 38dvh);
+  }
+  .reel-voice > div {
+    height: 90px;
+  }
+  .reel-foot > a {
+    padding: 0 12px 0 16px;
+    font-size: 15px;
+  }
+  .reel-foot small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reel-shows > *,
+  .reel-scene > p {
+    transition:
+      opacity 0.4s,
+      scale 0.8s var(--soft-out);
+  }
+  .reel-scene:not([data-on]) :is(.reel-shows > *, p) {
+    opacity: 0;
+    scale: 0.96;
+  }
+  .reel-scene[data-on] .reel-photo img {
+    animation: reel-near 5s linear both;
+  }
+  @keyframes reel-near {
+    from {
+      scale: 1.16;
+    }
+  }
+  .reel-scene[data-on] .reel-voice i {
+    animation: reel-say 0.62s calc(var(--n) * -0.137s) infinite alternate ease-in-out;
+  }
+  .reel-voice i:nth-child(3n) {
+    animation-duration: 0.47s !important;
+  }
+  .reel-voice i:nth-child(5n + 2) {
+    animation-duration: 0.81s !important;
+  }
+  @keyframes reel-say {
+    from {
+      scale: 1 0.1;
+    }
+    to {
+      scale: 1 0.95;
+    }
+  }
+  /* Every try fails, one after another; then the fix, and they all clear. */
+  .reel-scene[data-on] .reel-bug i {
+    animation: reel-bug 6.4s calc(var(--n) * 45ms + 0.5s) both;
+  }
+  @keyframes reel-bug {
+    0% {
+      background: var(--raised);
+    }
+    4%,
+    62% {
+      background: var(--point);
+    }
+    68%,
+    100% {
+      background: #1f5a3c;
+    }
+  }
+  .reel-scene[data-on] .reel-bug p {
+    animation: reel-in 0.5s 1.4s both;
+  }
+  .reel-scene[data-on] .reel-bug p:last-child {
+    animation-delay: 5s;
+  }
+  .reel-scene[data-on] .reel-clicks i {
+    animation: reel-grow 1s 0.3s var(--soft-out) both;
+  }
+  .reel-scene[data-on] .reel-clicks p + p i {
+    animation: reel-grow 1.5s 1.5s var(--soft-out) both;
+  }
+  .reel-scene[data-on] .reel-clicks p + p :is(b, span) {
+    animation: reel-in 0.5s 2.2s both;
+  }
+  @keyframes reel-grow {
+    from {
+      scale: 1 0;
+    }
+  }
+  .reel-scene[data-on] .reel-end li {
+    animation: reel-in 0.5s calc(var(--n) * 1.3s + 0.2s) both;
+  }
+  @keyframes reel-in {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+}
+
+/* ---- Contact ---- */
+#contact h2 {
+  max-width: 9em;
+  font-size: clamp(46px, min(8.2vw, 15.4vh), 138px);
+}
+.contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+.contact-row > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  height: 54px;
+  border-radius: 40px;
+  background: #0b0e12;
+  color: #fff;
+  font-weight: 600;
+}
+.contact-row svg {
+  width: 21px;
+  height: 21px;
+}
+.contact-email a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 12px 0 20px;
+}
+.contact-email button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  margin-right: 5px;
+  padding: 0 15px;
+  border-radius: 30px;
+  background: var(--bar-raised);
+  font-size: 15.5px;
+}
+.contact-email button svg {
+  width: 17px;
+}
+#contact footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 40px;
+  font-size: 15.5px;
+}
+@media (width <= 400px) {
+  .contact-email a > svg {
+    display: none;
+  }
+  .contact-email a {
+    font-size: 16px;
+  }
+}
+
+/* ---- The "next" button ---- */
+.next-button {
+  display: none;
+}
+[data-step] .next-button {
+  position: fixed;
+  inset: auto 0 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  height: 50px;
+  margin-inline: auto;
+  padding: 0 8px 0 22px;
+  border-radius: 40px;
+  background: var(--bar);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 6px rgb(0 0 0 / 0.3);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.next-button span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  color: #14161c;
+}
+.next-button svg {
+  width: 18px;
+}
+[data-step] .next-button {
+  transition: opacity 0.3s, translate 0.45s var(--soft-out), visibility 0.45s;
+}
+:is([data-room] .next-button, [data-window] .next-button, [data-step] .next-button[data-gone]) {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 20px;
+}
+@media (width <= 920px) {
+  /* The first screen's own card is there instead. */
+  [data-step][data-at="top"] .next-button,
+  [data-step]:not([data-at]) .next-button {
+    display: none;
+  }
+}
+
+/* ---- Aris ---- */
+.cloud-body {
+  fill: var(--aris);
+  transition: fill 0.3s;
+}
+/* In the corner he sits on top of the words, so he gets an edge of his own. */
+.dock[data-docked] .cloud-body {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
+}
+/* Orange on the orange section would be lost. */
+[data-at="contact"] .dock-corner .cloud {
+  --aris: #0b0e12;
+}
+[data-at="contact"] .dock-corner .cloud :is(.eye-pill, .eye-round) {
+  fill: #ff9142;
+}
+[data-at="contact"] .dock-corner .cloud .eye-arc {
+  stroke: #ff9142;
+}
+
+/* ---- His chat, answers and spotlight (ask-agrim.tsx, aris-answer.tsx) ---- */
+/* It opens above him, so a second press on him closes it: `--above` is where
+   that is while he sits in the hero. */
+.chat-window {
+  --bottom: var(--above, 96px);
+  position: fixed;
+  right: 24px;
+  bottom: var(--bottom);
+  z-index: 50;
+  width: 400px;
+  height: min(540px, calc(100dvh - var(--bottom) - 12px));
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 26px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+}
+.chat-window:focus {
+  outline: none;
+}
+/* One box. On the first screen it is the ask box itself, growing up over the
+   page with Aris riding on its edge; nothing under it moves. In the corner it
+   rises out of him. It goes back the way it came. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-window {
+    --shut: inset(calc(100% - var(--box, 126px)) 0 0 round 30px);
+    clip-path: inset(0 round 26px);
+    transition:
+      clip-path 0.56s var(--grow),
+      opacity 0.2s,
+      translate 0.56s var(--grow),
+      width 0.45s var(--grow),
+      height 0.45s var(--grow),
+      display 0.56s allow-discrete;
+    --grow: cubic-bezier(0.3, 1.12, 0.4, 1);
+  }
+  .chat-window:not([data-hero]) {
+    --shut: inset(70% 0 0 45% round 40px);
+  }
+  .chat-window[hidden] {
+    clip-path: var(--shut);
+    transition-duration: 0.36s, 0.2s, 0.36s, 0s, 0s, 0.36s;
+    --grow: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .chat-window[hidden]:not([data-hero]) {
+    opacity: 0;
+    translate: 0 26px;
+  }
+  .chat-window[data-hero][hidden] {
+    opacity: 0;
+    transition-delay: 0s, 0.24s;
+  }
+  @starting-style {
+    .chat-window:not([hidden]) {
+      clip-path: var(--shut);
+    }
+    .chat-window:not([hidden], [data-hero]) {
+      opacity: 0;
+      translate: 0 26px;
+    }
+  }
+  .dock-rider,
+  #hero-cloud {
+    transition: translate 0.56s cubic-bezier(0.3, 1.12, 0.4, 1);
+  }
+  /* Bubbles pop out of the side they are said from. */
+  .chat-window [role="log"] > * {
+    transform-origin: 0 100%;
+    animation: bubble 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .chat-window [role="log"] > [data-asked] {
+    transform-origin: 100% 100%;
+  }
+  @keyframes bubble {
+    from {
+      opacity: 0;
+      scale: 0.72;
+      translate: 0 14px;
+    }
+  }
+}
+/* On a phone the first screen's own cloud is the one that rides. */
+@media (width < 48rem) {
+  #hero-cloud {
+    translate: 0 var(--ride, 0);
+  }
+}
+.chat-window[data-big] {
+  width: min(620px, calc(100vw - 48px));
+  height: min(800px, calc(100dvh - var(--bottom) - 12px));
+}
+@media (width <= 920px) {
+  .chat-window,
+  .chat-window[data-big] {
+    --bottom: var(--above, 88px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: 620px;
+    margin-left: auto;
+  }
+  .chat-window[data-keyboard] {
+    top: calc(var(--seen-top) + 8px);
+    bottom: auto;
+    height: calc(var(--seen-height) - 16px);
+  }
+}
+.chat-chip {
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.3;
+  text-align: left;
+}
+.chat-chip:hover,
+.draft div > :hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.how {
+  max-width: 100%;
+  font-size: 14.5px;
+}
+.how summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 32px;
+  color: var(--point-soft);
+  font-weight: 560;
+  list-style: none;
+  cursor: pointer;
+}
+.how summary::-webkit-details-marker {
+  display: none;
+}
+.how summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+}
+.how[open] summary::before {
+  rotate: 45deg;
+}
+.how dl > div {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 10px;
+  padding: 5px 0;
+  line-height: 1.45;
+}
+.how dt {
+  color: var(--soft);
+}
+.how dd {
+  color: var(--text);
+}
+.draft {
+  width: 100%;
+  padding: 12px 14px 14px;
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.draft > p {
+  color: var(--soft);
+}
+.draft textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  font-size: 16px;
+  resize: vertical;
+}
+.draft > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.draft :is(a, button) {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  font-weight: 600;
+}
+.draft a {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--ground);
+}
+.draft a:hover {
+  background: #dfe0e5;
+}
+.draft button:hover {
+  background: var(--edge);
+}
+.draft-gone {
+  color: var(--soft);
+  font-size: 14.5px;
+}
+.spot-ring {
+  position: fixed;
+  z-index: 45;
+  border-radius: 20px;
+  box-shadow: 0 0 0 3px #ff9142, 0 0 0 200vmax rgb(5 7 14 / 0.62);
+  pointer-events: none;
+}
+/* He is the one answering, so he stays lit. */
+body:has(.spot-ring) .dock-corner {
+  z-index: 46;
+}
+.spot-answer {
+  position: fixed;
+  z-index: 47;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 18px 20px;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 16px 40px rgb(0 0 0 / 0.45);
+  color: var(--text);
+}
+.spot-answer h2 {
+  font-size: 18px;
+  font-weight: 660;
+  line-height: 1.3;
+}
+.spot-answer > p {
+  margin: 8px 0 6px;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.spot-answer > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.spot-answer > div button {
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.spot-answer > div button:first-child {
+  border-color: #fff;
+  background: #fff;
+  color: var(--ground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spot-ring,
+  .spot-answer {
+    animation: spot-in 0.3s var(--soft-out);
+  }
+  @keyframes spot-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---- Page change ---- */
+.page-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+}
+/* ---- The opening (see boot-script.ts) ---- */
+.opening {
+  display: none;
+}
+[data-boot] .opening {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: block;
+  overflow: hidden;
+}
+.opening-sheet,
+.opening-wash {
+  position: absolute;
+  inset: 0;
+  background: var(--ground);
+}
+.opening-wash {
+  visibility: hidden;
+  background: var(--aris);
+}
+.opening-aris {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  width: min(230px, 46vw);
+  transform-origin: 0 0;
+  translate: -50% -50%;
+}
+.opening-aris svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+.opening-aris path {
+  fill: var(--aris);
+}
+/* Asleep, until he wakes. */
+.opening-aris rect {
+  fill: var(--aris-eye);
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 1 0.09;
+}
+.opening-name span {
+  position: absolute;
+  white-space: pre;
+}
+[data-boot] .hero h1 {
+  color: transparent;
+}
+[data-boot] :is(#hero-cloud, .dock-corner) {
+  visibility: hidden !important;
+}
+/* A control's own transition would drag behind the opening. */
+[data-boot] :is([data-enter], .nav, .next-button) {
+  transition: none;
+}

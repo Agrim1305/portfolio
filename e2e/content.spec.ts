@@ -1,14 +1,12 @@
 import fs from "fs";
 import path from "path";
 import { expect, test, type Page } from "@playwright/test";
+import { reactReady } from "./react-ready";
 import { projects } from "../src/lib/projects";
+import { rooms } from "../src/lib/sections";
+import { open, returning } from "./visit";
 
-// Aris says hello the first time the cloud docks, and the bubble can sit over
-// what a test clicks. It has its own tests (aris.spec.ts); here it has
-// already been seen this visit.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("hello", "1"));
-});
+test.beforeEach(({ page }) => returning(page));
 
 /* Content lock. The redesign may move copy around but must not change it.
    `CAPTURE_BASELINE=1` records every string, image alt and link on the site
@@ -63,27 +61,41 @@ function snapshot(): Snapshot & { haystack: string } {
 // Everything reachable on a route: the page, plus each sheet it can open.
 async function reachable(page: Page, route: string) {
   await page.goto(route);
-  const base = await page.evaluate(snapshot);
-  const all = { ...base, haystack: [base.haystack] };
-  const triggers = page.locator("[data-expand]");
-  for (let i = 0; i < (await triggers.count()); i++) {
-    const trigger = triggers.nth(i);
-    if (!(await trigger.isVisible())) continue;
-    // Pinned cards sit off to the side until focus brings them into view.
-    await trigger.focus();
-    await expect(trigger).toBeInViewport();
-    await trigger.click();
-    await page.locator("dialog[open]").first().waitFor();
+  const all = { text: [], alts: [], hrefs: [], haystack: [] } as Snapshot & { haystack: string[] };
+  await gather(page, all);
+  // Then each room the wall opens, and the windows inside it.
+  for (const { id } of route === "/" ? rooms : []) {
+    await open(page, id);
+    await gather(page, all);
+  }
+  return all;
+}
+
+async function gather(page: Page, all: Snapshot & { haystack: string[] }) {
+  const add = async () => {
     const s = await page.evaluate(snapshot);
     all.haystack.push(s.haystack);
     all.alts.push(...s.alts);
     all.hrefs.push(...s.hrefs);
+  };
+  await add();
+  const triggers = page.locator("[data-expand]");
+  for (let i = 0; i < (await triggers.count()); i++) {
+    const trigger = triggers.nth(i);
+    // With a room open, what is under it can't be reached.
+    if (!(await trigger.isVisible()) || (await trigger.evaluate((el) => !!el.closest("[inert]")))) continue;
+    // Pinned cards sit off to the side until focus brings them into view.
+    await reactReady(trigger);
+    await trigger.focus();
+    await expect(trigger).toBeInViewport();
+    await trigger.click();
+    await page.locator("dialog[open]").first().waitFor();
+    await add();
     await page.keyboard.press("Escape");
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     // The sheet shrinks back into its card; clicks land on the page only after.
     await page.waitForFunction(() => !(document as { activeViewTransition?: unknown }).activeViewTransition);
   }
-  return all;
 }
 
 test.describe("content lock", () => {
@@ -112,6 +124,8 @@ test.describe("content lock", () => {
   // A page added after the baseline was captured has nothing to lock.
   for (const route of routes.filter((r) => r in baseline)) {
     test(`nothing removed from ${route}`, async ({ page }) => {
+      // The ordinary page shows every section in full, one under the other.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       const now = await reachable(page, route);
       const hay = now.haystack.join(" \n ");
       const missing = [
@@ -123,14 +137,6 @@ test.describe("content lock", () => {
       expect(missing, "copy, alt text or links missing from the page").toEqual([]);
     });
   }
-
-  // Approved in the final round; locked word for word.
-  test("the tennis intro is the approved copy", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator("#court header + p")).toHaveText(
-      "I've competed since I was a kid in India, from a top-90 national junior ranking to the Rafa Nadal Academy and university tennis in Australia. It taught me the habits I bring to work: training when no one's watching, competing under pressure, and coaching others to get better.",
-    );
-  });
 
   test("the hero name is unchanged", async ({ page }) => {
     await page.goto("/");
