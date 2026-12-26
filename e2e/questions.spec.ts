@@ -170,6 +170,7 @@ test.describe("a question and its answer", () => {
     expect(ring.bottom).toBeGreaterThan(number.bottom);
     expect(overlaps(box, ring)).toBe(false);
     expect(calls).toBe(0);
+    await settled(answer(page));
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(".spot-answer").analyze();
     expect(violations).toEqual([]);
 

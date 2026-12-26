@@ -90,6 +90,12 @@ test.describe("one screen at a time", () => {
 for (const id of STORIES) {
   test(`the ${id} story passes axe while open`, async ({ page }) => {
     await openStory(page, id);
+    // Aris's words in his own story fade in a moment after it opens.
+    const guide = page.locator(".story-guide > p");
+    if (await guide.count()) {
+      await expect(guide).toHaveAttribute("data-on", "true");
+      await expect(guide).toHaveCSS("opacity", "1");
+    }
     expect(await violations(page)).toEqual([]);
   });
 }

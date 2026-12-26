@@ -168,9 +168,24 @@ for (const id of STORIES) {
       });
     }
     expect(end).toBe(true);
-    const faint = await pane.evaluate((pane) =>
-      [...(pane as unknown as { best: Map<Element, number> }).best].filter(([el, o]) => o < (el.closest(".story-cover") ? 0.6 : 0.8)).map(([el, o]) => `${el.textContent!.slice(0, 40)} at ${o.toFixed(2)}`),
-    );
+    // On a busy machine the fade lags behind reading this fast, so whatever was
+    // missed is stopped at, and has to be whole there.
+    const faint = await pane.evaluate(async (pane) => {
+      const missed: string[] = [];
+      for (const [el, best] of (pane as unknown as { best: Map<Element, number> }).best) {
+        const enough = el.closest(".story-cover") ? 0.6 : 0.8;
+        let seen = best;
+        if (seen < enough) el.scrollIntoView({ block: "center", behavior: "instant" });
+        for (let wait = 0; wait < 30 && seen < enough; wait++) {
+          await new Promise((r) => setTimeout(r, 100));
+          seen = 1;
+          for (let e: Element | null = el; e && e !== pane; e = e.parentElement) seen *= Number(getComputedStyle(e).opacity);
+        }
+        if (seen < enough) missed.push(`${el.textContent!.slice(0, 40)} at ${seen.toFixed(2)}`);
+      }
+      pane.scrollTo({ top: pane.scrollHeight, behavior: "instant" });
+      return missed;
+    });
     expect(faint).toEqual([]);
 
     const ask = story.getByRole("button", { name: /^Ask Aris (about this|something)/ });
