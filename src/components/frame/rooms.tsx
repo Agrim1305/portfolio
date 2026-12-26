@@ -198,7 +198,7 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
       <div ref={pane} key={open} className="room" role="dialog" aria-labelledby={`${open}-title`} data-own-scroll>
         {pages[open]}
       </div>
-      <div className="room-bar" role="group" aria-label="Look around">
+      <nav className="room-bar" aria-label="Look around">
         <button type="button" aria-label={`Before this: ${beside(-1).label}`} onClick={(e) => go(beside(-1).id, e.currentTarget)}>
           <ArrowLeft aria-hidden />
         </button>
@@ -208,7 +208,7 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
         <button type="button" aria-label={`Next: ${beside(1).label}`} onClick={(e) => go(beside(1).id, e.currentTarget)}>
           <ArrowRight aria-hidden />
         </button>
-      </div>
+      </nav>
     </>
   );
 }

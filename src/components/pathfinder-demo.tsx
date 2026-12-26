@@ -32,7 +32,6 @@ function Recording() {
         ref={video}
         src={`/videos/demos/${name}.mp4`}
         poster={`${CITY}${phone ? "-phone" : ""}.webp`}
-        role="img"
         aria-label={`A recording of ${CITY_ALT}`}
         muted
         loop

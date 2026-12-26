@@ -247,7 +247,7 @@ html:has(dialog[open]) {
 /* Thin accent scrollbar for scrolling panels inside sheets. */
 .thin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 91 46 / 0.35) transparent;
+  scrollbar-color: rgb(255 125 57 / 0.35) transparent;
 }
 
 /* ---- Chat ----

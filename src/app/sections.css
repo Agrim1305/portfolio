@@ -1119,7 +1119,6 @@ mark {
     margin-top: 10px;
   }
 }
-
 /* The smallest phones that still turn it: every word clear of the voice. */
 @media (width <= 920px) and (height <= 650px) {
   [data-step] .viemo-in {
@@ -2714,13 +2713,13 @@ mark {
 
 /* ---- The "Security, AI and data" window ---- */
 .sheet.checks-window {
-  background: #0c1526;
-  color: #eaf0fb;
+  background: var(--ground);
+  color: var(--text);
   font-size: 17px;
   line-height: 1.46;
 }
 .checks-window :focus-visible {
-  outline-color: #ffb684;
+  outline-color: var(--point-soft);
 }
 .checks-window-in {
   flex: 1;
@@ -2743,7 +2742,7 @@ mark {
 }
 .checks-window .pill {
   min-height: 48px;
-  background: #24365c;
+  background: var(--raised);
   color: #fff;
 }
 .checks-window p {
@@ -2752,7 +2751,7 @@ mark {
 .checks-window-in > p {
   max-width: none;
   margin-bottom: 14px;
-  color: #cbd7ee;
+  color: var(--soft);
 }
 .checks-window .checks-window-in > p a {
   display: inline;
@@ -2760,7 +2759,7 @@ mark {
 .checks-window p a {
   color: #fff;
   font-weight: 640;
-  text-decoration: underline #ff9142 2px;
+  text-decoration: underline var(--point) 2px;
   text-underline-offset: 4px;
 }
 .check-tabs {
@@ -2771,20 +2770,20 @@ mark {
   margin-block: clamp(16px, 2.6vh, 28px);
   padding: 4px;
   border-radius: 10px;
-  background: #1a2740;
+  background: var(--card);
 }
 .check-tabs button {
   justify-content: center;
   min-height: 48px;
   padding: 0 22px;
   border-radius: 7px;
-  color: #b7c5e2;
+  color: var(--soft);
   font-size: 17.5px;
   font-weight: 640;
 }
 .check-tabs [aria-pressed="true"] {
-  background: #eaf0fb;
-  color: #0c1526;
+  background: var(--text);
+  color: var(--ground);
 }
 .check-rows {
   display: grid;
@@ -2803,20 +2802,20 @@ mark {
   min-height: 46px;
   padding: 0 14px 0 12px;
   border-radius: 8px;
-  color: #dce6f9;
+  color: var(--text);
   font-size: clamp(16px, 1.15vw, 19px);
   font-weight: 560;
   text-align: left;
 }
 .check-rows li > button:not([aria-expanded="true"]):hover {
-  background: #17243d;
+  background: var(--card);
 }
 .check-rows li > [aria-expanded="true"] {
-  background: #eaf0fb;
-  color: #0c1526;
+  background: var(--text);
+  color: var(--ground);
 }
 .check-rows em {
-  color: #8fa2c6;
+  color: var(--faint);
   font-size: 15px;
   font-style: normal;
 }
@@ -2839,24 +2838,24 @@ mark {
   background: var(--dot);
 }
 .check-rows [data-status="Built in"] {
-  --dot: #74acff;
-  color: #b9cbf0;
+  --dot: var(--soft);
+  color: var(--soft);
 }
 .check-rows [data-status="Partly"] {
-  --dot: #ff9142;
+  --dot: var(--point);
   color: #f3cfa4;
 }
 .check-rows [data-status="Partly"]::before {
   background: none;
 }
 .check-rows [aria-expanded="true"] :is(em, i) {
-  color: #33415f;
+  color: var(--edge);
 }
 .check-detail {
   grid-area: 1 / 2 / -1;
   padding: clamp(20px, 2.1vw, 36px);
   border-radius: 14px;
-  background: #17243d;
+  background: var(--card);
 }
 .checks-window h3 {
   font-size: clamp(26px, 2.4vw, 42px);
@@ -2866,12 +2865,12 @@ mark {
 }
 .check-owasp {
   margin-top: 8px;
-  color: #a3b3d1;
+  color: var(--soft);
   font-size: 15.5px;
 }
 .check-detail dt {
   margin-top: 14px;
-  color: #a3b3d1;
+  color: var(--soft);
   font-size: 15.5px;
   font-weight: 600;
 }
@@ -2886,7 +2885,7 @@ mark {
   gap: 8px;
   min-height: 44px;
   margin-top: 12px;
-  color: #ffb684;
+  color: var(--point-soft);
   font-weight: 640;
 }
 .check-detail > a:hover {
@@ -2898,22 +2897,22 @@ mark {
 .checks-window small {
   display: block;
   margin-top: 8px;
-  color: #a3b3d1;
+  color: var(--soft);
   font-size: 14.8px;
 }
 .checks-window pre {
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 8px;
-  background: #0c1526;
-  color: #dce6f9;
+  background: var(--ground);
+  color: var(--text);
   font: 500 14px/1.6 var(--font-jetbrains), monospace;
   overflow-x: auto;
 }
 .check-demo {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #2f4168;
+  border-top: 1px solid var(--edge);
 }
 .check-demo pre {
   margin-block: 12px;
@@ -2932,15 +2931,15 @@ mark {
   min-height: 46px;
   padding: 0 17px;
   border-radius: 8px;
-  background: #2a3b60;
+  background: var(--raised);
   font-size: 16px;
   font-weight: 620;
 }
 .check-buttons button:hover {
-  background: #38507f;
+  background: var(--edge);
 }
 .check-buttons [aria-pressed="true"] {
-  background: #ff9142;
+  background: var(--point);
   color: #1f0e05;
 }
 .check-race {
@@ -2957,7 +2956,7 @@ mark {
   flex: 1;
   height: 20px;
   border-radius: 4px;
-  background: #2a3b60;
+  background: var(--raised);
   transition: background-color 0.15s;
 }
 .check-race [data-in="2"] i {
@@ -2974,7 +2973,7 @@ mark {
 .check-data > * {
   padding: clamp(20px, 2.1vw, 36px);
   border-radius: 14px;
-  background: #17243d;
+  background: var(--card);
 }
 /* The line above has letters that hang below it. */
 .check-data h3 {
@@ -2991,7 +2990,7 @@ mark {
 }
 .check-data div > p {
   margin-top: 8px;
-  color: #cbd7ee;
+  color: var(--soft);
 }
 .check-data figcaption {
   font-size: 20px;
@@ -3002,22 +3001,22 @@ mark {
   align-items: center;
   gap: 8px;
   margin-block: 8px;
-  color: #cbd7ee;
+  color: var(--soft);
   font-size: 15.5px;
 }
 .check-key i {
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  background: #6d86b8;
+  background: var(--faint);
 }
 .check-key [data-clicks] {
   margin-left: 12px;
-  background: #ff9142;
+  background: var(--point);
 }
 .check-data dl > div {
   padding-block: 12px;
-  border-top: 1px solid #2a3b60;
+  border-top: 1px solid var(--raised);
 }
 .check-data dt {
   font-weight: 600;
@@ -3033,10 +3032,10 @@ mark {
   min-width: 2px;
   height: 13px;
   border-radius: 0 4px 4px 0;
-  background: #6d86b8;
+  background: var(--faint);
 }
 .check-data dd[data-clicks] i {
-  background: #ff9142;
+  background: var(--point);
 }
 @media (width > 920px) and (height <= 760px) {
   .check-rows li > button {
@@ -3064,7 +3063,7 @@ mark {
   }
   .check-rows li {
     display: block;
-    border-top: 1px solid #2a3b60;
+    border-top: 1px solid var(--raised);
   }
   .check-rows li > button {
     grid-template-columns: 24px 1fr auto;
@@ -3078,10 +3077,10 @@ mark {
     color: #fff;
   }
   .check-rows li > [aria-expanded="true"] [data-status] {
-    color: #dce6f9;
+    color: var(--text);
   }
   .check-rows li > [aria-expanded="true"] em {
-    color: #ff9142;
+    color: var(--point);
   }
   .check-detail {
     margin: 2px 0 16px;
