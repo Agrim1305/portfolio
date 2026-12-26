@@ -117,7 +117,8 @@ export function WorkWall() {
     const box = stage.current!;
     const page = box.closest<HTMLElement>(".page")!;
     const root = document.documentElement;
-    const next = page.closest(".track")!.nextElementSibling!;
+    const tracks = [...document.querySelectorAll(".track")];
+    const next = tracks[tracks.findIndex((track) => track.contains(page)) + 1];
     // Behind the next section, or a room that has finished opening, nobody can
     // see it. It keeps its place, to fold a room back into, but draws nothing.
     const covered = () => next.getBoundingClientRect().top <= 0 || document.querySelector<HTMLElement>(".room")?.style.clipPath === "";
