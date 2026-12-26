@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { reactReady } from "./react-ready";
-import { press, returning, tabKey } from "./visit";
+import { press, readToEnd, returning, tabKey } from "./visit";
 
 /* The top bar, the phone menu, and the sheet that comes up between
    sections. */
@@ -317,6 +317,7 @@ test.describe("the 30-second version", () => {
 });
 
 test("sound is off until asked for, says so, and is remembered", async ({ page }) => {
+  await returning(page);
   // Every sound the page makes starts with one of these.
   await page.addInitScript(() => {
     const w = window as unknown as { made: number };
@@ -333,6 +334,7 @@ test("sound is off until asked for, says so, and is remembered", async ({ page }
   const sound = page.getByRole("button", { name: "Sound", exact: true });
   await reactReady(sound);
   await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await readToEnd(page, "top");
   await page.keyboard.press("ArrowDown");
   await expect(at(page)).toHaveAttribute("data-at", "work");
   expect(await made()).toBe(0);

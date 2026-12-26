@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
 import { EXPLAIN, ON_SECTION } from "../src/lib/written-answers";
-import { home, open, returning, tabKey } from "./visit";
+import { home, open, returning, settled, tabKey } from "./visit";
 
 const offerOn = (id: string) => ON_SECTION[id].questions[0];
 // None without the room for it on these, nor on Work, whose own is offered in
@@ -263,6 +263,8 @@ test("opened on a section, the chat offers to explain it and that section's ques
   await expect(offers).toHaveCount(0);
   await expect(chat.getByText("How I got this")).toHaveCount(2);
   expect(calls).toBe(0);
+  // Its buttons fade in: their colours count once they are there.
+  await settled(chat);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include("#ask-agrim").analyze();
   expect(violations).toEqual([]);
 

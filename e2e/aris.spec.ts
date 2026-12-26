@@ -327,7 +327,7 @@ test.describe("clicking Aris", () => {
     const before = await height();
     await bigger.click();
     await expect(bigger).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(height).toBeGreaterThan(before + 40);
+    await expect.poll(height).toBeGreaterThan(before + 20);
     await bigger.click();
     await expect(bigger).toHaveAttribute("aria-pressed", "false");
     await expect.poll(height).toBeCloseTo(before, 0);

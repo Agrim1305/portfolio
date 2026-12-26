@@ -1120,7 +1120,7 @@ mark {
   }
 }
 /* The smallest phones that still turn it: every word clear of the voice. */
-@media (width <= 920px) and (height <= 650px) {
+@media (width <= 920px) and (height <= 700px) {
   [data-step] .viemo-in {
     padding-block: 68px 70px;
   }

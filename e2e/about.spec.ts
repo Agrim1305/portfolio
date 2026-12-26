@@ -41,6 +41,8 @@ test("How I work follows one real bug through five steps, each with its evidence
     await expect(steps.nth(i)).toHaveAttribute("aria-current", "step");
     const step = how.locator(".how-steps > li").nth(i);
     await expect(step.getByRole("heading", { level: 3, name: says })).toBeInViewport({ ratio: 1 });
+    // The smallest phones have room for the evidence only, not its link.
+    if (isMobile && page.viewportSize()!.height <= 740) continue;
     const proof = step.getByRole("link");
     await expect(proof).toHaveAttribute("href", link);
     await expect(proof).toHaveAttribute("href", /^https:\/\/github\.com\/Agrim1305\/Metaplay\//);

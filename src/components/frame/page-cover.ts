@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { flushSync } from "react-dom";
 import { squares } from "@/lib/cells";
 import { rooms, sectionFor, type Section } from "@/lib/sections";
 import { play as sound } from "@/lib/sound";
@@ -80,7 +81,9 @@ export function useGoTo() {
     if (!section) return;
     const hash = `#${id}`;
     return cover(section, async () => {
-      before?.();
+      // Closed before the page jumps: closing hands focus back, and Safari
+      // scrolls to whatever gets it.
+      if (before) flushSync(before);
       if (onPage(section.id)) {
         const same = window.location.hash === hash || (id === "top" && !window.location.hash);
         const url = id === "top" ? window.location.pathname : hash;
