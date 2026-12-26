@@ -123,7 +123,7 @@ export type Project = Star & {
    A test parked with `test.fixme` runs nowhere, so it does not count either.
    Aris's card and story, his notes, and What I can do quote it; update it here
    when the suite changes. */
-export const E2E_TESTS = 344;
+export const E2E_TESTS = 346;
 
 export const projects: Project[] = [
   {
@@ -341,7 +341,7 @@ export const projects: Project[] = [
       { value: "3", label: "surfaces: Jira, Rovo, MCP" },
     ],
     learned:
-      "Being quiet is a feature. An alert people learn to ignore is worse than one that misses a few cases, so I chose precision and published the recall.",
+      "I chose fewer alerts, so people trust them. An alert people learn to ignore is worse than one that misses a few cases, so I put precision first and published the recall.",
     deepDive: {
       title: "Why a language model never decides",
       body: [
@@ -592,7 +592,7 @@ export const projects: Project[] = [
       { value: "3", label: "hosting setups" },
     ],
     learned:
-      "Deployment is part of the product, not the last step of it. Most of what broke on the way back to production was configuration nobody had looked at since the demo.",
+      "Most of what broke was old configuration. Nobody had looked at it since the demo.",
     deepDive: {
       title: "A guard you could walk around",
       body: [

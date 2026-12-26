@@ -21,7 +21,7 @@ const googleSans = Google_Sans({
 // Both taken word for word from the first screen.
 const title = "Agrim Sharma | Software engineer in Adelaide";
 const description =
-  "I build software people actually use, from the backend to the AI on top. Computer Science (AI) graduate, December 2026. Full working rights in Australia.";
+  "I build software that people use, from the backend to the AI on top. Computer Science (AI) graduate, December 2026. Full working rights in Australia.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://agrimsharma.com"),

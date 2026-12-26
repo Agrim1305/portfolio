@@ -75,7 +75,7 @@ const STEPS = [
   },
   {
     name: "Explain",
-    says: "I find the cause, not only the symptom.",
+    says: "I find out why it happened.",
     text: "Reading the code and crossing it off were two separate moves. In between, there was room for someone else.",
     link: "Read how I found it",
     href: `${METAPLAY}docs/passkeys/decisions-log.md`,
@@ -98,7 +98,7 @@ const STEPS = [
   },
   {
     name: "Fix",
-    says: "I make the mistake impossible, not unlikely.",
+    says: "Then I fix the cause.",
     text: "Now the database reads the code and removes it in one move. However close the two requests are, only one can win.",
     link: "See the change",
     href: `${REPO}/commit/8015b6d48a90a3f14c895017fa8ddb205b1900cc`,

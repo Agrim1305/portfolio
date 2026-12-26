@@ -17,7 +17,7 @@ export function Hero() {
         <div className="hero-words">
           <h1>Agrim Sharma</h1>
           <p className="hero-line" data-enter>
-            I build software people actually use, from the backend to the AI on top.
+            I build software that people use, from the backend to the AI on top.
           </p>
           <p className="hero-facts" data-enter>
             Computer Science (AI) graduate in Adelaide, most recently an {latest.role} at {latest.org}. My focus is backend, distributed systems and AI engineering, and

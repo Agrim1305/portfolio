@@ -31,8 +31,8 @@ test("How I work follows one real bug through five steps, each with its evidence
   for (const [i, { name, says, link }] of [
     { name: "Guess", says: "I write my guess down before I test it.", link: /docs\/passkeys\/decisions-log\.md/ },
     { name: "Break", says: "Then I try to break it.", link: /test\/passkeys\.attacks\.check\.js/ },
-    { name: "Explain", says: "I find the cause, not only the symptom.", link: /docs\/passkeys\/decisions-log\.md/ },
-    { name: "Fix", says: "I make the mistake impossible, not unlikely.", link: /commit\/8015b6d48a90a3f14c895017fa8ddb205b1900cc/ },
+    { name: "Explain", says: "I find out why it happened.", link: /docs\/passkeys\/decisions-log\.md/ },
+    { name: "Fix", says: "Then I fix the cause.", link: /commit\/8015b6d48a90a3f14c895017fa8ddb205b1900cc/ },
     { name: "Keep", says: "I make sure it stays fixed.", link: /\/actions/ },
   ].entries()) {
     if (i) await push(page, 1, isMobile);

@@ -68,9 +68,9 @@ const CHAPTERS: {
   },
   {
     name: "Competing",
-    title: "Competing taught me to train when no one is watching.",
-    mark: "train when no one is watching",
-    text: "I was a top-90 junior in India, trained at the Rafa Nadal Academy in Spain, and now play in the top grade in South Australia.",
+    title: "I was a top-90 junior in India, and I still compete.",
+    mark: "I still compete",
+    text: "I trained at the Rafa Nadal Academy in Spain, and now play in the top grade in South Australia.",
     points: [
       "Junior ITF tournaments across India and Nepal",
       "SA Challenge winner, 2024",

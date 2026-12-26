@@ -14,7 +14,7 @@ test("the title waits for a push, and each push shows one chapter", async ({ pag
   // Nothing turns by itself.
   await page.waitForTimeout(2500);
   await title(page);
-  for (const [i, heading] of ["I took over a sleeping club", "Competing taught me", "I explain one idea"].entries()) {
+  for (const [i, heading] of ["I took over a sleeping club", "I was a top-90 junior", "I explain one idea"].entries()) {
     await push(page, 1, isMobile);
     await expectRest(page, "court", i + 1);
     await chapter(page, i + 1);
@@ -57,7 +57,7 @@ test("chapters change in place: only the one on screen can be seen or reached", 
     if (i === 1) await expect(box).toBeVisible();
     else await expect.poll(() => box.evaluate((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))).toBe(false);
   }
-  await expect(court(page).getByRole("heading", { name: "Competing taught me" })).toHaveCSS("opacity", "1");
+  await expect(court(page).getByRole("heading", { name: "I was a top-90 junior" })).toHaveCSS("opacity", "1");
 });
 
 test("on a phone every photo is on screen, clear of the chapter buttons and Aris", async ({ page, isMobile }) => {
@@ -103,7 +103,7 @@ test("under reduced motion nothing moves by itself, and every chapter is on the 
   await open(page, "court");
   await expect(court(page).getByRole("heading", { level: 2 })).toBeInViewport();
   await title(page);
-  for (const heading of ["I took over a sleeping club", "Competing taught me", "I explain one idea"]) {
+  for (const heading of ["I took over a sleeping club", "I was a top-90 junior", "I explain one idea"]) {
     await expect(court(page).getByRole("heading", { name: heading })).toBeVisible();
   }
   await expect(court(page).locator("li").first()).toBeVisible();

@@ -47,8 +47,8 @@ export function About() {
       </IdCard>
       <div className="bio">
         <p>
-          I’m a software engineer who would rather ship <mark>something people use</mark> than perfect a prototype
-          nobody sees. Here is what I’m like to work with.
+          I’m a software engineer, and I like building <mark>things that get used</mark>. Here is what I’m like to work
+          with.
         </p>
       </div>
       <ul className="about-why">

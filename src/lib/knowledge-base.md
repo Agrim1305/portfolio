@@ -69,8 +69,7 @@ UTL in Perth and UniSport Nationals in Canberra. He also coaches juniors at
 Adelaide Rising Stars.
 
 What he is like to work with, as the page's About section says it, in his own
-words. "I'm a software engineer who would rather ship something people use than
-perfect a prototype nobody sees."
+words. "I'm a software engineer, and I like building things that get used."
 
 - "I finish what I start. My first client agreed a fixed price. I had their
   site designed, built and live in three weeks."
