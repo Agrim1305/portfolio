@@ -105,7 +105,7 @@ const ASKED = [
 ];
 // Below this, a note is not close enough to answer from.
 const ENOUGH = 0.4;
-const SKIP = new Set("a an and are be can do for i in is it my of on the to up what when you your".split(" "));
+const SKIP = new Set("a an and are be bring can do for i in is it my of on the to up what when you your".split(" "));
 const terms = (text: string) =>
   (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => !SKIP.has(w)).map((w) => w.replace(/s$/, ""));
 /* How much of the question a note covers, with rarer words worth more. */

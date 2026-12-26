@@ -2,7 +2,8 @@ import fs from "fs";
 import path from "path";
 import { expect, test, type Page } from "@playwright/test";
 import { projects } from "../src/lib/projects";
-import { returning } from "./visit";
+import { rooms } from "../src/lib/sections";
+import { open, returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -59,27 +60,40 @@ function snapshot(): Snapshot & { haystack: string } {
 // Everything reachable on a route: the page, plus each sheet it can open.
 async function reachable(page: Page, route: string) {
   await page.goto(route);
-  const base = await page.evaluate(snapshot);
-  const all = { ...base, haystack: [base.haystack] };
+  const all = { text: [], alts: [], hrefs: [], haystack: [] } as Snapshot & { haystack: string[] };
+  await gather(page, all);
+  // Then each room the wall opens, and the windows inside it.
+  for (const { id } of route === "/" ? rooms : []) {
+    await open(page, id);
+    await gather(page, all);
+  }
+  return all;
+}
+
+async function gather(page: Page, all: Snapshot & { haystack: string[] }) {
+  const add = async () => {
+    const s = await page.evaluate(snapshot);
+    all.haystack.push(s.haystack);
+    all.alts.push(...s.alts);
+    all.hrefs.push(...s.hrefs);
+  };
+  await add();
   const triggers = page.locator("[data-expand]");
   for (let i = 0; i < (await triggers.count()); i++) {
     const trigger = triggers.nth(i);
-    if (!(await trigger.isVisible())) continue;
+    // With a room open, what is under it can't be reached.
+    if (!(await trigger.isVisible()) || (await trigger.evaluate((el) => !!el.closest("[inert]")))) continue;
     // Pinned cards sit off to the side until focus brings them into view.
     await trigger.focus();
     await expect(trigger).toBeInViewport();
     await trigger.click();
     await page.locator("dialog[open]").first().waitFor();
-    const s = await page.evaluate(snapshot);
-    all.haystack.push(s.haystack);
-    all.alts.push(...s.alts);
-    all.hrefs.push(...s.hrefs);
+    await add();
     await page.keyboard.press("Escape");
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     // The sheet shrinks back into its card; clicks land on the page only after.
     await page.waitForFunction(() => !(document as { activeViewTransition?: unknown }).activeViewTransition);
   }
-  return all;
 }
 
 test.describe("content lock", () => {

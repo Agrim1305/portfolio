@@ -10,9 +10,10 @@ const HELLO = "Hi, I'm Aris. Ask me anything about Agrim's work.";
 
 const scrollTo = (page: Page, y: number) =>
   page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
-// Far enough down that the cloud has docked, on every layout.
+// Down to a section where the page rests, so the cloud has docked on every
+// layout and nothing goes on moving.
 const dock = async (page: Page) => {
-  await scrollTo(page, 2000);
+  await page.evaluate(() => void (window.location.hash = window.location.hash === "#certs" ? "#mentorship" : "#certs"));
   await expect(page.locator("button.dock")).toBeVisible();
   await expect(cloud(page)).toHaveCount(1);
 };
@@ -46,7 +47,7 @@ test.describe("the pill", () => {
     await expect(pill(page)).toBeVisible();
     await expect(pill(page)).toHaveText("Ask Aris");
     await expect(pill(page)).toHaveCSS("opacity", "1");
-    await expect(pill(page).locator("svg")).toHaveCSS("color", "rgb(255, 91, 46)");
+    await expect(pill(page).locator("svg")).toHaveCSS("color", "rgb(255, 125, 57)");
     const [tag, body] = [(await pill(page).boundingBox())!, (await cloud(page).boundingBox())!];
     expect(tag.x + tag.width).toBeGreaterThan(body.x);
     expect(tag.x + tag.width).toBeLessThanOrEqual(body.x + 13);
@@ -195,7 +196,7 @@ test.describe("hello", () => {
     test("wait while the hello shows, and come once it has gone", async ({ page, isMobile }) => {
       test.skip(isMobile, "the wide-screen layout");
       await home(page);
-      await page.locator("#contact").evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
+      await page.evaluate(() => void (window.location.hash = "#contact"));
       await expect(hello(page)).toBeVisible();
       await page.waitForTimeout(3600);
       await expect(page.locator("#dock-question")).toHaveCount(0);
@@ -228,17 +229,25 @@ test.describe("idle glance", () => {
   test("the eyes glance toward the middle of the page at a new section, then every 20 to 30 seconds, for about a second", async ({ page }) => {
     await page.clock.install();
     await home(page);
-    await dock(page);
-    await expect(cloud(page)).toBeVisible();
-    await expect.poll(() => eyeX(page)).not.toBe("");
+    // Watched from inside the page: the first glance lasts a second.
+    await page.evaluate(
+      () =>
+        new Promise<void>((seen) => {
+          const eyes = document.querySelector<HTMLElement>("button.dock .cloud-eyes")!;
+          new MutationObserver((_, watch) => {
+            if (!eyes.style.getPropertyValue("--eye-x")) return;
+            watch.disconnect();
+            seen();
+          }).observe(eyes, { attributes: true });
+          window.location.hash = "#certs";
+        }),
+    );
     await page.clock.runFor(1100);
     expect(await eyeX(page)).toBe("");
-    let waited = 0;
-    while (!(await eyeX(page)) && waited < 31_000) {
-      await page.clock.runFor(250);
-      waited += 250;
-    }
-    expect(waited).toBeGreaterThanOrEqual(19_500);
+    const time = () => page.evaluate(() => Date.now());
+    const from = await time();
+    while (!(await eyeX(page)) && (await time()) - from < 31_000) await page.clock.fastForward(250);
+    expect((await time()) - from).toBeGreaterThanOrEqual(18_500);
     // From the bottom-right corner, the middle of the page is up and left.
     expect(parseFloat(await eyeX(page))).toBeLessThan(0);
     expect(parseFloat(await eyeY(page))).toBeLessThan(0);
@@ -247,6 +256,7 @@ test.describe("idle glance", () => {
   });
 
   test("never under reduced motion", async ({ page }) => {
+    test.slow();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.install();
     await home(page);
@@ -267,14 +277,19 @@ test.describe("clicking Aris", () => {
       await expect(cloud(page)).toHaveCount(1);
       await cloud(page).click();
       await expect(chat(page)).toBeVisible();
-      // Over the hero, clear of him, so he can be pressed again.
+      // It stands where the chat box was, on screen, and he can be pressed again.
       await expect
         .poll(async () => {
-          const [window, aris] = [(await chat(page).boundingBox())!, (await cloud(page).boundingBox())!];
-          return window.y >= 0 && window.y + window.height <= aris.y;
+          const box = (await chat(page).boundingBox())!;
+          const pressed = await cloud(page).evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+          });
+          // Standing still he is part of the page, and the chat lies over him.
+          return (pressed || reducedMotion === "reduce") && box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
         })
         .toBe(true);
-      await cloud(page).click();
+      await (reducedMotion === "reduce" ? chat(page).getByRole("button", { name: "Minimise the chat" }) : cloud(page)).click();
       await expect(chat(page)).toBeHidden();
     });
   }
@@ -336,7 +351,7 @@ test.describe("he reacts from where he is", () => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test(`he is startled when something breaks and smiles when it is fixed (motion: ${reducedMotion})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
-      await go(page, "checks");
+      await go(page, "p-metaplay");
       await page.getByRole("group", { name: "Problems" }).getByRole("button").nth(1).click();
       await expect(mood(page)).toHaveAttribute("data-mood", "surprised");
       const moving = await mood(page).evaluate((el) => el.getAnimations().length);

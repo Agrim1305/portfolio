@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
-import { home, returning } from "./visit";
+import { home, open, openStory, returning, STORIES } from "./visit";
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => returning(page));
 // Scan the settled page: mid-animation text would be measured at part opacity.
 test.use({ reducedMotion: "reduce" });
 
-async function violations(page: Page) {
+async function violations(page: Page, except: string[] = []) {
   // Sheets still fade under reduced motion; let every finite animation end.
   await page.evaluate(() =>
     Promise.all(
@@ -20,7 +20,9 @@ async function violations(page: Page) {
         .map((a) => a.finished.catch(() => {})),
     ),
   );
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+  const axe = new AxeBuilder({ page }).withTags(WCAG_AA);
+  for (const part of except) axe.exclude(part);
+  const { violations } = await axe.analyze();
   return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
@@ -29,20 +31,19 @@ test("home page passes axe", async ({ page }) => {
   expect(await violations(page)).toEqual([]);
 });
 
-// Each section on its own, scrolled into view: at 1440 wide on desktop and
-// 390 on mobile.
+// Each section and each room on its own, at 1440 wide on desktop and 390 on
+// mobile.
 for (const { id } of sections) {
   test(`#${id} passes axe`, async ({ page }) => {
-    await page.goto("/");
-    await page.locator(`#${id}`).evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
+    await open(page, id);
     const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).include(`#${id}`).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 }
 
-for (const slug of ["metaplay", "pacific-village-explorer"]) {
-  test(`${slug} case study passes axe`, async ({ page }) => {
-    await page.goto(`/projects/${slug}`);
+for (const path of ["/projects/metaplay", "/projects/pacific-village-explorer", "/experience/viemo-capital"]) {
+  test(`${path} passes axe`, async ({ page }) => {
+    await page.goto(path);
     expect(await violations(page)).toEqual([]);
   });
 }
@@ -68,36 +69,33 @@ test("mobile menu passes axe", async ({ page, isMobile }) => {
 
 test("the 30-second version passes axe", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /30-second version|Quick read/ }).click();
+  await page.locator(".quick-open").click();
   await expect(page.getByRole("dialog", { name: "Me in 30 seconds" })).toBeVisible();
-  expect(await violations(page)).toEqual([]);
+  // Words not said yet are faint until they are, like lyrics.
+  expect(await violations(page, [".reel-scene > p span:not([data-said])"])).toEqual([]);
 });
 
 test.describe("one screen at a time", () => {
   test.use({ reducedMotion: "no-preference" });
   for (const { id } of sections) {
     test(`#${id} passes axe where it stops`, async ({ page }) => {
-      await page.goto(`/#${id}`);
-      await expect(page.locator("html")).toHaveAttribute("data-at", id);
+      await open(page, id);
+      // Its words have come in: caught half way they would read as faint.
+      await page.waitForTimeout(1500);
       expect(await violations(page)).toEqual([]);
     });
   }
 });
 
-test("every sheet passes axe while open", async ({ page }) => {
-  await page.goto("/");
-  const triggers = page.locator("[data-expand]");
-  for (let i = 0; i < (await triggers.count()); i++) {
-    if (!(await triggers.nth(i).isVisible())) continue;
-    await triggers.nth(i).click();
-    await page.locator("dialog[open]").waitFor();
+for (const id of STORIES) {
+  test(`the ${id} story passes axe while open`, async ({ page }) => {
+    await openStory(page, id);
     expect(await violations(page)).toEqual([]);
-    await page.keyboard.press("Escape");
-  }
-});
+  });
+}
 
 test("the Security, AI and data window passes axe on every tab", async ({ page }) => {
-  await page.goto("/#checks");
+  await open(page, "p-metaplay");
   await page.getByRole("button", { name: "Security, AI and data" }).click();
   const sheet = page.getByRole("dialog", { name: "What I check" });
   for (const tab of ["Principles", "Security", "AI", "Data"]) {

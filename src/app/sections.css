@@ -1120,6 +1120,27 @@ mark {
   }
 }
 
+/* The smallest phones that still turn it: every word clear of the voice. */
+@media (width <= 920px) and (height <= 650px) {
+  [data-step] .viemo-in {
+    padding-block: 68px 70px;
+  }
+  .viemo .viemo-panels h3 {
+    margin-bottom: 4px;
+  }
+  .viemo-cards li {
+    padding-block: 5px;
+  }
+  .viemo-cards h4 {
+    max-width: calc(100% - 34px);
+    font-size: 14px;
+  }
+  [data-step] .viemo .viemo-results [data-bars] {
+    height: 18px;
+    margin-top: 3px;
+  }
+}
+
 /* ---- The four lead projects ---- */
 .project {
   --hl: color-mix(in srgb, var(--accent-1) 34%, transparent);

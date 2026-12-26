@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { leadProjects } from "../src/lib/sections";
-import { returning, settled } from "./visit";
+import { open, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -35,7 +35,8 @@ test.describe("Mentorship", () => {
   test("it reads as a mentorship through the university, never a job at Google, and links its certificate", async ({ page }) => {
     await page.goto("/#mentorship");
     const section = page.locator("#mentorship");
-    await expect(section.getByRole("heading", { level: 2 })).toHaveText("Fourteen hours with a mentor from Google.");
+    await expect(section.getByRole("heading", { level: 2 })).toHaveText("What I learned from a mentor at Google.");
+    await expect(section).toContainText("Fourteen hours");
     await expect(section).toContainText("Adelaide University's Career Access Mentoring Program");
     expect(await section.innerText()).not.toMatch(/\b(intern|internship|worked at|employed|my role)\b/i);
     const link = section.getByRole("link", { name: "See the certificate" });
@@ -44,17 +45,17 @@ test.describe("Mentorship", () => {
   });
 });
 
-test.describe("Selected work buttons", () => {
+test.describe("A room's buttons", () => {
   const LABELS: Record<string, RegExp> = {
     Source: /^Source code for/,
     "Watch the demo": /^Demo video/,
     "Live demo": /^Open the app/,
   };
 
-  test("one row a project: How I built it first, then its own links, all one height", async ({ page }) => {
-    await page.goto("/");
+  test("one row a room: How I built it first, then its own links, all one height", async ({ page }) => {
     for (const project of leadProjects) {
-      const row = page.locator(`#p-${project.slug} .project-links`);
+      const row = (await open(page, `p-${project.slug}`)).locator(".project-links");
+      await settled(row);
       await expect(row.getByRole("link").first()).toHaveText("How I built it");
       for (const link of project.links) {
         const button = row.getByRole("link", { name: LABELS[link.label] ?? link.label });
@@ -109,42 +110,6 @@ test.describe("Selected work buttons", () => {
   });
 });
 
-test("More work's three cards are equal and overlap nothing, from 320 to 1920 wide", async ({ page, isMobile }) => {
-  test.skip(isMobile, "sets its own widths");
-  await page.goto("/#more");
-  // The cards slide in one after another once the page is live.
-  await expect(page.locator("#more[data-in]")).toHaveCount(1);
-  for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [921, 700], [1280, 665], [1440, 900], [1920, 1080]]) {
-    await page.setViewportSize({ width, height });
-    await settled(page.locator(".more"));
-    const cards = await page.locator(".more > li").evaluateAll((els) =>
-      els.map((el) => ({
-        box: el.getBoundingClientRect().toJSON(),
-        spills: [...el.querySelectorAll("h3, p, a")].some((c) => c.getBoundingClientRect().right > el.getBoundingClientRect().right),
-        parts: [...el.children].map((c) => c.getBoundingClientRect().toJSON()),
-      })),
-    );
-    expect(cards).toHaveLength(3);
-    for (const [i, { box, spills, parts }] of cards.entries()) {
-      expect(spills).toBe(false);
-      expect(box.width).toBeCloseTo(cards[0].box.width, 0);
-      if (width > 920) expect(box.height).toBeCloseTo(cards[0].box.height, 0);
-      for (let j = 1; j < parts.length; j++) expect(parts[j].top).toBeGreaterThanOrEqual(parts[j - 1].bottom - 1);
-      if (i) {
-        const last = cards[i - 1].box;
-        expect(width > 920 ? box.left - last.right : box.top - last.bottom).toBeGreaterThan(0);
-      }
-    }
-  }
-});
-
-test("a More work card opens its case study", async ({ page }) => {
-  await page.goto("/#more");
-  await page.getByRole("link", { name: "How I built it: Pacific Village Explorer" }).click();
-  await expect(page.getByRole("dialog", { name: "Pacific Village Explorer" })).toBeVisible();
-  await expect(page).toHaveURL(/\/projects\/pacific-village-explorer$/);
-});
-
 test("case studies show the extra captures framed and whole", async ({ page }) => {
   await page.goto("/projects/pacific-village-explorer");
   const screen = page.getByRole("img", { name: /Adaptation Methods layer open/ });
@@ -166,24 +131,21 @@ test("the favicon is the AS mark: SVG, a 32px PNG and a 180px apple-touch icon",
   await expect(page.locator("link[rel='apple-touch-icon'][sizes='180x180']")).toHaveAttribute("href", /^\/apple-icon\.png/);
 });
 
-test("on an iPhone in Safari, nothing runs off the side, no photo is cropped, and every last word clears the button", async ({ page, isMobile }) => {
+test("on an iPhone in Safari, nothing runs off the side, no photo is cropped, and every section ends inside its own screen", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a phone's screen, less Safari's bars");
   await page.setViewportSize({ width: 402, height: 714 });
-  await page.goto("/#more");
-  await expect(page.locator(".next-button")).toBeVisible();
+  await open(page, "work");
   const bad = await page.evaluate(() => {
-    const button = document.querySelector(".next-button")!.getBoundingClientRect();
-    return [...document.querySelectorAll<HTMLElement>(".page:not(.hero) > .page-scroll:has(> .page-body)")].flatMap((el) => {
-      const id = el.closest("section")!.id;
-      el.scrollTop = el.scrollHeight;
-      const body = el.querySelector(".page-body")!;
-      const end = body.lastElementChild!.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+    return [...document.querySelectorAll<HTMLElement>(".track > .page:not(.hero)")].flatMap((page) => {
+      const body = page.querySelector<HTMLElement>(".page-body");
+      if (!body) return [];
+      const end = Math.round(body.lastElementChild!.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom);
       return [
-        ...(body.scrollWidth > el.clientWidth ? [`${id} is ${body.scrollWidth}px wide`] : []),
-        ...[...body.querySelectorAll<HTMLImageElement>("figure img")]
-          .filter((i) => Math.abs(i.clientWidth / i.clientHeight - Number(i.getAttribute("width")) / Number(i.getAttribute("height"))) > 0.05)
+        ...(body.scrollWidth > page.clientWidth ? [`${page.id} is ${body.scrollWidth}px wide`] : []),
+        ...[...body.querySelectorAll<HTMLImageElement>("figure:not(.about-photo) img")]
+          .filter((i) => i.clientWidth && Math.abs(i.clientWidth / i.clientHeight - Number(i.getAttribute("width")) / Number(i.getAttribute("height"))) > 0.05)
           .map((i) => `${i.alt} is cropped`),
-        ...(end > button.top ? [`${id} ends ${Math.round(end - button.top)}px under the button`] : []),
+        ...(end > 0 ? [`${page.id} runs ${end}px past its end`] : []),
       ];
     });
   });

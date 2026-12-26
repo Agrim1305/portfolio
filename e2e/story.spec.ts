@@ -7,12 +7,15 @@ import { home, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
+/* The room behind it carries the same name. */
+const windowOf = (page: Page, name: string) => page.locator("dialog[open]").and(page.getByRole("dialog", { name }));
+
 const openMetaplay = async (page: Page) => {
   await page.goto("/#p-metaplay");
   await expect(page.locator("html")).toHaveAttribute("data-at", "p-metaplay");
   const link = page.getByRole("link", { name: "How I built it: MetaPlay" });
   await link.click();
-  const story = page.getByRole("dialog", { name: "MetaPlay" });
+  const story = windowOf(page, "MetaPlay");
   await expect(story).toBeVisible();
   return { link, story };
 };
@@ -35,7 +38,7 @@ test("keyboard: Enter opens, Escape closes, and focus returns to the button", as
   const link = page.getByRole("link", { name: "How I built it: Pathfinder" });
   await link.focus();
   await page.keyboard.press("Enter");
-  const story = page.getByRole("dialog", { name: "Pathfinder" });
+  const story = windowOf(page, "Pathfinder");
   await expect(story).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(story).toBeHidden();
@@ -67,7 +70,7 @@ test("Back closes an open story, and Forward opens it again", async ({ page }) =
 test("Next story swaps in place, the address follows, and one close returns", async ({ page }) => {
   const { story } = await openMetaplay(page);
   await story.getByRole("link", { name: "Next story: Pathfinder" }).click();
-  const next = page.getByRole("dialog", { name: "Pathfinder" });
+  const next = windowOf(page, "Pathfinder");
   await expect(next).toBeVisible();
   await expect(page).toHaveURL(/\/projects\/pathfinder$/);
   await expect.poll(() => next.locator(".story-pane").evaluate((el) => el.scrollTop)).toBe(0);
@@ -89,8 +92,11 @@ test("a wheel over an open story scrolls it, not the page behind", async ({ page
   const { story } = await openMetaplay(page);
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.move(720, 600);
-  await page.mouse.wheel(0, 400);
-  await expect.poll(() => story.locator(".story-pane").evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  // The first can land while the window is still opening.
+  await expect(async () => {
+    await page.mouse.wheel(0, 400);
+    expect(await story.locator(".story-pane").evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  }).toPass();
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
@@ -108,13 +114,13 @@ test("a link inside opens in a new tab, and the story stays", async ({ page, con
 
 test("the internship's story opens from its button and from a shared link", async ({ page }) => {
   await page.goto("/#story-internship");
-  const story = page.getByRole("dialog", { name: "Viemo Capital" });
+  const story = windowOf(page, "Viemo Capital");
   await expect(story).toBeVisible();
   await expect(story).toContainText("The code is private, so there are no links here.");
   await page.keyboard.press("Escape");
   await expect(story).toBeHidden();
   await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
-  await page.getByRole("button", { name: "Result", exact: true }).click();
+  await page.getByRole("group", { name: "Parts of the Viemo Capital" }).getByRole("button", { name: "Result", exact: true }).click();
   const open = page.getByRole("link", { name: "Read the full story" });
   await open.click();
   await expect(story).toBeVisible();
@@ -139,7 +145,7 @@ for (const { id, name, says, photos, next } of [
 ]) {
   test(`the ${id} story opens from its shared link, whole, and closes onto Built on court`, async ({ page }) => {
     await page.goto(`/#story-${id}`);
-    const story = page.getByRole("dialog", { name });
+    const story = windowOf(page, name);
     await expect(story).toBeVisible();
     await expect(story.getByRole("heading", { level: 3 })).toContainText(["Situation", "Task", "Action", "Result", "The full story"]);
     for (const text of says) await expect(story).toContainText(text);
@@ -155,7 +161,7 @@ for (const { id, name, says, photos, next } of [
 
 test("the merger is told in full under the short story", async ({ page }) => {
   await page.goto("/#story-president");
-  const story = page.getByRole("dialog", { name: "One tennis club" });
+  const story = windowOf(page, "One tennis club");
   for (const { label, text } of mergerStory) {
     await story.locator("summary", { hasText: label }).click();
     await expect(story.getByText(text)).toBeVisible();
@@ -191,7 +197,7 @@ test("the window and the page of its own tell the same story", async ({ page }) 
     const alone = await own.evaluate(told);
     await page.goto(`/#p-${slug}`);
     await page.locator(`#p-${slug}`).getByRole("link", { name: /^How I built it/ }).click();
-    const shown = page.getByRole("dialog").locator(".story");
+    const shown = page.locator("dialog[open] .story");
     await expect(shown).toBeVisible();
     // The page also has its links under the title.
     const links = await page.evaluate(() => [...document.querySelectorAll(".story-foot a[target]")].map((a) => a.textContent).join(""));

@@ -47,7 +47,7 @@ test("Aris wakes, the page opens around him, and he lands exactly on the real Ar
   // Nothing of it is left behind.
   await expect(sky(page)).toBeHidden();
   await expect(page.locator(".opening-name span")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(242, 244, 248)");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(244, 244, 246)");
   const left = await page.locator(".nav, [data-enter]").evaluateAll((els) => els.map((el) => el.getAttribute("style") ?? ""));
   expect(left.filter(Boolean)).toEqual([]);
 });
@@ -104,7 +104,7 @@ test("plays once a visit", async ({ page }) => {
 test("the first screen is in the server's HTML, name first, under the opening", async ({ request }) => {
   const html = await (await request.get("/")).text();
   expect(html).toContain("<h1>Agrim Sharma</h1>");
-  expect(html).toContain("I build software people actually use.");
+  expect(html).toContain("I build software people actually use, from the backend to the AI on top.");
   expect(html).toContain("available now.");
   expect(html).not.toMatch(/data-boot="[^"]*"[^>]*>\s*<head/);
 });
@@ -125,7 +125,7 @@ for (const [name, act] of [
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     // The next one works as usual.
     await page.keyboard.press("ArrowDown");
-    await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
+    await expect(page.locator("html")).toHaveAttribute("data-at", "work");
   });
 }
 
@@ -149,20 +149,23 @@ test("a tap skips it without pressing what is underneath", async ({ page, isMobi
   test.skip(!isMobile, "touch");
   await page.goto("/");
   await expect(boot(page)).toHaveCount(1);
-  const card = (await page.locator(".hero-recent").boundingBox())!;
-  await page.touchscreen.tap(card.x + 60, card.y + 20);
+  const button = page.locator(".quick-open");
+  const box = (await button.boundingBox())!;
+  const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await tap();
   await expect(boot(page)).toHaveCount(0, { timeout: 300 });
   await page.waitForTimeout(900);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await page.touchscreen.tap(card.x + 60, card.y + 20);
-  await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
+  const quick = page.getByRole("dialog", { name: "Me in 30 seconds" });
+  await expect(quick).toBeHidden();
+  await tap();
+  await expect(quick).toBeVisible();
 });
 
 test("a swipe skips it, and none of it moves the page", async ({ page, isMobile }) => {
   test.skip(!isMobile, "touch");
   await page.goto("/");
   await expect(boot(page)).toHaveCount(1);
-  await drag(await page.context().newCDPSession(page), [200, 700], [200, 250]);
+  await drag(page, [200, 600], [200, 200]);
   await expect(boot(page)).toHaveCount(0, { timeout: 300 });
   await page.waitForTimeout(900);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -271,7 +274,7 @@ test("a swipe before the page's scripts arrive skips it, and doesn't move the pa
   const release = await holdScripts(page);
   await page.goto("/", { waitUntil: "commit" });
   await expect(boot(page)).toHaveCount(1);
-  await drag(await page.context().newCDPSession(page), [200, 700], [200, 250]);
+  await drag(page, [200, 600], [200, 200]);
   await expect(boot(page)).toHaveCount(0, { timeout: 300 });
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);

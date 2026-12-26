@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import gsap from "gsap";
 import { isPlainClick } from "@/components/frame/page-cover";
-import { rooms } from "@/lib/sections";
+import { rooms, sectionFor } from "@/lib/sections";
 import { play } from "@/lib/sound";
 import { focusOn, ROOM_EVENT, setRoom } from "@/lib/step-scroll";
 
@@ -91,6 +91,11 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
     };
   }, [open]);
 
+  function leave() {
+    setRoom(null);
+    setOpen(null);
+  }
+
   /* Back to the wall: the room folds into its own card, which gives a little. */
   function close() {
     if (!open || busy.current) return;
@@ -99,10 +104,11 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
     const el = pane.current!;
     const r = card?.getBoundingClientRect();
     const done = () => {
+      // Gone another way while it folded.
+      if (pane.current !== el) return;
       busy.current = false;
       el.style.clipPath = "";
-      setRoom(null);
-      setOpen(null);
+      leave();
       requestAnimationFrame(() => card?.querySelector("a")?.focus({ preventScroll: true }));
     };
     if (!card || !r || still() || r.bottom < 0 || r.top > window.innerHeight) return done();
@@ -129,6 +135,8 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
   const at = rooms.findIndex((r) => r.id === open);
   const beside = (by: number) => rooms[(at + by + rooms.length) % rooms.length];
   function go(id: string, source: Element) {
+    // Still opening: the address must not go on without the room.
+    if (busy.current) return;
     window.history.replaceState(null, "", `#${id}`);
     show(id, source);
   }
@@ -141,15 +149,21 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
   const onAddress = useEffectEvent(() => {
     const id = inAddress();
     if (id && id !== open) show(id, document.querySelector(`[data-card="${id}"]`));
+    // Another section's address: the page goes there, and shuts the room itself.
+    else if ((sectionFor(window.location.hash)?.id ?? "work") !== "work") return;
+    // Back can come while the room is still opening.
+    else if (!id && busy.current) leave();
     else if (!id) close();
   });
   const onClick = useEffectEvent((e: MouseEvent) => {
     const link = e.target instanceof Element ? e.target.closest("a") : null;
     // The wall's links lead to a page of its own, for a new tab.
     const id = link?.dataset.opens ?? link?.getAttribute("href")?.match(/^#(.+)$/)?.[1];
-    if (!link || !id || !isRoom(id) || !isPlainClick(e)) return;
+    // A link in a window goes through the page change, which closes the window.
+    if (!link || !id || !isRoom(id) || !isPlainClick(e) || link.closest("dialog")) return;
     e.preventDefault();
     e.stopPropagation();
+    if (busy.current) return;
     window.history.pushState(null, "", `#${id}`);
     show(id, link.closest("[data-card]") ?? link);
   });
@@ -161,9 +175,10 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
     const address = () => onAddress();
     const click = (e: MouseEvent) => onClick(e);
     const key = (e: KeyboardEvent) => onKey(e);
-    // A link straight to a room: asked for before this was listening.
-    const linked = inAddress();
-    if (linked) queueMicrotask(() => window.dispatchEvent(new CustomEvent(ROOM_EVENT, { detail: linked })));
+    // A link straight to a room, or to a story told in one: asked for before
+    // this was listening.
+    const linked = sectionFor(window.location.hash)?.id;
+    if (linked && isRoom(linked)) queueMicrotask(() => window.dispatchEvent(new CustomEvent(ROOM_EVENT, { detail: linked })));
     window.addEventListener(ROOM_EVENT, ask);
     window.addEventListener("popstate", address);
     document.addEventListener("click", click, true);

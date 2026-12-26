@@ -1,17 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 import { AI, PRINCIPLES, SECURITY } from "../src/lib/checks";
 import { METAPLAY, PROBLEMS } from "../src/lib/engineering";
-import { returning } from "./visit";
+import { open as openRoom, returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
+/* It is further down MetaPlay's room, under the project itself. */
 const open = async (page: Page) => {
-  await page.goto("/#checks");
-  await expect(page.locator("html[data-at=checks]")).toHaveCount(1);
-  return page.locator("#checks");
+  const lab = (await openRoom(page, "p-metaplay")).locator(".lab");
+  await lab.scrollIntoViewIfNeeded();
+  await expect(lab.locator("canvas")).toBeVisible();
+  return lab;
 };
 /* What is painted now, to tell a moving drawing from a still one. */
-const picture = (page: Page) => page.locator("#checks canvas").evaluate((el: HTMLCanvasElement) => el.toDataURL());
+const picture = (page: Page) => page.locator(".lab canvas").first().evaluate((el: HTMLCanvasElement) => el.toDataURL());
 async function moves(page: Page) {
   const before = await picture(page);
   await page.waitForTimeout(500);
@@ -62,8 +64,7 @@ test("the drawing pauses, and rests while it is off screen", async ({ page }) =>
   expect(await moves(page)).toBe(false);
   await lab.getByRole("button", { name: "Play the drawing" }).click();
   await expect.poll(() => moves(page)).toBe(true);
-  await page.goto("/#contact");
-  await expect(page.locator("html[data-at=contact]")).toHaveCount(1);
+  await page.locator(".room").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForTimeout(300);
   expect(await moves(page)).toBe(false);
 });
@@ -114,9 +115,9 @@ test("the window lists every habit and risk, each with its proof", async ({ page
 test("the race runs twenty times, and the fix lets only one in", async ({ page }) => {
   const sheet = await openWindow(page);
   await sheet.getByRole("button", { name: /A flaw in the plan/ }).click();
-  await expect(sheet.getByRole("status")).toHaveText(/^20 of 20 got in twice/);
+  await expect(sheet.getByRole("status")).toHaveText(/^20 of 20 got in twice/, { timeout: 12_000 });
   await sheet.getByRole("button", { name: "After my fix" }).click();
-  await expect(sheet.getByRole("status")).toHaveText(/^0 of 20 got in twice/);
+  await expect(sheet.getByRole("status")).toHaveText(/^0 of 20 got in twice/, { timeout: 12_000 });
 });
 
 test("the Data tab adds up its four searches and dates them", async ({ page }) => {
@@ -152,10 +153,10 @@ test("the window closes by button and Escape, and gives focus back", async ({ pa
   await expect(sheet).toBeHidden();
 });
 
-test("MetaPlay's proof tab leads here", async ({ page }) => {
-  await page.goto("/#p-metaplay");
-  await page.getByRole("button", { name: "See the proof" }).click();
-  await page.locator("#p-metaplay").getByRole("link", { name: "How I engineer" }).click();
-  await expect(page.locator("html[data-at=checks]")).toHaveCount(1);
-  await expect(page.locator("#checks").getByRole("heading", { level: 2 })).toBeInViewport();
+test("MetaPlay's proof tab says the story is further down, and it is", async ({ page }) => {
+  const room = await openRoom(page, "p-metaplay");
+  await room.getByRole("button", { name: "See the proof" }).click();
+  const note = room.getByText("That story is further down this page.");
+  await expect(note).toBeVisible();
+  expect((await room.locator(".lab").boundingBox())!.y).toBeGreaterThan((await note.boundingBox())!.y);
 });

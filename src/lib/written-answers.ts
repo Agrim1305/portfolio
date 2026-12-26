@@ -171,7 +171,7 @@ export const ON_SECTION: Record<string, OnSection> = {
       {
         q: "When can he start?",
         a: "Now. His degree is done, he has full working rights in Australia, and he is happy to relocate.",
-        point: ".about-facts > div:nth-child(2)",
+        point: ".about-facts > div:first-child dd",
       },
     ],
   },

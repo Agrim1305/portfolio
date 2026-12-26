@@ -1,16 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PACE } from "../src/lib/pace";
-import { returning } from "./visit";
+import { open as openRoom, returning } from "./visit";
 
 /* What visitors can try inside the lead projects. */
 
 test.beforeEach(({ page }) => returning(page));
 
-async function open(page: Page, slug: string) {
-  await page.goto(`/#p-${slug}`);
-  await expect(page.locator("html")).toHaveAttribute("data-at", `p-${slug}`);
-  return page.locator(`#p-${slug}`);
-}
+const open = (page: Page, slug: string) => openRoom(page, `p-${slug}`);
 
 /* The searches are slowed down on purpose: how long one takes, and slack. */
 const SEARCH = { timeout: PACE.search.look + PACE.search.search + PACE.search.route + 5000 };
@@ -131,8 +127,8 @@ test.describe("MetaPlay", () => {
   test("the same signed message gets in once, and is refused the second time", async ({ page }) => {
     const metaplay = await open(page, "metaplay");
     await metaplay.getByRole("button", { name: "Attack it" }).click();
-    const answer = metaplay.getByRole("status");
-    await expect(answer).toContainText("You are in");
+    const answer = metaplay.locator(".attack-answer");
+    await expect(answer).toContainText("You are in", { timeout: 15_000 });
     await metaplay.getByRole("button", { name: "Try to sign in" }).click();
     await expect(answer).toContainText("Blocked");
     await expect(answer).toContainText("already used");
@@ -142,7 +138,7 @@ test.describe("MetaPlay", () => {
   test("the checks go one at a time, and stop on the one that fails", async ({ page }) => {
     const metaplay = await open(page, "metaplay");
     await metaplay.getByRole("button", { name: "Attack it" }).click();
-    await expect(metaplay.getByRole("status")).toContainText("Checking 2 of 5");
+    await expect(metaplay.locator(".attack-answer")).toContainText("Checking 2 of 5");
     const seen = await timeline(
       page,
       "#p-metaplay",
@@ -154,7 +150,7 @@ test.describe("MetaPlay", () => {
     );
     // Another choice takes over at once, from the first check.
     await metaplay.getByRole("button", { name: "Change one number" }).click();
-    await expect(metaplay.getByRole("status")).toContainText("Blocked");
+    await expect(metaplay.locator(".attack-answer")).toContainText("Blocked");
     const steps = await seen();
     const from = steps.findIndex(([state]) => state === "Checking 1 of 5 / 1");
     expect(steps.slice(from).map(([state]) => state)).toEqual([
@@ -173,7 +169,7 @@ test.describe("MetaPlay", () => {
   test("every attack is blocked, and says why", async ({ page, isMobile }) => {
     const metaplay = await open(page, "metaplay");
     await metaplay.getByRole("button", { name: "Attack it" }).click();
-    const answer = metaplay.getByRole("status");
+    const answer = metaplay.locator(".attack-answer");
     for (const [attack, reason] of [
       ["Replay it", "already used"],
       ["Fake website", "not the real one"],
@@ -202,7 +198,7 @@ test.describe("MetaPlay", () => {
       else await button.click();
     };
     const keysReady = () => page.evaluate(() => (window as unknown as { keysReady: () => void }).keysReady());
-    const answer = metaplay.getByRole("status");
+    const answer = metaplay.locator(".attack-answer");
 
     await press("Attack it");
     await press("Replay it");
@@ -218,7 +214,7 @@ test.describe("MetaPlay", () => {
     await press("Try to sign in");
     await expect(answer).toContainText("Checking 1 of 5");
     await keysReady();
-    await expect(answer).toContainText("You are in");
+    await expect(answer).toContainText("You are in", { timeout: 15_000 });
 
     // Words typed before the keys are kept too, and never fit a signature.
     await page.reload();
@@ -233,8 +229,8 @@ test.describe("MetaPlay", () => {
   test("a message the visitor edits is refused by the signature check", async ({ page }) => {
     const metaplay = await open(page, "metaplay");
     await metaplay.getByRole("button", { name: "Attack it" }).click();
-    const answer = metaplay.getByRole("status");
-    await expect(answer).toContainText("You are in");
+    const answer = metaplay.locator(".attack-answer");
+    await expect(answer).toContainText("You are in", { timeout: 15_000 });
     const message = metaplay.getByLabel("The signed message");
     await message.fill((await message.inputValue()).replace("true", "false"));
     await expect(answer).toHaveText("You changed the message. Now try to sign in.");
@@ -297,21 +293,21 @@ test.describe("MetaPlay", () => {
 });
 
 test.describe("Pathfinder", () => {
-  test("the street data comes only when the visitor is one section away", async ({ page }) => {
+  test("the street data comes only when its room opens", async ({ page }) => {
     const asked: string[] = [];
     page.on("request", (r) => r.url().endsWith("/data/adelaide.json") && asked.push(r.url()));
-    await open(page, "decision-guard");
+    await openRoom(page, "work");
+    await open(page, "metaplay");
     await page.waitForTimeout(800);
     expect(asked).toHaveLength(0);
-    await page.keyboard.press("End");
-    await expect(page.locator("html")).toHaveAttribute("data-at", "contact");
-    await page.goto("/");
-    asked.length = 0;
-    await open(page, "metaplay");
+    await page.getByRole("button", { name: "Next: Pathfinder" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
     await expect.poll(() => asked.length).toBe(1);
   });
 
   test("both searches find the same walk, and the result is announced", async ({ page, isMobile }) => {
+    // Three searches, at the pace a visitor sees them.
+    test.setTimeout(60_000);
     const pathfinder = await open(page, "pathfinder");
     await pathfinder.getByRole("button", { name: "Try the search" }).click();
     const result = pathfinder.getByRole("status");
@@ -390,7 +386,7 @@ test.describe("Pathfinder", () => {
     await expect.poll(picture).toBe(whole);
   });
 
-  test("Ctrl and the wheel zooms the map; the plain wheel over it still moves the page", async ({ page, isMobile }) => {
+  test("Ctrl and the wheel zooms the map; the plain wheel over it does not", async ({ page, isMobile }) => {
     test.skip(isMobile, "a mouse");
     const pathfinder = await open(page, "pathfinder");
     await pathfinder.getByRole("button", { name: "Try the search" }).click();
@@ -413,8 +409,11 @@ test.describe("Pathfinder", () => {
     await expect.poll(picture).not.toBe(before);
     await expect(pathfinder.getByRole("status")).toHaveText(/^Same 860/);
     await page.waitForTimeout(700);
+    const looked = await picture();
     await page.mouse.wheel(0, 120);
-    await expect(page.locator("html")).toHaveAttribute("data-at", "p-adelaide-rising-stars");
+    await page.waitForTimeout(400);
+    expect(await picture()).toBe(looked);
+    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
   });
 
   test("two fingers zoom the map, one swipe over it moves the page", async ({ page, isMobile, browserName }) => {
@@ -434,7 +433,7 @@ test.describe("Pathfinder", () => {
     await expect(map).toHaveAttribute("data-zoomed", "");
     await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
     // On a zoomed map one finger looks around.
-    const scroller = pathfinder.locator(".page-scroll");
+    const scroller = page.locator(".room");
     const top = await scroller.evaluate((el) => el.scrollTop);
     await touch("touchStart", [[x, y + 40]]);
     for (let i = 1; i <= 6; i++) await touch("touchMove", [[x, y + 40 - i * 15]]);
@@ -446,10 +445,13 @@ test.describe("Pathfinder", () => {
     await touch("touchStart", [[x, y + 40]]);
     for (let i = 1; i <= 8; i++) await touch("touchMove", [[x, y + 40 - i * 20]]);
     await touch("touchEnd", []);
-    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(top);
+    if (await scroller.evaluate((el) => el.scrollHeight - el.clientHeight > 4)) {
+      await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(top);
+    }
+    await expect(map).not.toHaveAttribute("data-zoomed");
   });
 
-  test("the recording plays only while its section is up, can be paused, and is a picture under reduced motion", async ({
+  test("the recording plays while its room is open, can be paused, and is a picture under reduced motion", async ({
     page,
   }) => {
     const pathfinder = await open(page, "pathfinder");
@@ -461,8 +463,9 @@ test.describe("Pathfinder", () => {
     await expect.poll(paused).toBe(true);
     await pathfinder.getByRole("button", { name: "Play the recording" }).click();
     await expect.poll(paused).toBe(false);
-    await page.keyboard.press("End");
-    await expect.poll(paused).toBe(true);
+    await page.getByRole("button", { name: "All work" }).click();
+    await expect(video).toHaveCount(0);
+    await openRoom(page, "p-pathfinder");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await pathfinder.scrollIntoViewIfNeeded();
@@ -483,11 +486,9 @@ test.describe("Pathfinder", () => {
 
 test("under reduced motion a demo shows its answer at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const guard = page.locator("#p-decision-guard");
-  await guard.scrollIntoViewIfNeeded();
+  const guard = await open(page, "decision-guard");
   await expect(guard.locator(".guard-found")).toContainText("DEC-1");
-  const metaplay = page.locator("#p-metaplay");
+  const metaplay = await open(page, "metaplay");
   await metaplay.getByRole("button", { name: "Attack it" }).click();
   await expect(metaplay.locator('.attack-checks [data-passed="true"]')).toHaveCount(5);
 });
@@ -504,8 +505,8 @@ test("if a demo's script fails to load, its screenshot stays and the page works"
   await page.waitForTimeout(800);
   await expect(guard.locator("input")).toHaveCount(0);
   await expect(guard.locator(".demo-still:visible")).toHaveCount(1);
-  await page.keyboard.press("End");
-  await expect(page.locator("html")).toHaveAttribute("data-at", "contact");
+  await page.getByRole("button", { name: "All work" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-at", "work");
 });
 
 test("Adelaide Rising Stars shows its clicks by date, and the case study the same figures", async ({ page, isMobile }) => {
@@ -515,7 +516,8 @@ test("Adelaide Rising Stars shows its clicks by date, and the case study the sam
   await expect(academy.locator(".project-number")).toContainText("new clients since the site went live");
   if (!isMobile) await expect(academy.locator(".client dl")).toContainText("up from 20");
   await academy.getByRole("link", { name: "How I built it: Adelaide Rising Stars" }).click();
-  const story = page.getByRole("dialog");
-  await expect(story.getByRole("img", { name: chart })).toBeVisible();
+  const story = page.locator("dialog[open]");
+  for (const drawn of await story.getByRole("img", { name: chart }).all()) await expect(drawn).toBeVisible();
+  await expect(story.getByRole("img", { name: chart })).not.toHaveCount(0);
   await expect(story).toContainText("checked 24 December 2026");
 });

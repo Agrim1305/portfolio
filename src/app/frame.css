@@ -635,6 +635,12 @@ html[data-step] {
     font-size: min(11.4vw, 20vh);
   }
 }
+/* Shorter still, the chat box stands beside the buttons, not under them. */
+@media (width >= 1100px) and (height <= 600px) {
+  .hero-ask {
+    margin-top: -84px;
+  }
+}
 @media (width <= 920px) {
   /* Everything sits together at the foot of the screen, under the thumb. */
   .hero .page-scroll {

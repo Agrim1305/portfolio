@@ -2,23 +2,22 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
 import { EXPLAIN, ON_SECTION } from "../src/lib/written-answers";
-import { home, returning } from "./visit";
+import { home, open, returning } from "./visit";
 
 const offerOn = (id: string) => ON_SECTION[id].questions[0];
-// No question on How I engineer, nor, without the room for it, on these.
+// None without the room for it on these, nor on Work, whose own is offered in
+// the chat only.
 const NEEDS_ROOM = ["p-decision-guard", "p-metaplay", "p-pathfinder", "skills"];
-const SECTIONS = sections.map((s) => s.id).filter((id) => id !== "top" && id !== "checks");
+const SECTIONS = sections.map((s) => s.id).filter((id) => id !== "top" && id !== "work");
 
 // The page rests this long before he asks.
 const REST = 3500;
 
-// Scrolls a section into view the way a reader stops on it, then waits for
-// the page to rest and the question to be offered.
+// Goes to a section or a room the way a link does, then waits for the page to
+// rest and the question to be offered.
 async function restOn(page: Page, id: string) {
-  await page.evaluate((id) => {
-    const el = document.getElementById(id)!;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
-  }, id);
+  await page.evaluate((id) => void (window.location.hash = id), id);
+  await expect(page.locator("html")).toHaveAttribute("data-at", id);
   await page.waitForTimeout(REST);
 }
 
@@ -32,6 +31,8 @@ const cloud = (page: Page) => page.getByRole("button", { name: "Ask Aris, Agrim'
 async function contentBoxes(page: Page) {
   return page.evaluate(() => {
     const corner = document.querySelector("button.dock")!.closest(".fixed")!;
+    // Under an open room the page can't be seen.
+    const under = document.querySelector("main[inert]");
     const boxes: { top: number; bottom: number; left: number; right: number }[] = [];
     const add = (r: DOMRect) => {
       if (r.width && r.height && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) boxes.push(r.toJSON());
@@ -39,14 +40,14 @@ async function contentBoxes(page: Page) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement!;
-      if (!n.textContent!.trim() || corner.contains(el) || !el.checkVisibility({ visibilityProperty: true })) continue;
+      if (!n.textContent!.trim() || corner.contains(el) || under?.contains(el) || !el.checkVisibility({ visibilityProperty: true })) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       [...range.getClientRects()].forEach(add);
     }
     // A picture behind a whole section is scenery, not something to read.
     document.querySelectorAll("img:not(.project-scene), video, button, a, input").forEach((el) => {
-      if (!corner.contains(el) && el.checkVisibility({ visibilityProperty: true })) add(el.getBoundingClientRect());
+      if (!corner.contains(el) && !under?.contains(el) && el.checkVisibility({ visibilityProperty: true })) add(el.getBoundingClientRect());
     });
     return boxes;
   });
@@ -114,8 +115,9 @@ test("no section is left without its question, even one that turns its own page 
 });
 
 test("every answer that points at something finds it on the page, once", async ({ page, isMobile }) => {
-  await home(page);
+  test.setTimeout(60_000);
   for (const [id, { questions }] of Object.entries(ON_SECTION)) {
+    if (questions.some((q) => q.point)) await open(page, id);
     for (const { q, point } of questions) {
       if (!point) continue;
       const target = page.locator(`#${id} ${point}`);
@@ -125,9 +127,9 @@ test("every answer that points at something finds it on the page, once", async (
   }
 });
 
-test("never on How I engineer, nor on a phone where a demo fills the screen", async ({ page, isMobile }) => {
+test("never on Work, nor on a phone where a demo fills the screen", async ({ page, isMobile }) => {
   await home(page);
-  for (const id of isMobile ? ["checks", ...NEEDS_ROOM] : ["checks"]) {
+  for (const id of isMobile ? ["work", ...NEEDS_ROOM] : ["work"]) {
     await restOn(page, id);
     await expect(bubble(page), id).toHaveCount(0);
   }

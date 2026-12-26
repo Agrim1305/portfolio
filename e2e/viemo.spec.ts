@@ -1,132 +1,136 @@
 import { expect, test, type Page } from "@playwright/test";
-import { drag, home, returning, swipe } from "./visit";
+import { drag, flick, open, push, returning, swipe } from "./visit";
 
-/* Viemo Capital: the hero's card grows into the page, then five panels turn
-   sideways, one a gesture. */
+/* Viemo Capital: its window on the wall grows into the page, then five parts
+   turn over one another, one a gesture. */
 
 test.beforeEach(({ page }) => returning(page));
 
-const row = (page: Page) => page.locator("#experience [data-panels]");
-const panel = (page: Page) => row(page).evaluate((el) => el.scrollLeft / el.clientWidth);
-const expectPanel = (page: Page, n: number) => expect.poll(() => panel(page)).toBe(n);
-const expectAt = (page: Page, id: string) =>
-  expect.poll(() => page.evaluate((id) => document.getElementById(id)!.getBoundingClientRect().top, id)).toBeCloseTo(0, 0);
-async function open(page: Page) {
-  await page.goto("/#experience");
-  await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
-}
 const names = ["What it is", "Situation", "Task", "Action", "Result"];
-
-test("the hero's card grows until it is the whole page", async ({ page }) => {
-  await home(page);
-  const card = (await page.locator(".hero-recent").boundingBox())!;
-  // Watching starts before the click and ends when the card has grown, so a
-  // slow machine can't miss the move. The browser shortens equal sides away:
-  // top, right, bottom, left.
-  const watching = page.evaluate(async () => {
-    const el = document.getElementById("experience")!;
-    const out: { top: number; clip: number[] }[] = [];
-    const stop = performance.now() + 5000;
-    while (performance.now() < stop && (!out.length || el.style.clipPath)) {
-      await new Promise((r) => requestAnimationFrame(r));
-      const sides = el.style.clipPath.split(" round ")[0].match(/[\d.]+(?=px)/g)?.map(Number);
-      if (!sides) continue;
-      const [top, right = top, bottom = top, left = right] = sides;
-      const clip = [top, right, bottom, left];
-      out.push({ top: el.getBoundingClientRect().top, clip });
-    }
-    return out;
+const parts = (page: Page) => page.locator("#experience .viemo-panels > [role=group]");
+const nav = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const viemo = async (page: Page) => {
+  await open(page, "experience");
+  await expect(parts(page)).toHaveCount(5);
+};
+/* At rest on a part: it is the only one to be seen, and whole. Anything else
+   is a part left half way. */
+const resting = (page: Page) =>
+  parts(page).evaluateAll((els) => {
+    const seen = els.filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    if (seen.length !== 1) return `${seen.length} parts at once`;
+    const moved = [seen[0], ...seen[0].querySelectorAll<HTMLElement>("*")].filter((el) => {
+      const { opacity, transform, filter } = (el as HTMLElement).style ?? {};
+      return (opacity && opacity !== "1") || (transform && transform !== "none") || (filter && filter !== "none");
+    });
+    return moved.length ? `part ${els.indexOf(seen[0])}, still moving` : els.indexOf(seen[0]);
   });
-  await page.locator(".hero-recent").click();
-  const seen = await watching;
-  expect(seen.length).toBeGreaterThan(5);
-  // It never slides: it opens in place, from the card.
-  for (const { top } of seen) expect(Math.abs(top)).toBeLessThan(2);
-  expect(seen[0].clip[3]).toBeLessThanOrEqual(card.x + 1);
-  expect(seen[0].clip[0]).toBeGreaterThan(card.y * 0.5);
-  expect(seen.at(-1)!.clip[0]).toBeLessThan(seen[0].clip[0]);
-  await expectAt(page, "experience");
-  await expect(page.locator("#experience")).toHaveCSS("clip-path", "none");
-  await expect(page.locator("#experience")).toHaveCSS("transform", "none");
-});
+async function expectPart(page: Page, n: number) {
+  await expect.poll(() => resting(page), { timeout: 8000 }).toBe(n);
+  await page.waitForTimeout(500);
+  expect(await resting(page)).toBe(n);
+  await expect(page.locator(".viemo-nav [aria-current]")).toHaveText(names[n]);
+}
 
-test("a gesture turns one panel, then the section moves on, and back again", async ({ page, isMobile }) => {
-  test.skip(isMobile, "no wheel on touch");
-  await open(page);
+test("a gesture turns one part, however hard, and the last one does not leave the room", async ({ page, isMobile }) => {
+  test.setTimeout(60_000);
+  await viemo(page);
   for (let n = 1; n < 5; n++) {
-    await swipe(page, [30, 120, 300, 260, 180, 120, 80, 50, 30, 18, 10, 6, 3, 1]);
-    await expectPanel(page, n);
-    await page.waitForTimeout(500);
-    expect(await panel(page)).toBe(n);
+    if (isMobile) await push(page, 1, true);
+    else await swipe(page, flick(300));
+    await expectPart(page, n);
   }
-  await swipe(page, [4, 12, 20, 12, 4]);
-  await expectAt(page, "p-decision-guard");
-  await page.waitForTimeout(400);
-  // From below, it opens on the panel nearest to where you were.
-  await swipe(page, [-4, -12, -20, -12, -4]);
-  await expectAt(page, "experience");
-  await expectPanel(page, 4);
+  await push(page, 1, isMobile);
+  await expectPart(page, 4);
+  await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
+  for (let n = 3; n >= 0; n--) {
+    await push(page, -1, isMobile);
+    await expectPart(page, n);
+  }
+  await push(page, -1, isMobile);
+  await expectPart(page, 0);
 });
 
-test("arrow keys, the names and the next button all turn it", async ({ page }) => {
-  await open(page);
-  await page.keyboard.press("ArrowRight");
-  await expectPanel(page, 1);
-  await page.keyboard.press("ArrowLeft");
-  await expectPanel(page, 0);
-  await page.getByRole("button", { name: "Result", exact: true }).click();
-  await expectPanel(page, 4);
-  await expect(page.locator(".viemo-nav [aria-current]")).toHaveText("Result");
-  await expect(page.locator(".next-button")).toHaveText("Decision Guard");
-  await page.getByRole("button", { name: "Situation", exact: true }).click();
-  await expectPanel(page, 1);
-  await expect(page.locator(".next-button")).toHaveText("Next");
-  await page.locator(".next-button").click();
-  await expectPanel(page, 2);
+test("it never rests half way: not by the scrollbar, nor when hurried", async ({ page }) => {
+  await viemo(page);
+  const pane = page.locator(".room");
+  for (const share of [0.11, 0.37, 0.61, 0.88]) {
+    await pane.evaluate((el, share) => (el.scrollTop = (el.scrollHeight - el.clientHeight) * share), share);
+    await page.waitForTimeout(1400);
+    expect(typeof (await resting(page)), `left at ${share}`).toBe("number");
+  }
+  // Pressed again before the last move is over.
+  await nav(page, "What it is").click();
+  await expectPart(page, 0);
+  for (const name of ["Task", "Result", "Situation"]) {
+    await nav(page, name).click();
+    await page.waitForTimeout(200);
+  }
+  await expect.poll(async () => typeof (await resting(page)), { timeout: 5000 }).toBe("number");
 });
 
-test("on a phone, a swipe up or sideways turns it, never two", async ({ page, isMobile }) => {
+test("arrow keys and the names turn it", async ({ page }) => {
+  await viemo(page);
+  await page.keyboard.press("ArrowDown");
+  await expectPart(page, 1);
+  await page.keyboard.press("ArrowUp");
+  await expectPart(page, 0);
+  await nav(page, "Result").click();
+  await expectPart(page, 4);
+  await nav(page, "Situation").click();
+  await expectPart(page, 1);
+});
+
+test("on a phone, a very fast swipe still turns only one", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone layout");
-  await open(page);
-  const cdp = await page.context().newCDPSession(page);
-  await drag(cdp, [200, 500], [200, 380]);
-  await expectPanel(page, 1);
-  await page.waitForTimeout(500);
-  await drag(cdp, [340, 400], [60, 405], 120);
-  await expectPanel(page, 2);
-  await page.waitForTimeout(500);
-  expect(await panel(page)).toBe(2);
+  await viemo(page);
+  const { width, height } = page.viewportSize()!;
+  await drag(page, [width - 14, height * 0.85], [width - 14, height * 0.12], 80);
+  await expectPart(page, 1);
 });
 
-test("every panel can be read to its end on a small phone", async ({ page, isMobile }) => {
+test("every part is whole on a small phone and on an iPhone in Safari", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone layout");
-  await page.setViewportSize({ width: 375, height: 667 });
-  await open(page);
-  for (const [i, name] of names.entries()) {
-    await page.getByRole("button", { name, exact: true }).click();
-    await expectPanel(page, i);
-    const el = row(page).locator("> *").nth(i);
-    await el.evaluate((p) => (p.scrollTop = p.scrollHeight));
-    const [last, nav] = await Promise.all([
-      el.evaluate((p) => [...p.querySelectorAll("p, dt, a, button")].reduce((y, e) => Math.max(y, e.getBoundingClientRect().bottom), 0)),
-      page.locator(".viemo-nav").boundingBox(),
-    ]);
-    expect(last, name).toBeLessThanOrEqual(nav!.y + 1);
+  test.setTimeout(60_000);
+  for (const [width, height] of [[375, 667], [402, 714], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("about:blank");
+    await viemo(page);
+    for (const [i, name] of names.entries()) {
+      await nav(page, name).click();
+      await expectPart(page, i);
+      const [last, foot, wide] = await Promise.all([
+        parts(page)
+          .nth(i)
+          .evaluate((p) => [...p.querySelectorAll("p, dt, dd, a, button")].reduce((y, e) => Math.max(y, e.getBoundingClientRect().bottom), 0)),
+        page.locator(".viemo-nav").evaluate((el) => el.getBoundingClientRect().top),
+        parts(page).nth(i).evaluate((p) => p.scrollWidth - p.clientWidth),
+      ]);
+      expect(last, `${name} at ${width}x${height}`).toBeLessThanOrEqual(foot + 1);
+      expect(wide, `${name} at ${width}x${height}`).toBeLessThanOrEqual(1);
+    }
   }
 });
 
-test("Tab onto something in a later panel turns to it", async ({ page, isMobile }) => {
+test("the keyboard reaches what a part holds once its name is pressed, never what is out of sight", async ({ page, isMobile }) => {
   test.skip(isMobile, "a keyboard is a desktop input");
-  await open(page);
-  await page.getByRole("button", { name: "Play again" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Read the full story" })).toBeFocused();
-  await expectPanel(page, 4);
-  await expectAt(page, "experience");
+  await viemo(page);
+  const read = page.getByRole("link", { name: "Read the full story" });
+  await expect(read).toBeHidden();
+  await nav(page, "Result").focus();
+  await page.keyboard.press("Enter");
+  await expectPart(page, 4);
+  await expect(read).toBeVisible();
+  await read.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Viemo Capital" }).and(page.locator("dialog"))).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(read).toBeFocused();
+  await expectPart(page, 4);
 });
 
 test("the wait runs at real speed and ends on the whole exchange", async ({ page }) => {
-  await open(page);
+  await viemo(page);
   const talk = page.locator(".viemo-talk");
   await expect(talk).toHaveAttribute("data-playing", /./);
   await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("0.0 s");
@@ -135,19 +139,13 @@ test("the wait runs at real speed and ends on the whole exchange", async ({ page
   await expect(talk.locator("[data-unsaid]")).toHaveCount(0);
 });
 
-test("under reduced motion the panels follow each other, finished", async ({ page }) => {
+test("under reduced motion the parts follow each other, finished", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await home(page);
+  await viemo(page);
   await expect(page.locator(".viemo-talk")).not.toHaveAttribute("data-playing", /./);
   await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("1.9 s");
-  const tops = await row(page).locator("> *").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  const tops = await parts(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
   expect(new Set(tops).size).toBe(5);
-});
-
-test("on an iPhone in Safari, no panel is cut off", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "a phone's screen, less Safari's bars");
-  await page.setViewportSize({ width: 402, height: 714 });
-  await open(page);
-  expect(await row(page).locator("> *").evaluateAll((els) => els.map((el) => el.scrollHeight - el.clientHeight))).toEqual([0, 0, 0, 0, 0]);
+  for (const part of await parts(page).all()) await expect(part).toBeVisible();
 });

@@ -1,91 +1,117 @@
 import { expect, test, type Page } from "@playwright/test";
-import { sections } from "../src/lib/sections";
-import { drag, returning, swipe } from "./visit";
+import { rooms, sections } from "../src/lib/sections";
+import { drag, expectRest, flick, home, open, push, readToEnd, returning, swipe } from "./visit";
 
 /* The page of screens, driven with real input: wheel, touch and key events
    sent through the browser, not calls into the page. */
 
-const ids = sections.map((s) => s.id);
+// The page itself, in order. The rooms open over Work (see rooms.spec.ts).
+const ids = sections.filter((s) => !s.room).map((s) => s.id);
 test.beforeEach(({ page }) => returning(page));
 
-const at = (page: Page) =>
-  page.evaluate(() => {
-    const y = window.scrollY;
-    const pages = [...document.querySelectorAll<HTMLElement>(".page")];
-    return pages.find((p) => Math.abs(p.offsetTop - y) < 2)?.id ?? `between, at ${y}`;
+const at = (page: Page) => page.evaluate(() => document.documentElement.dataset.at);
+/* How many panels a section turns through. Work's wall is one page until its
+   windows are drawn, and stays one where they can't be. */
+async function turnsOf(page: Page, id: string) {
+  if (id === "work") await page.locator("#work[data-drawn]").waitFor({ timeout: 4000 }).catch(() => {});
+  return page.locator(`#${id}`).evaluate((el) => {
+    if (el.id === "work" && !el.hasAttribute("data-drawn")) return 1;
+    return Number(el.closest<HTMLElement>(".track")!.dataset.turns ?? 1);
   });
-const inner = (page: Page, id: string) => page.locator(`#${id} .page-scroll`).evaluate((el) => el.scrollTop);
-/* The section with the most left to read below its screen, and its
-   neighbours. Desktop sections all fit at 1440x900, so it takes a laptop. */
+}
+/* A key press is one step whatever the section, so a test can get to a place
+   the way a visitor would. */
+async function toPanel(page: Page, id: string, panel: number) {
+  await open(page, id);
+  for (let n = 1; n <= panel; n++) {
+    await page.keyboard.press("ArrowDown");
+    await expectRest(page, id, n);
+  }
+}
+/* The section with the most to read below its screen, and its neighbours. */
 async function tallest(page: Page, isMobile: boolean) {
   if (!isMobile) await page.setViewportSize({ width: 1280, height: 665 });
-  await open(page);
+  await home(page);
   const { id, over } = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>(".page-scroll")]
-      .map((el) => ({ id: el.closest("section")!.id, over: el.scrollHeight - el.clientHeight }))
+    [...document.querySelectorAll<HTMLElement>(".track > .page")]
+      .map((el) => ({ id: el.id, over: el.offsetHeight - window.innerHeight }))
       .reduce((a, b) => (b.over > a.over ? b : a)),
   );
-  expect(over, "a section taller than the screen").toBeGreaterThan(100);
+  expect(over, "a section taller than the screen").toBeGreaterThan(60);
   const i = ids.indexOf(id);
-  return { before: ids[i - 1], id, after: ids[i + 1] };
+  return { before: ids[i - 1], id, after: ids[i + 1], over };
 }
-/* A link on the page followed in place, so nothing loads again. */
-async function jump(page: Page, id: string) {
-  await page.evaluate((id) => (window.location.hash = id), id);
-  await expect(page.locator(`#${id}`)).toHaveAttribute("data-rest", "");
-}
-const expectAt = (page: Page, id: string) => expect.poll(() => at(page), { timeout: 4000 }).toBe(id);
-/* At rest: the same place for longer than a gesture's tail could hold. */
-async function expectRest(page: Page, id: string) {
-  await expectAt(page, id);
-  await page.waitForTimeout(700);
-  expect(await at(page)).toBe(id);
-}
-async function open(page: Page, path = "/") {
-  await page.goto(path);
-  await expect(page.locator("html[data-at]")).toHaveCount(1);
-}
+/* How far down inside a tall section the screen is. */
+const inside = (page: Page, id: string) =>
+  page.locator(`#${id}`).evaluate((el) => Math.round(-el.closest(".track")!.getBoundingClientRect().top));
 
-/* Speeds up for a few frames, then fades for over a second. */
-function flick(peak: number, dir = 1) {
-  const out = [0.03, 0.14, 0.4, 0.75].map((s) => s * peak);
-  for (let v = peak; v > 0.6; v *= 0.955) out.push(Math.max(1, v));
-  return out.map((d) => Math.round(d) * dir || dir);
-}
+test.describe("one push is one step", () => {
+  test("on through every section and every panel, in order, and it stops at the end", async ({ page, isMobile }) => {
+    test.setTimeout(150_000);
+    await home(page);
+    const seen: string[] = [];
+    for (const [i, id] of ids.entries()) {
+      const turns = await turnsOf(page, id);
+      for (let panel = 0; panel < turns; panel++) {
+        await expectRest(page, id, panel);
+        seen.push(`${id} ${panel}`);
+        if (!panel) await readToEnd(page, id);
+        if (i < ids.length - 1) await push(page, 1, isMobile);
+      }
+    }
+    expect(seen.length).toBeGreaterThanOrEqual(20);
+    await push(page, 1, isMobile);
+    await page.waitForTimeout(500);
+    expect(await at(page)).toBe("contact");
+  });
+
+  test("and back through all of them to the first screen", async ({ page, isMobile }) => {
+    test.setTimeout(150_000);
+    await open(page, "contact");
+    for (const id of ids.toReversed()) {
+      await expect(page.locator("html")).toHaveAttribute("data-at", id, { timeout: 8000 });
+      const turns = await turnsOf(page, id);
+      for (let panel = turns - 1; panel >= 0; panel--) {
+        await expectRest(page, id, panel);
+        if (!panel) await readToEnd(page, id, -1);
+        if (id !== "top") await push(page, -1, isMobile);
+      }
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
 
 test.describe("wheel and trackpad", () => {
   test.skip(({ isMobile }) => isMobile, "no wheel on touch");
 
-  test("a small gesture moves one step, and back", async ({ page }) => {
-    await open(page);
-    await swipe(page, [2, 5, 6, 4, 2]);
-    await expectRest(page, ids[1]);
-    await swipe(page, [-2, -5, -6, -4, -2]);
-    await expectRest(page, "top");
-  });
-
   for (const slow of [1, 6]) {
-    test(`a hard flick moves one step, never two, on a processor ${slow}x slower`, async ({ page }) => {
-      await open(page, "/#p-metaplay");
-      await expectAt(page, "p-metaplay");
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: slow });
-      for (const [peak, next] of [[200, "p-pathfinder"], [500, "p-adelaide-rising-stars"]] as const) {
-        await swipe(page, flick(peak));
-        await expectRest(page, next);
+    test(`a hard flick moves one step, never two, on a processor ${slow}x slower`, async ({ page, browserName }) => {
+      test.skip(slow > 1 && browserName !== "chromium", "only Chromium can be slowed down");
+      await open(page, "skills");
+      if (slow > 1) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: slow });
       }
+      await swipe(page, flick(200));
+      await expectRest(page, "skills", 1);
+      await swipe(page, flick(500));
+      await expectRest(page, "skills", 2);
       await swipe(page, flick(400, -1));
-      await expectRest(page, "p-pathfinder");
+      await expectRest(page, "skills", 1);
+      // From one section into the next.
+      await open(page, "certs");
+      await swipe(page, flick(400));
+      await expectRest(page, "mentorship");
     });
   }
 
   test("one long unbroken swipe arrives, scrolls inside the section, and stops at its end", async ({ page }) => {
-    const { before, id, after } = await tallest(page, false);
-    await jump(page, before);
+    const { before, id, after, over } = await tallest(page, false);
+    await toPanel(page, before, (await turnsOf(page, before)) - 1);
+    await readToEnd(page, before);
     await swipe(page, Array.from({ length: 330 }, (_, i) => 22 + (i % 3)));
     await expectRest(page, id);
-    const s = page.locator(`#${id} .page-scroll`);
-    expect(await s.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(4);
+    expect(Math.abs((await inside(page, id)) - over)).toBeLessThan(4);
     // The next gesture moves on.
     await swipe(page, flick(60));
     await expectRest(page, after);
@@ -93,24 +119,24 @@ test.describe("wheel and trackpad", () => {
 
   test("a hard flick into a tall section leaves it at its top", async ({ page }) => {
     const { before, id } = await tallest(page, false);
-    await jump(page, before);
+    await toPanel(page, before, (await turnsOf(page, before)) - 1);
+    await readToEnd(page, before);
     await swipe(page, flick(400));
     await expectRest(page, id);
-    expect(await inner(page, id)).toBe(0);
+    expect(await inside(page, id)).toBeLessThan(2);
   });
 
-  test("a mouse wheel moves one section a notch", async ({ page }) => {
-    await open(page, "/#p-metaplay");
-    await expectAt(page, "p-metaplay");
+  test("a mouse wheel moves one step a notch", async ({ page }) => {
+    await open(page, "court");
     await page.mouse.move(700, 400);
     await page.mouse.wheel(0, 100);
-    await expectRest(page, "p-pathfinder");
+    await expectRest(page, "court", 1);
     await page.mouse.wheel(0, 100);
-    await expectRest(page, "p-adelaide-rising-stars");
+    await expectRest(page, "court", 2);
   });
 
   test("ctrl and the wheel is left to the browser's zoom, and sideways to its Back swipe", async ({ page }) => {
-    await open(page);
+    await home(page);
     const cancelled = await page.evaluate(() => {
       const fire = (init: WheelEventInit) => {
         const e = new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init });
@@ -123,28 +149,31 @@ test.describe("wheel and trackpad", () => {
     await expectRest(page, "top");
   });
 
-  test("the section above holds still while the next rises over it", async ({ page }) => {
-    await open(page, "/#certs");
-    await expectAt(page, "certs");
+  test("the next section rises over the one before, which steps back and is whole again afterwards", async ({ page }) => {
+    await open(page, "certs");
     // Watching starts before the key and ends when the next one has landed, so
     // a slow machine can't miss the move.
     const watching = page.evaluate(async () => {
-      const top = document.getElementById("certs")!;
       const next = document.getElementById("mentorship")!;
-      const out: number[][] = [];
+      const out: { top: number; over: boolean }[] = [];
       const stop = performance.now() + 5000;
-      while (next.getBoundingClientRect().top > 0 && performance.now() < stop) {
-        out.push([top.getBoundingClientRect().top, next.getBoundingClientRect().top]);
+      while (next.getBoundingClientRect().top > 1 && performance.now() < stop) {
+        const { top } = next.getBoundingClientRect();
+        const hit = top < innerHeight - 200 && document.elementFromPoint(innerWidth / 2, top + 150);
+        out.push({ top, over: !hit || next.contains(hit) });
         await new Promise((r) => requestAnimationFrame(r));
       }
       return out;
     });
     await page.keyboard.press("ArrowDown");
     const seen = await watching;
-    expect(seen.some(([, y]) => y > 50 && y < 800)).toBe(true);
-    for (const [y] of seen) expect(Math.abs(y)).toBeLessThan(1);
-    await expectAt(page, "mentorship");
+    expect(seen.some(({ top }) => top > 50 && top < 800)).toBe(true);
+    expect(seen.filter(({ over }) => !over)).toEqual([]);
+    await expectRest(page, "mentorship");
+    await page.keyboard.press("ArrowUp");
+    await expectRest(page, "certs");
     await expect(page.locator("#certs")).toHaveCSS("transform", "none");
+    await expect(page.locator("#certs")).toHaveCSS("opacity", "1");
   });
 });
 
@@ -152,232 +181,186 @@ test.describe("touch", () => {
   test.skip(({ isMobile }) => !isMobile, "the phone layout");
 
   test("a short swipe moves one step, and a fast one no more than that", async ({ page }) => {
-    await open(page);
-    const cdp = await page.context().newCDPSession(page);
-    await drag(cdp, [200, 420], [200, 370]);
-    await expectRest(page, "experience");
-    await drag(cdp, [200, 300], [200, 420]);
-    await expectRest(page, "top");
-    await page.goto("/#p-metaplay");
-    await expectAt(page, "p-metaplay");
-    await drag(cdp, [200, 760], [200, 90], 90);
-    await expectRest(page, "p-pathfinder");
+    const { width, height } = page.viewportSize()!;
+    const x = width - 14;
+    await open(page, "skills");
+    await drag(page, [x, height * 0.5], [x, height * 0.5 - 50]);
+    await expectRest(page, "skills", 1);
+    await drag(page, [x, height * 0.35], [x, height * 0.35 + 120]);
+    await expectRest(page, "skills", 0);
+    await drag(page, [x, height * 0.9], [x, height * 0.1], 90);
+    await expectRest(page, "skills", 1);
+  });
+
+  test("a finger that hardly moves, and lets go, moves nothing", async ({ page }) => {
+    await open(page, "skills");
+    const x = page.viewportSize()!.width - 14;
+    await drag(page, [x, 400], [x, 380], 400);
+    await expectRest(page, "skills", 0);
   });
 
   test("a tall section scrolls under the finger, holds at its end, and the next swipe moves on", async ({ page }) => {
-    const { id, after } = await tallest(page, true);
-    await jump(page, id);
-    const cdp = await page.context().newCDPSession(page);
-    await drag(cdp, [200, 600], [200, 350]);
-    await expect.poll(() => inner(page, id)).toBeGreaterThan(60);
+    const { id, after, over } = await tallest(page, true);
+    await open(page, id);
+    const { width, height } = page.viewportSize()!;
+    const x = width - 14;
+    // A long pull that ends a little past what there is to read.
+    await drag(page, [x, height * 0.8], [x, height * 0.8 - Math.min(over / 2, 200)], 400);
+    await expect.poll(() => inside(page, id)).toBeGreaterThan(20);
     expect(await at(page)).toBe(id);
-    const left = () =>
-      page.locator(`#${id} .page-scroll`).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
-    for (let i = 0; i < 12 && (await left()) > 3; i++) {
-      await drag(cdp, [200, 700], [200, 150]);
-      await page.waitForTimeout(500);
+    for (let i = 0; i < 12 && over - (await inside(page, id)) > 3; i++) {
+      await page.waitForTimeout(900);
+      const left = over - (await inside(page, id));
+      if (left > 3) await drag(page, [x, height * 0.85], [x, height * 0.85 - Math.min(left + 30, height * 0.6)], 500);
     }
+    expect(over - (await inside(page, id))).toBeLessThan(4);
     await expectRest(page, id);
-    await drag(cdp, [200, 600], [200, 500]);
+    await push(page, 1, true);
     await expectRest(page, after);
   });
 
-  test("a sideways swipe and a pinch move nothing", async ({ page }) => {
-    await open(page);
-    const cdp = await page.context().newCDPSession(page);
-    await drag(cdp, [320, 400], [60, 420]);
-    const two = (d: number) => [{ x: 200, y: 400 - d, id: 0 }, { x: 200, y: 400 + d, id: 1 }];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two(20) });
-    for (let d = 30; d < 160; d += 10) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: two(d) });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  test("a sideways swipe and a pinch move nothing", async ({ page, browserName }) => {
+    await open(page, "certs");
+    const y = await page.evaluate(() => window.scrollY);
+    await drag(page, [320, 400], [60, 420]);
     await page.waitForTimeout(500);
-    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(2);
-    expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(1.2);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(2);
+    if (browserName === "chromium") {
+      const cdp = await page.context().newCDPSession(page);
+      const two = (d: number) => [{ x: 200, y: 400 - d, id: 0 }, { x: 200, y: 400 + d, id: 1 }];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two(20) });
+      for (let d = 30; d < 160; d += 10) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: two(d) });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(1.2);
+    }
+    await page.waitForTimeout(500);
+    expect(await at(page)).toBe("certs");
   });
 });
 
 test.describe("keys and the browser's own ways to move", () => {
-  test("arrows, Space, Page keys, Home and End", async ({ page, isMobile }) => {
-    await open(page);
+  test("arrows, Space, Page keys, Home and End", async ({ page }) => {
+    await open(page, "skills");
+    for (const [key, panel] of [
+      ["ArrowDown", 1],
+      ["PageDown", 2],
+      ["Space", 3],
+      ["Shift+Space", 2],
+      ["PageUp", 1],
+      ["ArrowUp", 0],
+    ] as const) {
+      await page.keyboard.press(key);
+      await expectRest(page, "skills", panel);
+    }
     await page.keyboard.press("End");
     await expectRest(page, "contact");
-    await page.keyboard.press("PageUp");
-    await expectAt(page, "about");
     await page.keyboard.press("Home");
     await expectRest(page, "top");
-    await page.keyboard.press("Space");
-    await expectAt(page, "experience");
-    await page.keyboard.press("ArrowUp");
-    await expectAt(page, "top");
-    await page.keyboard.press("PageDown");
-    await expectAt(page, "experience");
-    await page.keyboard.press("Shift+Space");
-    await expectAt(page, "top");
-    await page.keyboard.press("ArrowDown");
-    await expectAt(page, "experience");
-    // Taller than the screen, so a key reads on first.
+  });
+
+  test("in a section taller than the screen a key reads on first", async ({ page, isMobile }) => {
     const { id } = await tallest(page, isMobile);
-    await jump(page, id);
+    await open(page, id);
     await page.keyboard.press("PageDown");
-    await expect.poll(() => inner(page, id)).toBeGreaterThan(60);
-    expect(await at(page)).toBe(id);
+    await expect.poll(() => inside(page, id)).toBeGreaterThan(40);
+    await expectRest(page, id);
   });
 
   test("Space on a button presses it, and arrows in a text field stay there", async ({ page }) => {
-    await open(page);
+    await home(page);
     await page.getByRole("textbox", { name: "Ask about Agrim" }).focus();
     await page.keyboard.press("ArrowDown");
-    await page.getByRole("button", { name: /30-second version|Quick read/ }).focus();
+    await expectRest(page, "top");
+    await page.locator(".quick-open").focus();
     await page.keyboard.press("Space");
     await expect(page.getByRole("dialog", { name: "Me in 30 seconds" })).toBeVisible();
     expect(await at(page)).toBe("top");
   });
 
   test("find in page reaches sections below and above, and the page settles on them", async ({ page }) => {
-    await open(page, "/#about");
-    await expectAt(page, "about");
+    await open(page, "about");
     const find = (text: string) =>
       page.evaluate((t) => (window as unknown as { find: (t: string) => boolean }).find(t), text);
     await page.evaluate(() => getSelection()!.collapse(document.body, 0));
-    expect(await find("brought a dead university project back")).toBe(true);
-    await expectRest(page, "p-metaplay");
     expect(await find("Partnering with AI in the Workplace")).toBe(true);
+    await expectRest(page, "certs");
+    expect(await find("I expect the next question")).toBe(true);
+    await expectRest(page, "mentorship");
+  });
+
+  test("the scrollbar can go anywhere, and the page never stays between two places", async ({ page, isMobile }) => {
+    await open(page, "court");
+    const high = page.viewportSize()!.height;
+    // A little past the title, then most of the way to the last chapter.
+    const start = await page.evaluate(() => window.scrollY);
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), start + high * 0.52 * 1.2);
+    await expectRest(page, "court", 1);
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), start + high * 0.52 * 2.7);
+    await expectRest(page, "court", 3);
+    // Half of one section and half of the next.
+    await open(page, "certs");
+    if (!isMobile) {
+      await page.evaluate((by) => window.scrollBy({ top: by, behavior: "instant" }), high * 0.7);
+      await expectRest(page, "mentorship");
+    }
+  });
+
+  test("Tab onto something in another section brings that section up", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard is a desktop input");
+    await page.setViewportSize({ width: 1280, height: 688 });
+    await open(page, "certs");
+    await page.getByRole("group", { name: "Certificates" }).getByRole("button").last().focus();
+    const focused = () => page.evaluate(() => document.activeElement?.closest("section")?.id);
+    for (let i = 0; i < 6 && (await focused()) === "certs"; i++) await page.keyboard.press("Tab");
+    expect(await focused()).toBe("mentorship");
+    await expectRest(page, "mentorship");
+    // And what it reached is on screen, clear of Aris.
+    const link = page.getByRole("link", { name: "See the certificate" });
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Shift+Tab");
     await expectRest(page, "certs");
   });
 
-  test("sections that change height with no resize event keep the same one on screen", async ({ page }) => {
-    await open(page, "/#p-pathfinder");
-    await expectAt(page, "p-pathfinder");
-    // As Safari on an iPhone does once its bars have a place.
-    await page.addStyleTag({ content: "[data-step] .page { height: 80svh !important; min-height: 0 !important }" });
-    await expect.poll(() => page.locator("#p-pathfinder").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
-    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
-  });
-
-  test("the scrollbar can go anywhere, and the nearest section finishes arriving", async ({ page }) => {
-    await open(page);
-    const tall = page.viewportSize()!.height;
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), tall * 6.3);
-    await expectRest(page, ids[6]);
-  });
-
-  test("Tab onto something in another section brings that section up whole", async ({ page, isMobile }) => {
-    test.skip(isMobile, "a keyboard is a desktop input");
-    await open(page, "/#p-decision-guard");
-    await expectAt(page, "p-decision-guard");
-    await page.getByRole("link", { name: "How I built it: Decision Guard" }).focus();
-    const focused = () => page.evaluate(() => document.activeElement?.closest("section")?.id);
-    // Past whatever the section has to try.
-    for (let i = 0; i < 20 && (await focused()) === "p-decision-guard"; i++) await page.keyboard.press("Tab");
-    expect(await focused()).toBe("p-metaplay");
-    await expectRest(page, "p-metaplay");
-    await page.keyboard.press("Shift+Tab");
-    await expectRest(page, "p-decision-guard");
-  });
-
   test("a reload and the browser's Back return to the section", async ({ page }) => {
-    await open(page, "/#p-pathfinder");
-    await expectAt(page, "p-pathfinder");
+    await open(page, "certs");
     await page.reload();
-    await expectRest(page, "p-pathfinder");
+    await expectRest(page, "certs");
     await page.goto("/projects/pathfinder");
     await page.goBack();
     await expect(page.locator("html[data-at]")).toHaveCount(1);
-    await expectRest(page, "p-pathfinder");
+    await expectRest(page, "certs");
   });
 
   for (const [old, now] of [
-    ["projects", "p-decision-guard"],
-    ["work", "p-decision-guard"],
+    ["projects", "work"],
+    ["more", "work"],
+    ["checks", "p-metaplay"],
     ["leadership", "court"],
     ["google", "mentorship"],
     ["story-retail", "experience"],
   ]) {
     test(`an old #${old} link lands on ${now}`, async ({ page }) => {
-      await open(page, `/#${old}`);
-      await expectRest(page, now);
+      await page.goto(`/#${old}`);
+      await expect(page.locator("html")).toHaveAttribute("data-at", now);
+      await expect(page).toHaveURL(new RegExp(`/#${now}$`));
+      await expect(page.locator(`#${now} h2`).first()).toBeInViewport();
+      if (rooms.some((r) => r.id === now)) await expect(page.locator(".room")).toBeVisible();
+      else await expectRest(page, now);
     });
   }
 
-  test("the next button reads on, moves on, and ends back at the top", async ({ page, isMobile }) => {
-    await open(page, "/#certs");
-    await expectAt(page, "certs");
-    await page.locator(".next-button").click();
-    await expectRest(page, "mentorship");
-    await expect(page.locator(".next-button")).toHaveText("Read on");
-    const { id } = await tallest(page, isMobile);
-    await jump(page, id);
-    await expect(page.locator(".next-button")).toHaveText("Read on");
-    await page.locator(".next-button").click();
-    await expect.poll(() => inner(page, id)).toBeGreaterThan(60);
-    expect(await at(page)).toBe(id);
-    await page.goto("/#contact");
-    await expect(page.locator(".next-button")).toHaveText("Back to top");
-    await page.locator(".next-button").click();
+  test("See my work is on the first screen only, and leads to the wall", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones show no button");
+    await home(page);
+    const button = page.getByRole("button", { name: "See my work" });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await button.click();
+    await expectRest(page, "work");
+    await expect(button).toBeHidden();
+    await page.keyboard.press("Home");
     await expectRest(page, "top");
-  });
-
-  test("the words run to the screen's edge under the button and Aris, and end clear of both", async ({ page, isMobile }) => {
-    await open(page);
-    const chapters = isMobile ? [2, 3] : [];
-    const places = [
-      ["mentorship", "#mentorship .page-scroll"],
-      ["about", "#about .page-scroll"],
-      ...chapters.map((n) => ["court", `#court [data-panels] > :nth-child(${n})`]),
-    ];
-    if (!isMobile) await page.setViewportSize({ width: 1280, height: 688 });
-    for (const [id, selector] of places) {
-      await jump(page, id);
-      const s = page.locator(selector);
-      if (id === "court") {
-        await page.locator("#court .court-nav button").nth(selector.includes("(2)") ? 0 : 1).click();
-        await expect(s).toHaveAttribute("data-now", "");
-        await expect(page.locator("#court")).toHaveAttribute("data-rest", "");
-      }
-      await expect(page.locator(".next-button")).toHaveText("Read on");
-      await s.evaluate((el) => (el.scrollTop = (el.scrollHeight - el.clientHeight) / 2));
-      await expect(s).toHaveCSS("mask-image", "none");
-      // The bottom row of the screen, and the gap between the two, are the
-      // section's own.
-      const missed = await s.evaluate((el) => {
-        const button = document.querySelector(".next-button")!.getBoundingClientRect();
-        const aris = document.querySelector(".dock")!.getBoundingClientRect();
-        const pill = document.querySelector("#dock-pill")!.getBoundingClientRect();
-        const left = pill.width ? pill.left : aris.left;
-        const points = [
-          [20, innerHeight - 3],
-          [innerWidth / 2, innerHeight - 3],
-          [innerWidth - 20, innerHeight - 3],
-          [(button.right + left) / 2, button.top + button.height / 2],
-        ];
-        return points.filter(([x, y]) => !el.contains(document.elementFromPoint(x, y)));
-      });
-      expect(missed, `${id}: something else takes the click`).toEqual([]);
-
-      await s.evaluate((el) => (el.scrollTop = el.scrollHeight));
-      await expect(page.locator(".next-button")).not.toHaveText("Read on");
-      const last = await s.evaluate((el) =>
-        Math.max(...[...el.querySelectorAll("p, img, a, figcaption, button")].map((e) => e.getBoundingClientRect().bottom)),
-      );
-      expect(last, `${id}: its last line`).toBeLessThan((await page.locator(".next-button").boundingBox())!.y);
-    }
-  });
-
-  test("whatever Tab reaches comes up clear of the button and Aris", async ({ page, isMobile }) => {
-    if (!isMobile) await page.setViewportSize({ width: 1280, height: 688 });
-    await open(page, "/#about");
-    await expectAt(page, "about");
-    await page.locator("#about .page-scroll").focus();
-    const foot = (await page.locator(".next-button").boundingBox())!.y;
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press("Tab");
-      const focus = await page.evaluate(() => {
-        const el = document.activeElement!;
-        return { inside: Boolean(el.closest("#about")), bottom: el.getBoundingClientRect().bottom };
-      });
-      if (!focus.inside) break;
-      expect(focus.bottom).toBeLessThan(foot);
-    }
+    await expect(button).toBeVisible();
   });
 });
 
@@ -385,26 +368,24 @@ test.describe("keys and the browser's own ways to move", () => {
 async function expectOrdinary(page: Page) {
   const bad = await page.evaluate(() => {
     const out: string[] = [];
-    document.querySelectorAll<HTMLElement>(".page :is(h1, h2, h3, p, li, a)").forEach((el) => {
-      // A tab not chosen is one press away, not missing.
-      if (getComputedStyle(el).display === "none" || el.closest("dialog, [data-off]")) return;
+    document.querySelectorAll<HTMLElement>(".track > .page :is(h1, h2, h3, p, li, a)").forEach((el) => {
+      if (getComputedStyle(el).display === "none" || el.closest("dialog, [aria-hidden]")) return;
       const r = el.getBoundingClientRect();
-      if (!r.height || getComputedStyle(el).visibility !== "visible") out.push(`${el.textContent} is hidden`);
+      if (!r.height || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) out.push(`${el.textContent} is hidden`);
     });
     document.querySelectorAll<HTMLElement>(".page-scroll").forEach((el) => {
-      if (el.scrollHeight - el.clientHeight > 1) out.push(`${el.closest("section")!.id} is cut off`);
+      if (el.scrollHeight - el.clientHeight > 1 && getComputedStyle(el).overflowY !== "visible") out.push(`${el.closest("section")!.id} is cut off`);
     });
     return out;
   });
   expect(bad).toEqual([]);
-  await expect(page.locator(".next-button")).toBeHidden();
   await expect(page.locator(".opening")).toBeHidden();
 }
 
 test.describe("the ordinary page", () => {
   test("under reduced motion: normal scrolling, every word there, nothing cancelled", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page);
+    await home(page);
     await expectOrdinary(page);
     expect(
       await page.evaluate(() => {
@@ -421,7 +402,8 @@ test.describe("the ordinary page", () => {
   test("on a very short screen, and it steps again once there is room", async ({ page }) => {
     const { width, height } = page.viewportSize()!;
     await page.setViewportSize({ width, height: 480 });
-    await open(page);
+    await home(page);
+    await expect(page.locator("html[data-step]")).toHaveCount(0);
     await expectOrdinary(page);
     await page.setViewportSize({ width, height });
     await expect(page.locator("html")).toHaveAttribute("data-step", "");
@@ -429,15 +411,28 @@ test.describe("the ordinary page", () => {
 
   test.describe("with JavaScript off", () => {
     test.use({ javaScriptEnabled: false });
-    test("every word is there and the top bar's links work", async ({ page, isMobile }) => {
+    test("every section and every room is there to read, and the top bar's links work", async ({ page, isMobile }) => {
       await page.goto("/");
       await expect(page.locator(".opening")).toBeHidden();
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      for (const { id } of sections) await expect(page.locator(`#${id} :is(h1, h2)`).first()).toBeVisible();
+      for (const { id } of sections) await expect(page.locator(`#${id} :is(h1, h2)`).first(), id).toBeVisible();
+      // By selector: Playwright doesn't look for words inside a noscript.
+      for (const words of ["#experience .viemo-claim", "#p-metaplay #lab-title", "#p-pathfinder h2", "#about .about-why"])
+        await expect(page.locator(words)).toBeVisible();
       if (!isMobile) {
-        await page.getByRole("link", { name: "Work", exact: true }).click();
-        await expect(page.locator("#p-decision-guard h2")).toBeInViewport();
+        await page.getByRole("link", { name: "Skills", exact: true }).click();
+        await expect(page.locator("#skills h2")).toBeInViewport();
       }
+    });
+
+    test("a window on the wall leads to a page of its own", async ({ page }) => {
+      await page.goto("/");
+      await page.locator('[data-card="experience"] a').click();
+      await expect(page).toHaveURL(/\/experience\/viemo-capital$/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Viemo Capital");
+      await page.goto("/");
+      await page.locator('[data-card="p-metaplay"] a').click();
+      await expect(page).toHaveURL(/\/projects\/metaplay$/);
     });
   });
 });

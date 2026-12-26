@@ -1,47 +1,53 @@
 import { expect, test } from "@playwright/test";
-import { returning } from "./visit";
+import { expectRest, open, push, returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
-test("About keeps the approved December sentence, and says how AI tools are used once", async ({ page }) => {
-  await page.goto("/#about");
-  const about = page.locator("#about");
-  await expect(about.getByText("In December I returned to Viemo Capital as a software engineering contributor.", { exact: true })).toBeVisible();
-  await expect(about).toContainText("Full working rights in Australia");
+test("About gives the facts a recruiter needs, and four reasons that are not on the resume", async ({ page }) => {
+  const about = await open(page, "about");
+  await expect(about.getByRole("heading", { level: 2 })).toHaveText("About me");
+  await expect(about.locator(".about-facts dt")).toHaveText(["Start", "Work rights", "Where", "Degree"]);
+  await expect(about.locator(".about-facts dd")).toHaveText([
+    "Now",
+    "Full, in Australia",
+    "Adelaide, happy to move",
+    "Computer Science, AI major, 2026",
+  ]);
+  await expect(about.locator(".about-why > *")).toHaveCount(4);
+  await expect(about.getByText("I finish what I start.")).toBeVisible();
+});
+
+test("the page says how AI tools are used exactly once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
   const body = await page.locator("main").innerText();
   expect(body.split("I work with AI-assisted tools, and I review and test every change myself.")).toHaveLength(2);
+  for (const claim of [/built with AI/i, /generated with AI/i]) expect(body).not.toMatch(claim);
 });
 
-test("How I work follows one feature through six steps, each with its evidence", async ({ page }) => {
-  await page.goto("/#about");
+test("How I work follows one real bug through five steps, each with its evidence", async ({ page, isMobile }) => {
+  const how = await open(page, "how");
   const steps = page.getByRole("group", { name: "Steps" }).getByRole("button");
-  const shown = page.locator(".work-step");
   for (const [i, { name, says, link }] of [
-    { name: "Plan", says: "in at least 15 of 20 trials", link: /docs\/passkeys\/decisions-log\.md$/ },
-    { name: "Design", says: "Does not work on a fake site", link: /docs\/passkeys\/README\.md$/ },
-    { name: "Build", says: "12 pull requests merged so far", link: /pulls\?q=/ },
-    { name: "Test", says: "0 of 1,200", link: /test\/passkeys\.attacks\.check\.js$/ },
-    { name: "Ship", says: "A real browser signs in", link: /actions$/ },
-    { name: "Look after it", says: "Every 5 minutes", link: /docs\/migration-postmortem\.md$/ },
+    { name: "Guess", says: "I write my guess down before I test it.", link: /docs\/passkeys\/decisions-log\.md/ },
+    { name: "Break", says: "Then I try to break it.", link: /test\/passkeys\.attacks\.check\.js/ },
+    { name: "Explain", says: "I find the cause, not only the symptom.", link: /docs\/passkeys\/decisions-log\.md/ },
+    { name: "Fix", says: "I make the mistake impossible, not unlikely.", link: /commit\/8015b6d48a90a3f14c895017fa8ddb205b1900cc/ },
+    { name: "Keep", says: "I make sure it stays fixed.", link: /\/actions/ },
   ].entries()) {
-    await steps.nth(i).focus();
-    await page.keyboard.press("Enter");
-    await expect(steps.nth(i)).toHaveAttribute("aria-pressed", "true");
-    await expect(shown.getByRole("heading")).toHaveText(name);
-    await expect(shown).toContainText(says);
-    await expect(shown.getByRole("link")).toHaveAttribute("href", link);
-    await expect(shown.getByRole("link")).toHaveAttribute("href", /^https:\/\/github\.com\/Agrim1305\/Metaplay\//);
-    await expect(steps.nth(i)).toBeInViewport({ ratio: 0.8 });
+    if (i) await push(page, 1, isMobile);
+    await expectRest(page, "how", i);
+    await expect(steps.nth(i)).toHaveText(name);
+    await expect(steps.nth(i)).toHaveAttribute("aria-current", "step");
+    const step = how.locator(".how-steps > li").nth(i);
+    await expect(step.getByRole("heading", { level: 3, name: says })).toBeInViewport({ ratio: 1 });
+    const proof = step.getByRole("link");
+    await expect(proof).toHaveAttribute("href", link);
+    await expect(proof).toHaveAttribute("href", /^https:\/\/github\.com\/Agrim1305\/Metaplay\//);
+    await expect(proof).toBeInViewport({ ratio: 1 });
   }
-});
-
-test("on a short laptop, choosing a step brings its evidence into view", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 665 });
-  await page.goto("/#about");
-  await expect(page.locator("html[data-at=about]")).toHaveCount(1);
-  await page.locator(".work-steps").getByRole("button", { name: "Ship" }).click();
-  await expect(page.locator(".work-step").getByText("A real browser signs in")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".work-steps").getByRole("button", { name: "Ship" })).toBeInViewport({ ratio: 1 });
+  await steps.first().click();
+  await expectRest(page, "how", 0);
 });
 
 test("the 485 visa is named in Contact's work rights box and nowhere else, and the retail job is not on the page", async ({ page }) => {
@@ -52,22 +58,18 @@ test("the 485 visa is named in Contact's work rights box and nowhere else, and t
   expect(body).not.toMatch(/\bIGA\b|Retail Assistant/);
 });
 
-test("Contact fits on one screen", async ({ page }) => {
-  await page.goto("/#contact");
-  await expect(page.locator(".next-button")).toHaveText("Back to top");
+test("Contact fits on one screen, and its email address copies and mails", async ({ page }) => {
+  const contact = await open(page, "contact");
+  await expect(contact.getByRole("heading", { level: 2 })).toBeInViewport({ ratio: 1 });
+  await expect(contact.locator(".work-rights")).toBeInViewport({ ratio: 1 });
+  await expect(contact.getByRole("button", { name: "Copy the email address" })).toBeInViewport({ ratio: 1 });
 });
 
 test("on the ordinary page a linked section stays put while what is above it loads", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // "work" is a mark inside the first project's section, not a section.
-  for (const [hash, id] of [
-    ["work", "p-decision-guard"],
-    ["p-metaplay", "p-metaplay"],
-    ["p-adelaide-rising-stars", "p-adelaide-rising-stars"],
-    ["contact", "contact"],
-  ]) {
+  for (const id of ["work", "skills", "court", "how", "contact"]) {
     await page.goto("about:blank");
-    await page.goto(`/#${hash}`);
+    await page.goto(`/#${id}`);
     await page.waitForTimeout(900);
     const { top, end } = await page.locator(`#${id}`).evaluate((el) => ({
       top: Math.round(el.getBoundingClientRect().top),

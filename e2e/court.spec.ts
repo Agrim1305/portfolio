@@ -1,62 +1,41 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PACE } from "../src/lib/pace";
-import { returning } from "./visit";
+import { expectRest, open, push, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
 const court = (page: Page) => page.locator("#court");
 const chapter = (page: Page, i: number) => expect(court(page)).toHaveAttribute("data-chapter", String(i));
 const title = (page: Page) => expect(court(page)).not.toHaveAttribute("data-chapter");
-const arrive = async (page: Page) => {
-  await page.goto("/#court");
-  await expect(page.locator("html[data-at=court]")).toHaveCount(1);
-};
+const NAMES = ["Leadership", "Competing", "Coaching"];
 
-test("the title shows for about a second, then turns to the first chapter by itself, once", async ({ page }) => {
-  await arrive(page);
-  await expect(court(page).getByRole("heading", { level: 2 })).toBeInViewport();
+test("the title waits for a push, and each push shows one chapter", async ({ page, isMobile }) => {
+  await open(page, "court");
+  await expect(court(page).getByRole("heading", { level: 2, name: "Built on court" })).toBeInViewport();
+  // Nothing turns by itself.
+  await page.waitForTimeout(2500);
   await title(page);
-  await chapter(page, 1);
-  await expect(court(page).getByRole("heading", { name: "I took over a sleeping club" })).toBeInViewport();
-  // It stops there, and going back to the title leaves the visitor on it.
-  await page.waitForTimeout(PACE.court.title + 1200);
-  await chapter(page, 1);
-  await page.locator("#court [data-panels]").evaluate((el) => el.scrollTo({ left: 0, behavior: "instant" }));
-  await title(page);
-  await page.waitForTimeout(PACE.court.title + 600);
-  await title(page);
-});
-
-test("a gesture takes over from the title at once", async ({ page, isMobile }) => {
-  test.skip(isMobile, "a wheel and a keyboard are desktop inputs");
-  await arrive(page);
-  await page.keyboard.press("ArrowDown");
-  await chapter(page, 1);
-  await page.waitForTimeout(900);
-  await page.keyboard.press("ArrowRight");
-  await chapter(page, 2);
-  await page.waitForTimeout(PACE.court.title + 900);
-  await chapter(page, 2);
-  // A press that is no step still means the visitor has the page.
-  await page.goto("about:blank");
-  await arrive(page);
-  await page.waitForTimeout(250);
-  await page.keyboard.press("Shift");
-  await page.waitForTimeout(PACE.court.title + 900);
-  await title(page);
+  for (const [i, heading] of ["I took over a sleeping club", "Competing taught me", "I explain one idea"].entries()) {
+    await push(page, 1, isMobile);
+    await expectRest(page, "court", i + 1);
+    await chapter(page, i + 1);
+    await expect(court(page).getByRole("heading", { name: heading })).toBeInViewport();
+  }
 });
 
 test("the three buttons turn to their chapters, and each story opens and hands focus back", async ({ page }) => {
-  await arrive(page);
-  await chapter(page, 1);
+  await open(page, "court");
   const nav = page.getByRole("group", { name: "Chapters" });
-  for (const [i, name] of ["Leadership", "Competing", "Coaching"].entries()) {
+  // They come with the first chapter.
+  await page.keyboard.press("ArrowDown");
+  await chapter(page, 1);
+  for (const [i, name] of NAMES.entries()) {
     await nav.getByRole("button", { name }).click();
-    await chapter(page, i + 1);
+    await expectRest(page, "court", i + 1);
     await expect(nav.getByRole("button", { name })).toHaveAttribute("aria-current", "true");
     await expect(page.getByRole("group", { name, exact: true })).toBeInViewport({ ratio: 0.9 });
   }
   const read = page.getByRole("link", { name: "Read the story: Coaching" });
+  await settled(read);
   await read.click();
   const story = page.getByRole("dialog", { name: "Coaching" });
   await expect(story).toBeVisible();
@@ -64,46 +43,43 @@ test("the three buttons turn to their chapters, and each story opens and hands f
   await page.keyboard.press("Escape");
   await expect(story).toBeHidden();
   await expect(read).toBeFocused();
-  await chapter(page, 3);
+  await expectRest(page, "court", 3);
 });
 
-test("no photo is cropped on a phone, and none lies under the chapter buttons at the end", async ({ page, isMobile }) => {
+test("chapters change in place: only the one on screen can be seen or reached", async ({ page }) => {
+  await open(page, "court");
+  await page.keyboard.press("ArrowDown");
+  await expectRest(page, "court", 1);
+  await page.getByRole("group", { name: "Chapters" }).getByRole("button", { name: "Competing" }).click();
+  await expectRest(page, "court", 2);
+  for (const [i, name] of NAMES.entries()) {
+    const box = page.getByRole("group", { name, exact: true, includeHidden: true });
+    if (i === 1) await expect(box).toBeVisible();
+    else await expect.poll(() => box.evaluate((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))).toBe(false);
+  }
+  await expect(court(page).getByRole("heading", { name: "Competing taught me" })).toHaveCSS("opacity", "1");
+});
+
+test("on a phone every photo is on screen, clear of the chapter buttons and Aris", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone layout");
-  await arrive(page);
-  for (const img of await court(page).locator(".chapter img").all()) {
-    const { shown, real } = await img.evaluate((el: HTMLImageElement) => ({
-      shown: el.clientWidth / el.clientHeight,
-      real: Number(el.getAttribute("width")) / Number(el.getAttribute("height")),
-    }));
-    expect(shown).toBeCloseTo(real, 1);
+  await open(page, "court");
+  for (let i = 1; i <= 3; i++) {
+    await page.keyboard.press("ArrowDown");
+    await expectRest(page, "court", i);
+    const words = page.getByRole("group", { name: NAMES[i - 1], exact: true }).locator(".chapter-words");
+    const foot = await words.evaluate((el) => el.getBoundingClientRect().bottom);
+    const nav = (await page.locator(".court-nav").boundingBox())!;
+    expect(foot, NAMES[i - 1]).toBeLessThanOrEqual(nav.y + 1);
   }
 });
 
 test("under reduced motion nothing moves by itself, and every chapter is on the page", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await arrive(page);
-  await page.waitForTimeout(PACE.court.title + 900);
+  await open(page, "court");
   await expect(court(page).getByRole("heading", { level: 2 })).toBeInViewport();
   await title(page);
   for (const heading of ["I took over a sleeping club", "Competing taught me", "I explain one idea"]) {
     await expect(court(page).getByRole("heading", { name: heading })).toBeVisible();
   }
   await expect(court(page).locator("li").first()).toBeVisible();
-});
-
-test("chapters change in place: the row never slides sideways", async ({ page }) => {
-  await arrive(page);
-  await chapter(page, 1);
-  await page.waitForTimeout(1200);
-  await page.getByRole("group", { name: "Chapters" }).getByRole("button", { name: "Competing" }).click();
-  const stops = await page.locator("#court [data-panels]").evaluate(async (row) => {
-    const seen = new Set<number>();
-    for (const end = performance.now() + 1200; performance.now() < end; ) {
-      seen.add(Math.round((row.scrollLeft / row.clientWidth) * 100) / 100);
-      await new Promise(requestAnimationFrame);
-    }
-    return [...seen];
-  });
-  expect(stops).toEqual([1, 2]);
-  await expect(court(page).getByRole("heading", { name: "Competing taught me" })).toHaveCSS("opacity", "1");
 });

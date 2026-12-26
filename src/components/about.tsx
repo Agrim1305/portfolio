@@ -27,7 +27,7 @@ export function About() {
             src="/images/agrim-adelaide.webp"
             alt="Agrim by the river in Adelaide at night, with a lit stadium behind him"
             draggable={false}
-          width={1200}
+            width={1200}
             height={1138}
             sizes="(min-width: 921px) 24vw, 100vw"
           />

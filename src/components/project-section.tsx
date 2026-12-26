@@ -131,9 +131,8 @@ export function ProjectSection({ project }: { project: Project }) {
                     sizes="(min-width: 921px) 60vw, 100vw"
                     className="demo-still"
                   />
-    
-            )}
-            </Demo>
+                )}
+              </Demo>
             )}
           </div>
         </div>

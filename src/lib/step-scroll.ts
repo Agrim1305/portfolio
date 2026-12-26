@@ -138,8 +138,8 @@ function frame(now: number, dt: number) {
     if (Math.abs(left) < 0.6) glide = null;
   }
   const y = window.scrollY;
-  settle(y, now);
-  if (y === last) return;
+  // Only once it is still, so the browser's own End key gets there.
+  if (y === last) return settle(y, now);
   moved = now;
   last = y;
   update();
@@ -268,7 +268,7 @@ const roomIn = (y: number, by: number) => rests().find((r) => r.to - r.from > 4 
 /* Never with half of one section and half of the next. A scrollbar or a
    screen reader can still leave it there; it goes on to the nearer rest. */
 function settle(y: number, now: number) {
-  if (!stepped() || touching || room || tween || glide !== null || now - pushed < 170 || now - moved < 130 || document.querySelector("dialog[open]")) return;
+  if (!stepped() || touching || room || pinched() || tween || glide !== null || now - pushed < 170 || now - moved < 130 || document.querySelector("dialog[open]")) return;
   const all = rests();
   if (all.some((r) => y > r.from - 2 && y < r.to + 2)) return;
   const after = all.find((r) => r.from > y);
@@ -323,9 +323,11 @@ function step(by: number) {
 
 /* ---- The hand on the page ---- */
 
+/* Pinched in, the visitor is panning around, and the page is the browser's. */
+const pinched = () => (window.visualViewport?.scale ?? 1) > 1.05;
 /* Things that scroll, slide or type by themselves are left alone. */
 const busy = (e: Event) =>
-  !stepped() || room || "cover" in root().dataset || document.querySelector("dialog[open]") || (e.target instanceof Element && e.target.closest("[data-own-scroll], textarea, [contenteditable]"));
+  !stepped() || room || pinched() || "cover" in root().dataset || document.querySelector("dialog[open]") || (e.target instanceof Element && e.target.closest("[data-own-scroll], textarea, [contenteditable]"));
 
 /* The wheel is read as gestures (see gesture.ts): one push, one step, and the
    tail a trackpad goes on sending is part of the push that began it. */
@@ -333,6 +335,9 @@ const wheel = newWheelState();
 let landed = 0;
 function onWheel(e: WheelEvent) {
   if (busy(e) || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  // Cancelled already: the wheel that skipped the opening, and the 600ms after
+  // it (see boot-script.ts). It is used up, so it doesn't also move the page.
+  const spent = e.defaultPrevented;
   e.preventDefault();
   const now = performance.now();
   pushed = now;
@@ -340,7 +345,7 @@ function onWheel(e: WheelEvent) {
   const y = tween?.to ?? glide ?? window.scrollY;
   const tall = roomIn(y, delta);
   const act = readWheel(wheel, e.timeStamp, delta, {
-    busy: tween !== null && now - tween.at < tween.ms * 0.72,
+    busy: spent || (tween !== null && now - tween.at < tween.ms * 0.72),
     sinceLanding: tween ? null : now - landed,
     room: tall !== undefined,
   });
@@ -518,17 +523,32 @@ function onFocus(e: FocusEvent) {
   const i = stops.findIndex((s) => s.page === page);
   if (i < 0 || i === here || !e.target.matches(":focus-visible")) return;
   goTo(i < here ? stops[i].done : stops[i].start, 0);
+  // Further down a section taller than the screen.
+  const below = e.target.getBoundingClientRect().bottom + 40 - high;
+  if (i > here && below > 0) goTo(Math.min(stops[i].start + below, stops[i].end), 0);
+}
+
+/* Find in page leaves what it found selected. A section above is stuck under
+   the ones after it, so the browser alone can't bring it up. */
+function onSelect() {
+  if (!stepped() || room || touching || document.querySelector("dialog[open]")) return;
+  const found = document.getSelection();
+  const page = found && !found.isCollapsed ? found.anchorNode?.parentElement?.closest(".page") : null;
+  const i = stops.findIndex((s) => s.page === page);
+  if (i >= 0 && i !== here) goTo(i < here ? stops[i].end : stops[i].start, 0);
 }
 
 /* An old address (#projects, #story-retail), or one of ours: a section's place
    depends on its track, which the browser can't know. */
-function followAddress() {
+function followAddress(changed?: Event) {
   const { hash } = window.location;
   const section = hash.length > 1 ? sectionFor(hash) : undefined;
   if (!section) return;
   if (hash.slice(1) !== section.id && !ROLE_STORY.test(hash)) window.history.replaceState(null, "", `#${section.id}`);
   // Back from a room to the wall it is over: the room folds away by itself.
   if (section.id === "work" && room) return;
+  // Back from a story to the panel it was opened on.
+  if (changed && section.id === under.id && !room) return;
   jumpTo(section.id);
 }
 
@@ -597,6 +617,7 @@ export function startStepScroll() {
   window.addEventListener("hashchange", followAddress);
   document.addEventListener("click", onClick);
   document.addEventListener("focusin", onFocus);
+  document.addEventListener("selectionchange", onSelect);
   return () => {
     sizes.disconnect();
     cancelAnimationFrame(raf);
@@ -612,6 +633,7 @@ export function startStepScroll() {
     window.removeEventListener("hashchange", followAddress);
     document.removeEventListener("click", onClick);
     document.removeEventListener("focusin", onFocus);
+    document.removeEventListener("selectionchange", onSelect);
     root().removeAttribute("data-step");
     root().style.backgroundColor = "";
     stops = [];

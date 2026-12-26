@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
+import { rooms } from "@/lib/sections";
+import { useView } from "@/lib/step-scroll";
 import { ON_SECTION, type Written } from "@/lib/written-answers";
 
 /* Aris offers the first of a section's written questions from the corner, and
-   answers it there (see Spotlight in aris-answer.tsx). Never on How I engineer,
-   where the page itself asks the visitor to try something. */
-const OFFERED = Object.keys(ON_SECTION).filter((id) => id !== "checks");
+   answers it there (see Spotlight in aris-answer.tsx). */
+const OFFERED = Object.keys(ON_SECTION);
 /* These fill a phone or a short laptop screen, so he stays quiet there. */
 const NEEDS_ROOM = ["p-decision-guard", "p-metaplay", "p-pathfinder", "skills"];
 const ROOM_QUERY = "(min-width: 921px) and (min-height: 780px)";
@@ -50,8 +51,10 @@ function ignore() {
 }
 
 /* What a question points at, if it is on this screen: a panel told
-   sideways can be turned away. */
+   sideways can be turned away. Work's points at nothing, so it is only ever
+   offered in the chat. */
 export function targetOf(id: string, { point }: Written) {
+  if (!point) return null;
   const target = document.querySelector(`#${id} ${point}`);
   const r = target?.getBoundingClientRect();
   return target && r?.width && r.left >= 0 && r.right <= window.innerWidth ? target : null;
@@ -61,9 +64,9 @@ export function targetOf(id: string, { point }: Written) {
    at least 40% of the section or of the screen, whichever is smaller (a
    section can be taller than the screen). */
 function sectionInView() {
-  // Where the page steps, sections lie over each other, and it knows which is up.
-  const { step, at } = document.documentElement.dataset;
-  if (step !== undefined) return OFFERED.find((id) => id === at) ?? null;
+  // Where the page steps, or a room lies over it, it knows which is up.
+  const { step, room, at } = document.documentElement.dataset;
+  if (step !== undefined || room !== undefined) return OFFERED.find((id) => id === at) ?? null;
   let best: string | null = null;
   let most = 0;
   for (const id of OFFERED) {
@@ -124,6 +127,9 @@ function coversContent(box: DOMRect, ignore: Element) {
 export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElement | null>, corner: RefObject<HTMLElement | null>) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [fits, setFits] = useState(false);
+  // One room follows another with no scroll to tell of it.
+  const { id: on } = useView();
+  const elsewhere = question && question.id !== on && rooms.some((r) => r.id === question.id);
   // The section the page is resting in, whether its question has been seen
   // there, and whether it is done for this visit.
   const stay = useRef<{ id: string | null; seen: boolean; done: boolean }>({ id: null, seen: false, done: false });
@@ -178,7 +184,7 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
       document.removeEventListener("scroll", onMove, { capture: true });
       window.removeEventListener("resize", onMove);
     };
-  }, [active, bubble, corner]);
+  }, [active, on, bubble, corner]);
 
   function see(id: string) {
     stay.current.seen = true;
@@ -187,7 +193,7 @@ export function useSectionQuestion(active: boolean, bubble: RefObject<HTMLElemen
   }
 
   return {
-    question: active ? question : null,
+    question: active && !elsewhere ? question : null,
     fits,
     // Shown as a tooltip: that counts as seen, and clears the dot.
     see: () => question && !question.seen && see(question.id),

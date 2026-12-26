@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { OPENERS } from "../src/lib/written-answers";
-import { home, returning, settled } from "./visit";
+import { expectRest, home, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -54,13 +54,15 @@ test.describe("the docked cloud", () => {
 
     // Smaller all the way, by transform only, and only the cloud is left.
     await page.keyboard.press("ArrowDown");
-    await expect(page.locator("html")).toHaveAttribute("data-at", "experience");
+    await expect(page.locator("html")).toHaveAttribute("data-at", "work");
     // Exactly, so what follows is measured once it has stopped.
     await expect.poll(async () => (await box(page, "button.dock")).width).toBe(72);
     const docked = await box(page, "button.dock");
     expect(docked.right).toBeCloseTo(24, 0);
     expect(docked.bottom).toBeCloseTo(22, 0);
     await expect(card).toHaveCSS("visibility", "hidden");
+    // Work's own arrival plays on after the cloud has landed.
+    await expectRest(page, "work", 0);
     await page.keyboard.press("End");
     await expect(page.locator("html")).toHaveAttribute("data-at", "contact");
     expect(await box(page, "button.dock")).toEqual(docked);
@@ -186,7 +188,7 @@ test.describe("the cloud's moods follow the chat stream", () => {
 test.describe("the cloud's faces", () => {
   const face = (page: import("@playwright/test").Page) => page.locator("button.dock .cloud");
   const docked = async (page: import("@playwright/test").Page) => {
-    await page.evaluate(() => window.scrollTo({ top: document.getElementById("mentorship")!.offsetTop + 200, behavior: "instant" }));
+    await page.evaluate(() => void (window.location.hash = "#mentorship"));
     await expect(page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" })).toBeVisible();
   };
 
@@ -208,7 +210,7 @@ test.describe("the cloud's faces", () => {
 
   test("surprised, for a beat, as a new section's question appears", async ({ page }) => {
     await home(page);
-    await page.evaluate(() => window.scrollTo({ top: document.getElementById("experience")!.offsetTop, behavior: "instant" }));
+    await page.evaluate(() => void (window.location.hash = "#certs"));
     await expect(face(page)).toHaveAttribute("data-mood", "surprised");
     await expect.poll(() => face(page).locator(".eye-round").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     await expect(face(page)).toHaveAttribute("data-mood", "idle", { timeout: 3000 });
@@ -684,7 +686,7 @@ test("on the narrowest phone the first screen fits its width, below the top bar,
     Math.max(...els.map((el) => el.getBoundingClientRect().right)),
   );
   expect(right).toBeLessThanOrEqual(320);
-  const last = page.locator(".hero-recent");
+  const last = page.locator("#ask-card input");
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
