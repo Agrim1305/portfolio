@@ -2399,7 +2399,7 @@ mark {
   }
 }
 
-/* ---- How I engineer ---- */
+/* ---- What broke, and how I fixed it ---- */
 .lab .page-body {
   display: grid;
   grid-template: auto auto minmax(150px, 1fr) auto auto / minmax(0, 1fr) auto;
@@ -3197,25 +3197,6 @@ mark {
 .skill-top a svg {
   width: 15px;
 }
-.skill-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--raised);
-}
-.skill-tabs button {
-  min-height: 40px;
-  padding: 0 15px;
-  border-radius: 6px;
-  color: var(--soft);
-  font-size: 15px;
-  font-weight: 620;
-}
-.skill-tabs [aria-pressed="true"] {
-  background: var(--colour);
-  color: var(--ground);
-}
 .skill-try {
   display: flex;
   flex-direction: column;
@@ -3361,54 +3342,6 @@ mark {
   font-size: 16px;
   font-weight: 640;
 }
-.skill-code pre {
-  padding-block: 14px;
-  overflow: auto hidden;
-  font: 450 clamp(11.5px, 0.9vw, 14px) / 1.6 var(--font-jetbrains), monospace;
-  scrollbar-color: var(--edge) transparent;
-  scrollbar-width: thin;
-}
-.skill-code pre:focus-visible {
-  outline-offset: -3px;
-}
-.skill-code pre span {
-  display: block;
-  position: relative;
-  width: max-content;
-  min-width: 100%;
-  min-height: 1.6em;
-  padding: 0 20px 0 56px;
-  counter-increment: line;
-}
-.skill-code pre span::before {
-  content: counter(line);
-  position: absolute;
-  left: 0;
-  width: 38px;
-  color: var(--faint);
-  text-align: right;
-}
-.skill-code i {
-  font-style: normal;
-}
-.skill-code [data-kind="comment"] {
-  color: var(--faint);
-}
-.skill-code [data-kind="text"] {
-  color: #a5d99b;
-}
-.skill-code [data-kind="word"] {
-  color: var(--point-soft);
-}
-.skill-code > p {
-  max-width: none;
-  padding: 13px 20px 15px;
-  border-top: 1px solid var(--edge);
-  background: var(--raised);
-  color: var(--text);
-  font-size: 16px;
-  line-height: 1.42;
-}
 [data-step] .skills-in {
   height: 100%;
   padding-block: 104px 92px;
@@ -3466,15 +3399,12 @@ mark {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  [data-step] :is(.skill-try, .skill-code) {
+  [data-step] .skill-try {
     grid-area: 2 / 1;
   }
   [data-step] .skill-card [data-off] {
     display: flex;
     visibility: hidden;
-  }
-  [data-step] .skill-card .skill-code[data-off] {
-    display: block;
   }
 }
 @media (width > 920px) and (height <= 760px) {
@@ -3486,21 +3416,9 @@ mark {
   }
 }
 @media (width > 920px) and (height <= 760px) {
-  .skill-code pre {
-    padding-block: 8px;
-    font-size: 11.5px;
-    line-height: 1.5;
-  }
-  .skill-code > p {
-    padding-block: 9px;
-    font-size: 15px;
-  }
   .skill-try {
     gap: 11px;
     padding-block: 14px;
-  }
-  .try-answer > div {
-    padding-block: 9px;
   }
 }
 @media (width <= 920px) {
@@ -3554,31 +3472,15 @@ mark {
     gap: 11px;
     padding: 14px;
   }
-  .snap-row {
-    margin-inline: -14px;
-    padding-inline: 14px;
-    scroll-padding-left: 14px;
-  }
   .try-buttons button {
     padding: 0 12px;
     font-size: 15px;
   }
-  .try-answer > div {
-    padding: 8px 12px;
-    font-size: 15px;
-  }
-  .try-answer dd,
   .try-buttons [role="status"] {
     font-size: 12.5px;
   }
   .blind {
     gap: 4px;
-  }
-  .skill-code pre span {
-    padding: 0 14px 0 42px;
-  }
-  .skill-code pre span::before {
-    width: 30px;
   }
 }
 

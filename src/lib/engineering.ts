@@ -1,4 +1,4 @@
-/* The five problems in "How I engineer", all from MetaPlay. Every number is
+/* The five problems in "What broke, and how I fixed it", all from MetaPlay. Every number is
    from its public notes at this commit; `measured` holds the notes' own words,
    which tests/engineering.test.ts looks up in a copy of them. */
 export const METAPLAY = "https://github.com/Agrim1305/Metaplay/blob/facbed5d4c5d74362922a1b918b64ac897d11a39/";

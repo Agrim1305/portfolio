@@ -365,10 +365,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.page-list {
-  display: grid;
-  gap: 30px;
-}
 #mentorship {
   font-family: var(--font-google), sans-serif;
 }

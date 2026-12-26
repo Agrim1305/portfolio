@@ -6,7 +6,6 @@
   /* The dark palette. Every neutral shares one hue, and the steps between them
      are even to the eye. Orange is the only accent. */
   --ground: #0b0c0f;
-  --well: #060608;
   --card: #17191d;
   --raised: #25272c;
   --edge: #34363e;

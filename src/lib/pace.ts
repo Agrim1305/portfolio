@@ -20,13 +20,8 @@ export const PACE = {
     /** Between the verdict, the decision and the reason. */
     reveal: 500,
   },
-  /** "What I can do": each blind ticket, and the server asking for its database. */
-  blind: 110,
-  database: 900,
   /** One sign-in sent twice, twenty times: each try, in "Security, AI and data". */
   race: 150,
-  /** Built on court: the title, before the first chapter. */
-  court: { title: 1100 },
   /** Pathfinder, "Try the search". */
   search: {
     /** The start and finish, before the search. */
@@ -36,7 +31,7 @@ export const PACE = {
     /** Drawing the route. */
     route: 1500,
   },
-  /** How I engineer: one person, or one try, crossing the drawing takes `cross`. */
+  /** MetaPlay, "What broke, and how I fixed it": one person, or one try, crossing the drawing takes `cross`. */
   engineer: {
     cross: 2500,
     /** The next person steps up to the app. */

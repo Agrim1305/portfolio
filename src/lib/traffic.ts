@@ -1,6 +1,6 @@
 import { PACE } from "./pace.ts";
 
-/* The moving drawing in "How I engineer": people, the app and its database.
+/* The moving drawing in "What broke, and how I fixed it": people, the app and its database.
    One canvas draws the shapes; every word is an HTML element laid over it. It
    runs only while it is on screen and the tab is showing. Under reduced motion
    it draws one telling moment of each problem. */
