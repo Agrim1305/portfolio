@@ -395,6 +395,18 @@ export function StoryOf({ id, level }: { id: string; level: 1 | 2 }) {
         media={first}
         pictures={role.photos.filter((p) => p !== first)}
         more={role.story ? undefined : "The full story"}
+        top={
+          level === 1
+            ? {
+                back: (
+                  <Link href="/#work" prefetch={false} className="story-back">
+                    All work
+                  </Link>
+                ),
+                links: null,
+              }
+            : undefined
+        }
         engineers={
           role.story ? (
             <p className="story-stack">The code is private, so there are no links here.</p>

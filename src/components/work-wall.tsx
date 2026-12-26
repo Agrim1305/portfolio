@@ -8,7 +8,7 @@ import { shortTitle } from "@/components/story";
 import { paneFor } from "@/lib/panes";
 import { caseStudyPath } from "@/lib/projects";
 import { startRing } from "@/lib/ring";
-import { leadProjects, moreProjects, sections } from "@/lib/sections";
+import { leadProjects, moreProjects, sections, VIEMO_PATH } from "@/lib/sections";
 import { nudge, setTurns, turn, turned, useView } from "@/lib/step-scroll";
 
 const MORE_SCENES: Record<string, string> = {
@@ -18,7 +18,7 @@ const MORE_SCENES: Record<string, string> = {
 };
 const { background, ink } = sections.find((s) => s.id === "work")!;
 
-type Card = { id: string; href: string; expand?: string; field: string; name: string; what: string; how: string; number: string; says: string; scene?: string };
+type Card = { id: string; href: string; room?: string; expand?: string; field: string; name: string; what: string; how: string; number: string; says: string; scene?: string };
 
 /* Which part of the field each one is evidence for, and one line for an
    engineer. In this order: backend and AI first, because that is the work I
@@ -64,7 +64,8 @@ const card = (slug: string): Card => {
   return {
     ...FIELDS[slug],
     id: lead ? `p-${slug}` : slug,
-    href: lead ? `#p-${slug}` : caseStudyPath(slug),
+    href: caseStudyPath(slug),
+    room: lead ? `p-${slug}` : undefined,
     expand: lead ? undefined : slug,
     name: shortTitle(p),
     what: p.screen.line,
@@ -77,7 +78,8 @@ const CARDS: Card[] = [
   {
     ...FIELDS.experience,
     id: "experience",
-    href: "#experience",
+    href: VIEMO_PATH,
+    room: "experience",
     name: "Viemo Capital",
     what: "I built an assistant that sits in on meetings and answers out loud.",
     number: "1.9 s",
@@ -87,7 +89,7 @@ const CARDS: Card[] = [
 ];
 export const WINDOWS = CARDS.length;
 
-const link = (c: Card) => ({ href: c.href, "data-expand": c.expand });
+const link = (c: Card) => ({ href: c.href, "data-opens": c.room, "data-expand": c.expand });
 
 /* Everything I built, through a wall of windows. The page's own scroll turns
    it, and so does a drag, the arrows or the keyboard. The windows are drawn

@@ -1,5 +1,6 @@
 import { StoryLine, VoicePanel } from "@/components/viemo-parts";
 import { marked } from "@/components/story";
+import { VIEMO_PATH } from "@/lib/sections";
 
 const ACTIONS = [
   {
@@ -114,7 +115,7 @@ export function Viemo() {
                 </div>
               ))}
             </dl>
-            <a href="#story-internship" data-expand="internship" className="pill viemo-open">
+            <a href={VIEMO_PATH} data-expand="internship" className="pill viemo-open">
               Read the full story
             </a>
           </div>

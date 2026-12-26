@@ -145,7 +145,8 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
   });
   const onClick = useEffectEvent((e: MouseEvent) => {
     const link = e.target instanceof Element ? e.target.closest("a") : null;
-    const id = link?.getAttribute("href")?.match(/^#(.+)$/)?.[1];
+    // The wall's links lead to a page of its own, for a new tab.
+    const id = link?.dataset.opens ?? link?.getAttribute("href")?.match(/^#(.+)$/)?.[1];
     if (!link || !id || !isRoom(id) || !isPlainClick(e)) return;
     e.preventDefault();
     e.stopPropagation();

@@ -55,6 +55,9 @@ export const navLinks = [
   { id: "contact", label: "Contact" },
 ];
 
+/* The internship's own page, as the projects have theirs. */
+export const VIEMO_PATH = "/experience/viemo-capital";
+
 /* The rooms, in the order the wall shows them. */
 export const rooms = sections.filter((s) => s.room);
 
