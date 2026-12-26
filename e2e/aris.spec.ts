@@ -272,17 +272,17 @@ test.describe("idle glance", () => {
 });
 
 test.describe("clicking Aris", () => {
+  // As the page goes live, the hero's copy of him gives way to the one that
+  // travels; a click aimed at the copy would wait for it for good.
+  const pressInHero = (page: Page) => expect(() => cloud(page).click({ timeout: 2000 })).toPass();
+
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test(`opens the chat above him in the hero, and closes it again (motion: ${reducedMotion})`, async ({ page }) => {
       const under = reducedMotion === "reduce" || page.viewportSize()!.height < 660;
       await page.emulateMedia({ reducedMotion });
       await home(page);
       await expect(cloud(page)).toHaveCount(1);
-      // As the page goes live, the hero's copy of him gives way to the one that
-      // travels; a click aimed at the copy would wait for it for good.
-      await expect(async () => {
-        await cloud(page).click({ timeout: 2000 });
-      }).toPass();
+      await pressInHero(page);
       await expect(chat(page)).toBeVisible();
       // It stands where the chat box was, on screen, and he can be pressed again.
       await expect
@@ -305,7 +305,7 @@ test.describe("clicking Aris", () => {
   test("does the same in the corner, and the chat comes down there with him", async ({ page }) => {
     await home(page);
     await expect(cloud(page)).toHaveCount(1);
-    await cloud(page).click();
+    await pressInHero(page);
     await expect(chat(page)).toBeVisible();
     await dock(page);
     await expect
