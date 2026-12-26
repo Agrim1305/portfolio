@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { OPENERS } from "../src/lib/written-answers";
-import { expectRest, home, press, returning, settled } from "./visit";
+import { drag, expectRest, home, press, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -535,16 +535,21 @@ test.describe("ask Agrim", () => {
     await expect(chat).toBeVisible();
     await expect(chat).toHaveAttribute("aria-modal", "false");
 
+    await settled(chat);
     const box = (await chat.boundingBox())!;
     if (!isMobile) {
       expect(box.width).toBeCloseTo(400, 0);
       expect(box.height).toBeCloseTo(540, 0);
     }
 
-    // On phones the window covers most of the screen; scroll the part below it.
-    await page.mouse.move(40, isMobile ? 780 : 300);
-    await page.mouse.wheel(0, 800);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    // On phones the window covers most of the screen: scroll by the part above
+    // it, again if the first push only read the first screen to its end.
+    if (!isMobile) await page.mouse.move(40, 300);
+    await expect(async () => {
+      if (isMobile) await drag(page, [40, box.y - 6], [40, 4]);
+      else await page.mouse.wheel(0, 800);
+      await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 }).toBeGreaterThan(200);
+    }).toPass({ timeout: 12_000 });
     if (!isMobile) {
       await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "About" }).click();
       await expect

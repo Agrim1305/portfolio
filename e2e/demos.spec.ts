@@ -383,7 +383,21 @@ test.describe("Pathfinder", () => {
     await expect.poll(picture).not.toBe(near);
     await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
     await pathfinder.getByRole("button", { name: "Fit" }).click();
-    await expect.poll(picture).toBe(whole);
+    // The same picture, but for the edges of a few lines: Safari smooths them
+    // a little differently each time it draws.
+    await expect
+      .poll(() =>
+        pathfinder.locator("canvas").first().evaluate(async (c: HTMLCanvasElement, before) => {
+          const image = new Image();
+          image.src = before;
+          await image.decode();
+          const was = new OffscreenCanvas(c.width, c.height).getContext("2d")!;
+          was.drawImage(image, 0, 0);
+          const [a, b] = [was, c.getContext("2d")!].map((x) => x.getImageData(0, 0, c.width, c.height).data);
+          return a.filter((v, i) => Math.abs(v - b[i]) > 4).length / a.length;
+        }, whole),
+      )
+      .toBeLessThan(0.002);
   });
 
   test("Ctrl and the wheel zooms the map; the plain wheel over it does not", async ({ page, isMobile }) => {

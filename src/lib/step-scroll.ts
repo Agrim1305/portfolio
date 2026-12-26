@@ -413,9 +413,16 @@ function onTouch(e: TouchEvent) {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (busy(e) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (busy(e) || e.defaultPrevented) return;
   const on = e.target instanceof Element ? e.target : null;
   if (on?.closest("input, select, [role=menu], [role=listbox]")) return;
+  // The browser goes to either end by itself, and on a slow machine it can
+  // pause on the way: that is not the page coming to rest.
+  if (e.key === "End" || e.key === "Home" || (e.metaKey && e.key.startsWith("Arrow"))) {
+    tween = glide = null;
+    pushed = performance.now() + 2000;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   const space = e.key === " " && !on?.closest("button, a, summary");
   const by = e.key === "ArrowDown" || e.key === "PageDown" || (space && !e.shiftKey) ? 1 : e.key === "ArrowUp" || e.key === "PageUp" || (space && e.shiftKey) ? -1 : 0;
   if (!by) return;
