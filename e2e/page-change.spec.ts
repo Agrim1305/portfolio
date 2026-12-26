@@ -103,6 +103,14 @@ test.describe("the top bar", () => {
       await page.evaluate((id) => void (window.location.hash = id), id);
       await expect(bar(page).locator("[aria-current]")).toHaveText(name);
       expect(new URL(page.url()).hash).toBe(`#${id}`);
+      // Next.js can wipe the address before the browser tells of the link.
+      await page.goto("about:blank");
+      await page.goto("/");
+      await page.evaluate((id) => {
+        window.location.hash = id;
+        History.prototype.replaceState.call(history, history.state, "", "/");
+      }, id);
+      await expect(bar(page).locator("[aria-current]")).toHaveText(name);
     }
   });
 

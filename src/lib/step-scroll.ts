@@ -637,7 +637,13 @@ export function startStepScroll() {
   // it started with, and does so until React has finished: followed after that.
   const { early } = root().dataset;
   root().dataset.early = "";
-  const follow = early && !window.location.hash ? setTimeout(() => window.location.replace(early), 0) : 0;
+  let follow = 0;
+  const followLost = (hash?: string) => {
+    if (hash && !window.location.hash) follow = window.setTimeout(() => window.location.replace(hash), 0);
+  };
+  followLost(early);
+  // The same, when the page went live before the browser told of the link.
+  const late = (e: HashChangeEvent) => followLost(new URL(e.newURL).hash);
 
   // Before anyone else measures the page: Aris reads his place from it.
   const scrolled = () => update();
@@ -648,6 +654,7 @@ export function startStepScroll() {
   for (const type of TOUCHES) window.addEventListener(type, onTouch, { passive: false });
   window.addEventListener("resize", resize, { passive: true });
   window.addEventListener("hashchange", followAddress);
+  window.addEventListener("hashchange", late, { once: true });
   window.addEventListener("popstate", tellNext);
   document.addEventListener("click", onClick);
   document.addEventListener("focusin", onFocus);
@@ -666,6 +673,7 @@ export function startStepScroll() {
     for (const type of TOUCHES) window.removeEventListener(type, onTouch);
     window.removeEventListener("resize", resize);
     window.removeEventListener("hashchange", followAddress);
+    window.removeEventListener("hashchange", late);
     window.removeEventListener("popstate", tellNext);
     document.removeEventListener("click", onClick);
     document.removeEventListener("focusin", onFocus);

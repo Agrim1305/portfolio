@@ -222,9 +222,10 @@ export const bootScript = `(function () {
   addEventListener("${OPENING_EVENT}", opening);
   if (location.pathname !== "/") return;
   // A link followed before the page is live, kept for step-scroll.ts.
-  addEventListener("hashchange", function early() {
+  addEventListener("hashchange", function early(e) {
     if (root.dataset.early === "") removeEventListener("hashchange", early);
-    else root.dataset.early = location.hash;
+    // From the event: Next.js may have wiped the address by now.
+    else root.dataset.early = new URL(e.newURL).hash;
   });
   if (${STEP_SCROLL} && matchMedia(${JSON.stringify(STEP_QUERY)}).matches) root.setAttribute("data-step", "");
   try {
