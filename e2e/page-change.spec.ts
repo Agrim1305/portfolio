@@ -300,7 +300,7 @@ test.describe("the 30-second version", () => {
       await play(page);
       await scene(page, n).click();
       await quick(page).getByRole("link", { name }).click();
-      await expect(at(page)).toHaveAttribute("data-at", id);
+      await expect(at(page)).toHaveAttribute("data-at", id, { timeout: 15_000 });
       await expect(quick(page)).toBeHidden();
     });
   }

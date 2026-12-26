@@ -123,7 +123,8 @@ for (const [name, act] of [
     await expect(boot(page)).toHaveCount(0, { timeout: 300 });
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    // The next one works as usual.
+    // The next one works as usual, once the page is live.
+    await expect(page.locator("html[data-at]")).toHaveCount(1);
     await page.keyboard.press("ArrowDown");
     await expect(page.locator("html")).toHaveAttribute("data-at", "work");
   });

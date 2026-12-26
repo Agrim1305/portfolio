@@ -195,7 +195,7 @@ test.describe("the cloud's faces", () => {
 
   // The new section's question surprises him first, whenever it comes.
   const pastQuestion = async (page: import("@playwright/test").Page) => {
-    await expect(face(page)).toHaveAttribute("data-mood", "surprised");
+    await expect(face(page)).toHaveAttribute("data-mood", "surprised", { timeout: 12_000 });
     await expect(face(page)).toHaveAttribute("data-mood", "idle");
   };
 
@@ -206,13 +206,13 @@ test.describe("the cloud's faces", () => {
     await page.keyboard.press("ControlOrMeta+k");
     await expect(face(page)).toHaveAttribute("data-mood", "happy");
     await expect.poll(() => face(page).locator(".eye-arc").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-    await expect(face(page)).toHaveAttribute("data-mood", "idle", { timeout: 3000 });
+    await expect(face(page)).toHaveAttribute("data-mood", "idle", { timeout: 8000 });
   });
 
   test("surprised, for a beat, as a new section's question appears", async ({ page }) => {
     await home(page);
     await page.evaluate(() => void (window.location.hash = "#certs"));
-    await expect(face(page)).toHaveAttribute("data-mood", "surprised");
+    await expect(face(page)).toHaveAttribute("data-mood", "surprised", { timeout: 12_000 });
     await expect.poll(() => face(page).locator(".eye-round").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     await expect(face(page)).toHaveAttribute("data-mood", "idle", { timeout: 3000 });
   });

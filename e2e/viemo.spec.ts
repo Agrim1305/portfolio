@@ -99,15 +99,15 @@ test("every part is whole on a small phone and on an iPhone in Safari", async ({
     for (const [i, name] of names.entries()) {
       await nav(page, name).click();
       await expectPart(page, i);
-      const [last, foot, wide] = await Promise.all([
+      // Polled: it can still be sliding in.
+      const over = () =>
         parts(page)
           .nth(i)
-          .evaluate((p) => [...p.querySelectorAll("p, dt, dd, a, button")].reduce((y, e) => Math.max(y, e.getBoundingClientRect().bottom), 0)),
-        page.locator(".viemo-nav").evaluate((el) => el.getBoundingClientRect().top),
-        parts(page).nth(i).evaluate((p) => p.scrollWidth - p.clientWidth),
-      ]);
-      expect(last, `${name} at ${width}x${height}`).toBeLessThanOrEqual(foot + 1);
-      expect(wide, `${name} at ${width}x${height}`).toBeLessThanOrEqual(1);
+          .evaluate((p) => {
+            const last = [...p.querySelectorAll("p, dt, dd, a, button")].reduce((y, e) => Math.max(y, e.getBoundingClientRect().bottom), 0);
+            return Math.max(last - document.querySelector(".viemo-nav")!.getBoundingClientRect().top, p.scrollWidth - p.clientWidth);
+          });
+      await expect.poll(over, { message: `${name} at ${width}x${height}` }).toBeLessThanOrEqual(1);
     }
   }
 });

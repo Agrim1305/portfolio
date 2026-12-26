@@ -106,7 +106,9 @@ test("no section is left without its question, even one that turns its own page 
   test.skip(isMobile, "the wide-screen layout");
   test.setTimeout(90_000);
   await home(page);
-  for (const id of SECTIONS) {
+  // These fill a short laptop screen, so there he stays quiet (section-questions.ts).
+  const quiet = page.viewportSize()!.height < 780 ? ["p-decision-guard", "p-metaplay", "p-pathfinder", "skills"] : [];
+  for (const id of SECTIONS.filter((id) => !quiet.includes(id))) {
     // As if each were the first section of the visit, so he never gives up.
     await page.evaluate(() => ["asked", "ignored"].forEach((key) => sessionStorage.removeItem(key)));
     await restOn(page, id);

@@ -230,6 +230,11 @@ test.describe("touch", () => {
       const two = (d: number) => [{ x: 200, y: 400 - d, id: 0 }, { x: 200, y: 400 + d, id: 1 }];
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two(20) });
       for (let d = 30; d < 160; d += 10) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: two(d) });
+      // Fingers that lift while still moving set the zoomed page gliding.
+      for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(16);
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: two(150 + (i % 2)) });
+      }
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(1.2);
     }
