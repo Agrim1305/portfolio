@@ -386,16 +386,20 @@ test.describe("Pathfinder", () => {
     // The same picture, but for the edges of a few lines: Safari smooths them
     // a little differently each time it draws.
     await expect
-      .poll(() =>
-        pathfinder.locator("canvas").first().evaluate(async (c: HTMLCanvasElement, before) => {
-          const image = new Image();
-          image.src = before;
-          await image.decode();
-          const was = new OffscreenCanvas(c.width, c.height).getContext("2d")!;
-          was.drawImage(image, 0, 0);
-          const [a, b] = [was, c.getContext("2d")!].map((x) => x.getImageData(0, 0, c.width, c.height).data);
+      .poll(async () =>
+        page.evaluate(async (pictures) => {
+          const [a, b] = await Promise.all(
+            pictures.map(async (src) => {
+              const image = new Image();
+              image.src = src;
+              await image.decode();
+              const copy = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+              copy.drawImage(image, 0, 0);
+              return copy.getImageData(0, 0, image.width, image.height).data;
+            }),
+          );
           return a.filter((v, i) => Math.abs(v - b[i]) > 4).length / a.length;
-        }, whole),
+        }, [whole, await picture()]),
       )
       .toBeLessThan(0.002);
   });

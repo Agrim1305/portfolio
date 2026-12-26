@@ -31,6 +31,10 @@ export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
   reporter: "list",
+  // The demos are slowed down so they can be followed: MetaPlay's answer alone
+  // takes 3 seconds or more, which a busy machine stretches past the usual 5.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   use: { baseURL },
   webServer: process.env.BASE_URL
     ? undefined

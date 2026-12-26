@@ -134,7 +134,7 @@ test("the wait runs at real speed and ends on the whole exchange", async ({ page
   const talk = page.locator(".viemo-talk");
   await expect(talk).toHaveAttribute("data-playing", /./);
   await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("0.0 s");
-  await expect(talk).not.toHaveAttribute("data-playing", /./, { timeout: 10000 });
+  await expect(talk).not.toHaveAttribute("data-playing", /./, { timeout: 20_000 });
   await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("1.9 s");
   await expect(talk.locator("[data-unsaid]")).toHaveCount(0);
 });

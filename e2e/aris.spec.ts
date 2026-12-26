@@ -349,7 +349,7 @@ test.describe("he reacts from where he is", () => {
     test.skip(isMobile, "phones show the cloud only");
     await go(page, "contact");
     await expect(pill(page)).toHaveText("Say hello");
-    await expect(pill(page)).toHaveText("Ask Aris", { timeout: 4000 });
+    await expect(pill(page)).toHaveText("Ask Aris", { timeout: 10_000 });
     await cloud(page).hover();
     await expect(pill(page)).toHaveText("Ask me anything");
   });

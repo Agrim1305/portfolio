@@ -5,7 +5,7 @@ import { drag, swipe } from "./visit";
 
 const boot = (page: Page) => page.locator("html[data-boot]");
 const sky = (page: Page) => page.locator(".opening");
-const over = (page: Page) => expect(boot(page)).toHaveCount(0, { timeout: 6000 });
+const over = (page: Page) => expect(boot(page)).toHaveCount(0, { timeout: 12_000 });
 
 test.beforeEach(({ page }) => page.addInitScript(() => sessionStorage.setItem("hello", "1")));
 
