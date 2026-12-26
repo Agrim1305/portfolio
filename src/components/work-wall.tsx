@@ -117,6 +117,10 @@ export function WorkWall() {
     const box = stage.current!;
     const page = box.closest<HTMLElement>(".page")!;
     const root = document.documentElement;
+    const next = page.closest(".track")!.nextElementSibling!;
+    // Behind the next section, or a room that has finished opening, nobody can
+    // see it. It keeps its place, to fold a room back into, but draws nothing.
+    const covered = () => next.getBoundingClientRect().top <= 0 || document.querySelector<HTMLElement>(".room")?.style.clipPath === "";
     const loaded: { image: HTMLImageElement; i: number }[] = [];
     let ring: ReturnType<typeof startRing> = null;
     let raf = 0;
@@ -155,7 +159,7 @@ export function WorkWall() {
       const to = turned("work");
       shown += (to - shown) * (Math.abs(to - shown) > 3 ? 1 : 0.2);
       const open = Number(page.style.getPropertyValue("--open") || 1);
-      ring!.draw(shown, open, root.hasAttribute("data-room"), pointer, now / 1000);
+      if (!covered()) ring!.draw(shown, open, root.hasAttribute("data-room"), pointer, now / 1000);
       const { top: lintel, bottom: sill } = ring!.edges();
       page.style.setProperty("--plate", `${lintel.toFixed(1)}px`);
       page.style.setProperty("--sill", `${sill.toFixed(1)}px`);

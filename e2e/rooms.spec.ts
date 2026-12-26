@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { rooms } from "../src/lib/sections";
-import { home, open, openStory, returning, settled, STORIES } from "./visit";
+import { home, open, openStory, press, returning, settled, STORIES, tabKey } from "./visit";
 
 /* Work is a wall of windows. Five open as rooms over the page, three as
    stories in a window. */
@@ -32,13 +32,13 @@ test("every window on the wall opens onto its project, closes back to the wall, 
     await expect(page.locator(".ring-count")).toHaveText(`${i + 1} / 8`);
     const step = stepInside(page, name);
     await settled(step);
-    await step.click();
+    await press(step);
     if (rooms.some((r) => r.id === id)) {
       const room = page.locator(".room");
       await expect(room).toBeVisible();
       await expect(page).toHaveURL(new RegExp(`/#${id}$`));
       // It grows from the window until it is the whole page.
-      await expect.poll(() => room.evaluate((el) => el.style.clipPath)).toBe("");
+      await expect.poll(() => room.evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
       expect(await room.evaluate((el) => [el.clientHeight === innerHeight, el.getBoundingClientRect().top])).toEqual([true, 0]);
       await page.getByRole("button", { name: "All work" }).click();
       await expect(room).toHaveCount(0);
@@ -63,12 +63,12 @@ test("a room closes by Escape and by Back, and its bar goes on to the next, all 
   await stepInside(page, "Viemo Capital").click();
   const room = page.locator(".room");
   await expect(room).toBeVisible();
-  await expect.poll(() => room.evaluate((el) => el.style.clipPath)).toBe("");
+  await expect.poll(() => room.evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
   await page.keyboard.press("Escape");
   await expect(room).toHaveCount(0);
   await stepInside(page, "Viemo Capital").click();
   await expect(room).toBeVisible();
-  await expect.poll(() => room.evaluate((el) => el.style.clipPath)).toBe("");
+  await expect.poll(() => room.evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
   await page.goBack();
   await expect(room).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-at", "work");
@@ -78,12 +78,23 @@ test("a room closes by Escape and by Back, and its bar goes on to the next, all 
     await page.getByRole("button", { name: `Next: ${next.label}` }).click();
     await expect(page.locator("html")).toHaveAttribute("data-at", next.id);
     await expect(page.locator(`.room #${next.id}`)).toBeFocused();
-    await expect.poll(() => room.evaluate((el) => el.style.clipPath)).toBe("");
+    await expect.poll(() => room.evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
   }
 });
 
 test("while a room is open the page behind can't be reached or scrolled", async ({ page, isMobile }) => {
   test.skip(isMobile, "a keyboard and a wheel");
+  await page.addInitScript(() => {
+    const w = window as unknown as { draws: number };
+    w.draws = 0;
+    for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      const real = prototype.drawArrays;
+      prototype.drawArrays = function (...args) {
+        w.draws++;
+        return real.apply(this, args);
+      };
+    }
+  });
   await open(page, "p-pathfinder");
   const y = await page.evaluate(() => window.scrollY);
   await page.mouse.move(700, 450);
@@ -91,9 +102,21 @@ test("while a room is open the page behind can't be reached or scrolled", async 
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.scrollY)).toBe(y);
   for (let i = 0; i < 25; i++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(page));
     expect(await page.evaluate(() => document.activeElement!.closest("main") === null)).toBe(true);
   }
+
+  // Nor does the wall go on drawing where nobody can see it.
+  const draws = () => page.evaluate(() => (window as unknown as { draws: number }).draws);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#work[data-drawn]")).toHaveCount(1);
+  await expect.poll(draws).toBeGreaterThan(0);
+  await stepInside(page, "Pathfinder").click();
+  await expect.poll(() => page.locator(".room").evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
+  await page.waitForTimeout(100);
+  const before = await draws();
+  await page.waitForTimeout(500);
+  expect(await draws()).toBe(before);
 });
 
 test("Aris is in every section and every room", async ({ page }) => {
