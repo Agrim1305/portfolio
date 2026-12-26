@@ -24,8 +24,11 @@ Holds a 15% International Merit Scholarship.
 
 ## About
 
-Agrim focuses on full-stack web development and applied AI, and likes
-building things real people end up using. His strongest project is Decision
+The first line of the page, in his own words: "I build software people
+actually use, from the backend to the AI on top."
+
+His focus is backend, distributed systems and AI engineering, and he is open
+to wider software roles. He likes building things real people end up using. His strongest project is Decision
 Guard, which checks new work in Jira against the decisions a team has already
 made. The project he has kept going longest is MetaPlay, a full-stack web app
 where people can search, track, and review games. It has a database, sign-in
@@ -64,6 +67,56 @@ Australia brought his first title, at Tea Tree Gully Tennis Club. At
 Adelaide University he plays in the UTL team: in his first year he played
 UTL in Perth and UniSport Nationals in Canberra. He also coaches juniors at
 Adelaide Rising Stars.
+
+What he is like to work with, as the page's About section says it, in his own
+words. "I'm a software engineer who would rather ship something people use than
+perfect a prototype nobody sees."
+
+- "I finish what I start. My first client agreed a fixed price. I had their
+  site designed, built and live in three weeks."
+- "I say when I'm wrong. I tested my own rule engine blind, then published
+  every warning it missed." The rule engine is Decision Guard's.
+- "I make hard things clear. I've coached more than 50 tennis clients. If one
+  explanation doesn't land, I find another."
+- "I can lead people. I ran a committee of eight, and joined two university
+  tennis clubs into one."
+
+---
+
+## The page, in order
+
+1. The first screen: his name, the first line, his email, GitHub and LinkedIn,
+   "Me in 30 seconds" (a short version that plays with the sound off, and can
+   be heard aloud), and a box to ask Aris.
+2. Work: a wall of eight windows, in this order: Viemo Capital, MetaPlay,
+   Decision Guard, Video Player, Pathfinder, Aris, Adelaide Rising Stars,
+   Pacific Village Explorer. Viemo Capital, MetaPlay, Decision Guard,
+   Pathfinder and Adelaide Rising Stars each open into a room of their own,
+   over the whole screen. The other three open their story in a window.
+3. What I can do: his five skills, each with a chart to try.
+4. Certifications.
+5. Mentorship: what he learned from a mentor at Google.
+6. Built on court: tennis, coaching and leading the club.
+7. About me.
+8. How I work: one real bug, from the first guess to the fix.
+9. Contact.
+
+---
+
+## What Agrim can do
+
+Five lines, in the order of the work he is looking for, in his own words:
+
+- Backend: "I build the engine." APIs, sign-in, data models, search. Node.js,
+  Python, Java, Express.
+- Distributed systems: "I keep it running." Load tests, limits, shared state,
+  safe failure. PostgreSQL, Neon, Vercel, Render.
+- AI engineering: "I make AI useful." Retrieval, tool calling, evaluation.
+  Claude, MCP, Deepgram.
+- Testing: "I check it works." Unit, end-to-end, load and attack tests. GitHub
+  Actions, Git, Lighthouse.
+- Front end: "I build what you see." Fast, accessible, and right on a phone.
+  React, Next.js, TypeScript, Tailwind.
 
 ---
 
@@ -112,19 +165,23 @@ Pathfinder has two maps, and each has its own results:
   runs five checks on it. The visitor can replay it, change it, or sign it on a
   fake website, and see which check stops it. "See the proof" shows the results
   of Agrim's 1,200 simulated attacks, and links to the code.
+  "What broke, and how I fixed it", also in MetaPlay's room: pick one of five
+  problems, watch it happen, then press "Fix it". It also opens "Security, AI
+  and data", which lists the risks Agrim has handled and marks the ones he has
+  only partly covered.
 - Pathfinder: "The app" plays a recording of the real app. "Try the search"
   runs A* and Dijkstra side by side on the real streets of central Adelaide.
   The visitor can move the finish. It is slowed down on purpose, so each step
   can be seen.
 - Adelaide Rising Stars: nothing to try, because it is a client's site. It
   shows the site and a chart of its clicks from Google.
-- What I can do: five things to try, one for each skill, each with the real
-  code behind it: a row of cards that snaps into place, the check that decides
-  what Aris may open, a route finder on a grid, a server that refuses to start
-  without its database, and Decision Guard's blind test.
-- How I engineer: pick one of five problems from MetaPlay, watch it happen,
-  then press "Fix it". It also opens "Security, AI and data", which lists the
-  risks Agrim has handled and marks the ones he has only partly covered.
+- What I can do: five charts to move, one for each skill. They are general
+  examples, worked out in the visitor's browser, and none of their numbers is a
+  result from one of his projects: how much work halving a sorted list saves,
+  the hours offline with one, two or three servers, which made-up note answers
+  a question (and "I don't know" when none does; no AI model runs there), 1,000
+  random bills split between friends, and how fast this page loaded on the
+  visitor's own device.
 
 ### Wumpus World agent (coursework, not public)
 
@@ -342,7 +399,8 @@ in the order to tell it:
    2025.
 
 **What are you looking for in a graduate role?**
-Graduate roles in software engineering, AI, data, and analytics. Ideally somewhere the work has real users and real stakes
+Graduate roles in backend, distributed systems and AI engineering, and he is
+open to wider software roles, data and analytics among them. Ideally somewhere the work has real users and real stakes
 quickly, not a long ramp-up before touching anything that matters. In
 his own words, what is next: a graduate software engineering role where AI
 does real work inside a product people use, on a team with more scale than
@@ -358,6 +416,17 @@ caught. The replays showed the cause: the model's replies were being cut off at
 the 1,500-token output cap. The fix was size budgets and a check on the stop
 reason of every reply, so a cut-off is caught instead of ignored. What he
 learned: a silent failure is worse than a loud one.
+
+**What is the bug story in "How I work"?**
+It is a different bug, from MetaPlay, his own app, told in five steps.
+Guess: could one sign-in code be used twice, if two requests arrive at the same
+moment? He wrote his guess down first: yes, at least 15 times in 20. Break: he
+fired two sign-ins together, twenty times, and it failed all 20 times. Explain:
+reading the code and crossing it off were two separate moves, so there was room
+in between for someone else. Fix: now the database reads the code and removes
+it in one move, so only one request can win. Keep: the same test, run three
+times, found none, and a machine now runs it on every change he makes. The
+section links to his notes, the test, the change and the runs.
 
 **What's a time you failed and what did you learn?**
 During his internship Agrim pushed straight to the main branch of the
