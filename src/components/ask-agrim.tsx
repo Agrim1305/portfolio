@@ -2,7 +2,7 @@
 
 import { play } from "@/lib/sound";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowUp, Maximize2, Minimize2, Minus } from "lucide-react";
 import { EmailDraft, HowIGotThis, Spotlight, WRITTEN_HOW, type How } from "@/components/aris-answer";
@@ -159,6 +159,18 @@ export function HeroCloud() {
    opens the chat window and goes there. */
 export function AskCard() {
   const [text, setText] = useState("");
+  const from = useRef(0);
+
+  // A phone's keyboard would cover this box, and the page can't scroll to it.
+  // The chat window makes room for the keyboard, so a tap here types there.
+  // All in the one tap, or an iPhone keeps its keyboard down.
+  function typeInChat(e: React.TouchEvent<HTMLInputElement>) {
+    if (!window.matchMedia(COVERS_PAGE).matches || Math.abs(e.changedTouches[0].clientY - from.current) > 10) return;
+    e.preventDefault();
+    flushSync(() => openAsk());
+    document.querySelector<HTMLInputElement>("#ask-agrim .chat-input")?.focus({ preventScroll: true });
+  }
+
   return (
     <div className="ask-card">
       <div className="ask-chips">
@@ -179,6 +191,10 @@ export function AskCard() {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onTouchStart={(e) => {
+            from.current = e.touches[0].clientY;
+          }}
+          onTouchEnd={typeInChat}
           placeholder="Ask about Agrim"
           aria-label="Ask about Agrim"
           maxLength={500}

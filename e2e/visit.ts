@@ -88,6 +88,7 @@ export async function drag(page: Page, from: [number, number], to: [number, numb
         const send = (type: string, x?: number, y?: number) => {
           const e = new Event(type, { bubbles: true, cancelable: true });
           Object.defineProperty(e, "touches", { value: x === undefined ? [] : [{ clientX: x, clientY: y }] });
+          Object.defineProperty(e, "changedTouches", { value: [{ clientX: x ?? to[0], clientY: y ?? to[1] }] });
           target.dispatchEvent(e);
         };
         send("touchstart", ...from);

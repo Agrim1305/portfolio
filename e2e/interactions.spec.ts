@@ -291,15 +291,66 @@ test.describe("ask Agrim", () => {
     await expect(chat).toBeHidden();
   });
 
-  test("typing on the hero card sends that message in the chat", async ({ page }) => {
+  test("typing on the hero card sends that message in the chat", async ({ page, isMobile }) => {
     await home(page);
     const input = page.locator("#top").getByRole("textbox", { name: "Ask about Agrim" });
-    await input.fill("Where is he based?");
-    await input.press("Enter");
     const chat = page.getByRole("dialog", { name: "Aris" });
+    // On a phone a tap on it goes to the chat's own box.
+    await (isMobile ? input.tap() : input.click());
+    if (isMobile) await expect(chat.getByRole("textbox", { name: "Ask a question" })).toBeFocused();
+    await page.keyboard.type("Where is he based?");
+    await page.keyboard.press("Enter");
     await expect(chat.getByRole("log")).toContainText("Where is he based?");
     await expect(chat.getByRole("log")).toContainText(ANSWER);
     await expect(input).toHaveValue("");
+  });
+
+  test("on a phone, a tap on the hero card types in the chat, which stays clear of the keyboard", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a wide screen types where it is");
+    await home(page);
+    const chat = page.getByRole("dialog", { name: "Aris" });
+    const box = chat.getByRole("textbox", { name: "Ask a question" });
+    await page.locator("#top").getByRole("textbox", { name: "Ask about Agrim" }).tap();
+    await expect(chat).toBeVisible();
+    await expect(box).toBeFocused();
+    await page.keyboard.type("What did he build?");
+    await expect(box).toHaveValue("What did he build?");
+    await expectRest(page, "top");
+
+    // A phone's keyboard covers the page without resizing it.
+    const seen = await page.evaluate(() => {
+      const height = Math.round(window.innerHeight * 0.55);
+      Object.defineProperty(window.visualViewport!, "height", { configurable: true, get: () => height });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+      return height;
+    });
+    for (const part of [chat, box]) {
+      await expect
+        .poll(async () => {
+          const { y, height } = (await part.boundingBox())!;
+          return y >= 0 && y + height <= seen;
+        })
+        .toBe(true);
+    }
+    await expect(box).toBeFocused();
+    await expectRest(page, "top");
+  });
+
+  test("a swipe that starts on the hero card's box scrolls the page, and opens no chat", async ({ page, isMobile, browserName }) => {
+    test.skip(!isMobile, "touch only");
+    await home(page);
+    const { x, y, width, height } = (await page.locator("#top").getByRole("textbox", { name: "Ask about Agrim" }).boundingBox())!;
+    const from: [number, number] = [x + width / 2, y + height / 2];
+    await page.evaluate(() => {
+      const w = window as unknown as { furthest: number };
+      w.furthest = 0;
+      addEventListener("scroll", () => (w.furthest = Math.max(w.furthest, window.scrollY)));
+    });
+    await drag(page, from, [from[0], from[1] - page.viewportSize()!.height * 0.5]);
+    // Only Chromium scrolls for a finger that a test moves.
+    if (browserName === "chromium")
+      await expect.poll(() => page.evaluate(() => (window as unknown as { furthest: number }).furthest)).toBeGreaterThan(150);
+    await expect(page.getByRole("dialog", { name: "Aris" })).toBeHidden();
   });
 
   test("a wheel over a long conversation scrolls the conversation, not the page", async ({ page, isMobile }) => {
