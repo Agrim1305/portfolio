@@ -278,7 +278,11 @@ test.describe("clicking Aris", () => {
       await page.emulateMedia({ reducedMotion });
       await home(page);
       await expect(cloud(page)).toHaveCount(1);
-      await cloud(page).click();
+      // As the page goes live, the hero's copy of him gives way to the one that
+      // travels; a click aimed at the copy would wait for it for good.
+      await expect(async () => {
+        await cloud(page).click({ timeout: 2000 });
+      }).toPass();
       await expect(chat(page)).toBeVisible();
       // It stands where the chat box was, on screen, and he can be pressed again.
       await expect

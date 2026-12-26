@@ -174,10 +174,13 @@ test("with a modifier key held, the button is an ordinary link", async ({ page, 
   await page.goto("/#p-metaplay");
   await expect(page.locator("html[data-at='p-metaplay']")).toHaveCount(1);
   await settled(page.locator("#p-metaplay .project-links"));
-  // The new tab asking for the page, not the tab itself: on a slow machine
-  // Playwright sometimes never reports a tab that did open.
+  // The new tab, or the new tab asking for the page: Playwright sometimes
+  // reports only one of the two, in WebKit the tab, on a slow machine the other.
   await Promise.all([
-    context.waitForEvent("request", (r) => r.isNavigationRequest() && r.url().endsWith("/projects/metaplay")),
+    Promise.any([
+      context.waitForEvent("request", (r) => r.isNavigationRequest() && r.url().endsWith("/projects/metaplay")),
+      context.waitForEvent("page", (tab) => tab.url().endsWith("/projects/metaplay")),
+    ]),
     // Held as long as a finger holds it: Chromium sometimes drops the new tab
     // when the press and the release share a millisecond.
     page.getByRole("link", { name: "How I built it: MetaPlay" }).click({ modifiers: ["ControlOrMeta"], delay: 80 }),

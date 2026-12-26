@@ -36,6 +36,8 @@ export const tabKey = (page: Page) => (!isChromium(page) && process.platform ===
    for a click, so there it is pressed from the keyboard. */
 export async function press(target: Locator) {
   if (isChromium(target.page())) return target.click();
+  // Nothing can focus what isn't showing yet, and the key would go elsewhere.
+  await expect(target).toBeVisible();
   await target.focus();
   await target.press("Enter");
 }

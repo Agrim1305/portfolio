@@ -226,7 +226,7 @@ test.describe("the cloud's faces", () => {
     await cloud.hover();
     await expect(face(page)).toHaveAttribute("data-mood", "wink");
     await page.mouse.move(10, 10);
-    await expect(face(page)).toHaveAttribute("data-mood", "idle", { timeout: 3000 });
+    await expect(face(page)).toHaveAttribute("data-mood", "idle");
     await cloud.hover();
     await page.waitForTimeout(300);
     await expect(face(page)).toHaveAttribute("data-mood", "idle");
@@ -474,6 +474,7 @@ test.describe("ask Agrim", () => {
     expect(to).toBe("mailto:agrimsh22@gmail.com");
     const parts = query.split("&").map((part) => part.split("=").map(decodeURIComponent));
     expect(parts).toEqual([["subject", "Your portfolio"], ["body", "Hi Agrim, are you free on Friday? 1 + 1 & more"]]);
+    await settled(chat);
     const { violations } = await new AxeBuilder({ page }).include("#ask-agrim").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(violations).toEqual([]);
     await chat.getByRole("button", { name: "No thanks" }).click();
