@@ -4218,8 +4218,28 @@ mark {
     display: none;
   }
   [data-step] .court-panels > .chapter {
+    display: flex;
+    flex-direction: column;
     gap: 14px;
-    align-content: start;
+    height: 100dvh;
+    padding-bottom: 88px;
+  }
+  /* The photos take the height that is left, so every card ends above the
+     buttons, however short the screen. */
+  [data-step] .chapter-columns {
+    flex: 1;
+    min-height: 0;
+  }
+  [data-step] .chapter-columns > div {
+    min-height: 0;
+  }
+  [data-step] .chapter figure {
+    flex: 0 1 auto;
+  }
+  [data-step] .chapter img {
+    flex: 0 1 auto;
+    min-height: 0;
+    object-fit: cover;
   }
   [data-step] .chapter .pill {
     margin-top: 12px;
@@ -4228,16 +4248,29 @@ mark {
     margin-bottom: 8px;
   }
   [data-step] .court-nav {
-    right: 0;
-    bottom: 74px;
-    left: 0;
-    justify-content: center;
-    gap: 4px;
+    /* In a row with Aris. */
+    bottom: 22px;
+    left: 10px;
+    gap: 2px;
   }
   .court-nav button {
-    padding-inline: 13px;
+    padding-inline: 9px;
     background: var(--card);
-    font-size: 15px;
+    font-size: 13.5px;
+  }
+}
+/* Too short for three rows: the last photo of each column goes, so the others
+   keep their shape. */
+@media (width <= 920px) and (height <= 780px) {
+  [data-step] .chapter figure:last-child,
+  [data-step] .tile-fact svg {
+    display: none;
+  }
+}
+/* The shortest phones: no room for a photo between two numbers. */
+@media (width <= 920px) and (height <= 655px) {
+  [data-step] .chapter .tile-fact + figure:has(+ .tile-fact) {
+    display: none;
   }
 }
 @media (width > 920px) and (height <= 760px) {

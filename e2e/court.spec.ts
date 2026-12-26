@@ -66,10 +66,35 @@ test("on a phone every photo is on screen, clear of the chapter buttons and Aris
   for (let i = 1; i <= 3; i++) {
     await page.keyboard.press("ArrowDown");
     await expectRest(page, "court", i);
-    const words = page.getByRole("group", { name: NAMES[i - 1], exact: true }).locator(".chapter-words");
-    const foot = await words.evaluate((el) => el.getBoundingClientRect().bottom);
-    const nav = (await page.locator(".court-nav").boundingBox())!;
-    expect(foot, NAMES[i - 1]).toBeLessThanOrEqual(nav.y + 1);
+    const name = NAMES[i - 1];
+    const shown = page.getByRole("group", { name, exact: true });
+    await settled(shown);
+    const { words, cards, buttons, aris } = await shown.evaluate((el) => {
+      const box = (e: Element) => {
+        const { left, top, right, bottom } = e.getBoundingClientRect();
+        return { left, top, right, bottom, photo: e.matches("figure") };
+      };
+      return {
+        words: box(el.querySelector(".chapter-words")!),
+        cards: [...el.querySelectorAll(".chapter-columns > div > *")].filter((e) => e.checkVisibility()).map(box),
+        buttons: [...document.querySelectorAll(".court-nav button")].map(box),
+        aris: box(document.querySelector("button.dock .cloud")!),
+      };
+    });
+    const top = Math.min(...buttons.map((b) => b.top));
+    expect(cards.some((c) => c.photo), name).toBe(true);
+    for (const c of cards) {
+      expect(c.top, name).toBeGreaterThanOrEqual(words.bottom);
+      expect(c.left, name).toBeGreaterThanOrEqual(0);
+      expect(c.right, name).toBeLessThanOrEqual(page.viewportSize()!.width);
+      // Squeezed, a photo is no longer one.
+      expect(c.bottom - c.top, name).toBeGreaterThan(40);
+      expect(c.bottom, name).toBeLessThanOrEqual(top);
+    }
+    for (const b of buttons) {
+      expect(b.left, name).toBeGreaterThanOrEqual(0);
+      expect(b.right <= aris.left || b.bottom <= aris.top, `${name}: the buttons touch Aris`).toBe(true);
+    }
   }
 });
 
