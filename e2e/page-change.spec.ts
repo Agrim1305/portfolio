@@ -93,6 +93,19 @@ test.describe("the top bar", () => {
     await expect(at(page)).toHaveAttribute("data-at", "skills");
   });
 
+  test("a link followed before the page is live still gets there", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "only Chromium can be slowed down");
+    const slow = await page.context().newCDPSession(page);
+    await slow.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    for (const [id, name] of [["experience", "Experience"], ["skills", "Skills"]]) {
+      await page.goto("about:blank");
+      await page.goto("/");
+      await page.evaluate((id) => void (window.location.hash = id), id);
+      await expect(bar(page).locator("[aria-current]")).toHaveText(name);
+      expect(new URL(page.url()).hash).toBe(`#${id}`);
+    }
+  });
+
   test("scrolling adds nothing to the history", async ({ page }) => {
     await page.goto("/");
     const before = await page.evaluate(() => history.length);

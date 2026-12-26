@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { expect, test, type Page } from "@playwright/test";
+import { reactReady } from "./react-ready";
 import { projects } from "../src/lib/projects";
 import { rooms } from "../src/lib/sections";
 import { open, returning } from "./visit";
@@ -84,6 +85,7 @@ async function gather(page: Page, all: Snapshot & { haystack: string[] }) {
     // With a room open, what is under it can't be reached.
     if (!(await trigger.isVisible()) || (await trigger.evaluate((el) => !!el.closest("[inert]")))) continue;
     // Pinned cards sit off to the side until focus brings them into view.
+    await reactReady(trigger);
     await trigger.focus();
     await expect(trigger).toBeInViewport();
     await trigger.click();

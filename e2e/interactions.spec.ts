@@ -665,7 +665,7 @@ for (const [width, height] of [
         card,
       ];
       // They rise in with the hero; measure where they land.
-      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
       const bar = (await page.locator(".nav").boundingBox())!;

@@ -125,6 +125,9 @@ let touching = false;
 /* A move under way: along a curve, or after a wheel inside a tall section. */
 let tween: { from: number; to: number; at: number; ms: number; ease: (t: number) => number } | null = null;
 let glide: number | null = null;
+/* The end of the page the browser itself is scrolling to, for the End and Home
+   keys. On a slow machine it can stop on the way, or never set off. */
+let edge: number | null = null;
 const put = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
 function frame(now: number, dt: number) {
   if (tween) {
@@ -271,6 +274,11 @@ const roomIn = (y: number, by: number) => rests().find((r) => r.to - r.from > 4 
    screen reader can still leave it there; it goes on to the nearer rest. */
 function settle(y: number, now: number) {
   if (!stepped() || touching || room || pinched() || tween || glide !== null || now - pushed < 170 || now - moved < 130 || document.querySelector("dialog[open]")) return;
+  if (edge !== null) {
+    put(edge);
+    edge = null;
+    return;
+  }
   const all = rests();
   if (all.some((r) => y > r.from - 2 && y < r.to + 2)) return;
   const after = all.find((r) => r.from > y);
@@ -291,7 +299,7 @@ const steady = (t: number) => 0.45 * t + 0.55 * smooth(t);
 
 /* `seconds`, or 0 to be there at once. */
 function goTo(y: number, seconds: number, ease = out) {
-  glide = null;
+  glide = edge = null;
   if (!stepped()) return window.scrollTo({ top: y, behavior: seconds ? "smooth" : "instant" });
   tween = seconds ? { from: window.scrollY, to: y, at: performance.now(), ms: seconds * 1000, ease } : null;
   if (!seconds) put(y);
@@ -343,6 +351,7 @@ function onWheel(e: WheelEvent) {
   e.preventDefault();
   const now = performance.now();
   pushed = now;
+  edge = null;
   const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? high : 1);
   const y = tween?.to ?? glide ?? window.scrollY;
   const tall = roomIn(y, delta);
@@ -361,6 +370,7 @@ function onTouch(e: TouchEvent) {
   touching = e.touches.length > 0;
   const now = performance.now();
   pushed = moved = now;
+  edge = null;
   const [one] = e.touches;
   if (e.type === "touchstart") {
     const slides = e.target instanceof Element && e.target.closest("input, canvas:not(.ring-stage canvas)");
@@ -418,11 +428,13 @@ function onKey(e: KeyboardEvent) {
   if (busy(e) || e.defaultPrevented) return;
   const on = e.target instanceof Element ? e.target : null;
   if (on?.closest("input, select, [role=menu], [role=listbox]")) return;
-  // The browser goes to either end by itself, and on a slow machine it can
-  // pause on the way: that is not the page coming to rest.
-  if (e.key === "End" || e.key === "Home" || (e.metaKey && e.key.startsWith("Arrow"))) {
+  edge = null;
+  const down = e.key === "End" || (e.metaKey && e.key === "ArrowDown");
+  if ((down || e.key === "Home" || (e.metaKey && e.key === "ArrowUp")) && !e.shiftKey && !e.altKey) {
     tween = glide = null;
-    pushed = performance.now() + 2000;
+    // Time for the browser to set off.
+    pushed = performance.now() + 500;
+    edge = down ? root().scrollHeight - high : 0;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const space = e.key === " " && !on?.closest("button, a, summary");
@@ -596,7 +608,7 @@ export function startStepScroll() {
   const sync = () => {
     const on = STEP_SCROLL && mq.matches;
     root().toggleAttribute("data-step", on);
-    tween = glide = null;
+    tween = glide = edge = null;
     finale = null;
     if (on) {
       finale = { canvas, cells: squares(canvas, { x: 0, y: 0 }, "#000") };
@@ -614,6 +626,11 @@ export function startStepScroll() {
   const sizes = new ResizeObserver(resize);
   stops.forEach((s) => sizes.observe(s.page));
   followAddress();
+  // A link followed before the page was live. Next.js has put back the address
+  // it started with, and does so until React has finished: followed after that.
+  const { early } = root().dataset;
+  root().dataset.early = "";
+  const follow = early && !window.location.hash ? setTimeout(() => window.location.replace(early), 0) : 0;
 
   // Before anyone else measures the page: Aris reads his place from it.
   const scrolled = () => update();
@@ -628,9 +645,10 @@ export function startStepScroll() {
   document.addEventListener("focusin", onFocus);
   document.addEventListener("selectionchange", onSelect);
   return () => {
+    clearTimeout(follow);
     sizes.disconnect();
     cancelAnimationFrame(raf);
-    tween = glide = null;
+    tween = glide = edge = null;
     finale = null;
     canvas.remove();
     mq.removeEventListener("change", sync);

@@ -78,7 +78,12 @@ for (const [width, height] of [
           continue;
         }
         await expect(bubble(page), id).toBeAttached();
-        const shown = await bubble(page).evaluate((el) => getComputedStyle(el).visibility === "visible");
+        // Either the bubble or the dot, once what is under it has settled.
+        let shown = false;
+        await expect(async () => {
+          shown = await bubble(page).evaluate((el) => getComputedStyle(el).visibility === "visible");
+          expect(await dot(page).count(), id).toBe(shown ? 0 : 1);
+        }).toPass();
         if (shown) {
           const box = await bubble(page).locator("> div").evaluate((el) => el.getBoundingClientRect().toJSON());
           const covered = (await contentBoxes(page)).filter((b) => overlaps(box, b));

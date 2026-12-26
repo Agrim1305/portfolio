@@ -221,6 +221,11 @@ export const bootScript = `(function () {
   var opening = ${opening.toString()};
   addEventListener("${OPENING_EVENT}", opening);
   if (location.pathname !== "/") return;
+  // A link followed before the page is live, kept for step-scroll.ts.
+  addEventListener("hashchange", function early() {
+    if (root.dataset.early === "") removeEventListener("hashchange", early);
+    else root.dataset.early = location.hash;
+  });
   if (${STEP_SCROLL} && matchMedia(${JSON.stringify(STEP_QUERY)}).matches) root.setAttribute("data-step", "");
   try {
     if (sessionStorage.getItem("opened")) return;
