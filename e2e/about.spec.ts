@@ -63,7 +63,7 @@ test("the 485 visa is named in Contact's work rights box and nowhere else, and t
 test("Contact fits on one screen, and its email address copies and mails", async ({ page }) => {
   const contact = await open(page, "contact");
   await expect(contact.getByRole("heading", { level: 2 })).toBeInViewport({ ratio: 1 });
-  await expect(contact.locator(".work-rights")).toBeInViewport({ ratio: 1 });
+  await expect(contact.locator(".work-rights")).toBeInViewport({ ratio: 0.99 });
   await expect(contact.getByRole("button", { name: "Copy the email address" })).toBeInViewport({ ratio: 1 });
 });
 

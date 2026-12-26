@@ -94,12 +94,14 @@ function measure() {
   stops.forEach((s, i) => {
     const after = stops[i + 1];
     const tall = Math.max(high, s.page.offsetHeight);
-    s.lead = i ? (s.way === "pill" ? PILL : 1) * high : 0;
+    s.lead = i ? Math.round((s.way === "pill" ? PILL : 1) * high) : 0;
     s.start = from;
     s.end = from + tall - high;
-    const next = after ? (after.way === "pill" ? PILL : 1) * high : 0;
+    // Whole pixels: the browser rests on nothing else, and a part of one left
+    // over shows a line of the section before.
+    const next = after ? Math.round((after.way === "pill" ? PILL : 1) * high) : 0;
     // The first screen has nothing to finish reading before it can move.
-    s.done = s.end + (s.turns - 1) * TURN * high;
+    s.done = Math.round(s.end + (s.turns - 1) * TURN * high);
     s.track.style.height = `${s.done - s.start + next + high}px`;
     s.track.style.marginTop = i ? `${-high}px` : "";
     s.track.style.setProperty("--top", `${high - tall}px`);

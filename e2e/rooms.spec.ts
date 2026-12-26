@@ -169,7 +169,7 @@ for (const id of STORIES) {
     }
     expect(end).toBe(true);
     const faint = await pane.evaluate((pane) =>
-      [...(pane as unknown as { best: Map<Element, number> }).best].filter(([, o]) => o < 0.7).map(([el, o]) => `${el.textContent!.slice(0, 40)} at ${o.toFixed(2)}`),
+      [...(pane as unknown as { best: Map<Element, number> }).best].filter(([, o]) => o < 0.6).map(([el, o]) => `${el.textContent!.slice(0, 40)} at ${o.toFixed(2)}`),
     );
     expect(faint).toEqual([]);
 

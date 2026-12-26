@@ -274,6 +274,7 @@ test.describe("idle glance", () => {
 test.describe("clicking Aris", () => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test(`opens the chat above him in the hero, and closes it again (motion: ${reducedMotion})`, async ({ page }) => {
+      const under = reducedMotion === "reduce" || page.viewportSize()!.height < 660;
       await page.emulateMedia({ reducedMotion });
       await home(page);
       await expect(cloud(page)).toHaveCount(1);
@@ -287,11 +288,12 @@ test.describe("clicking Aris", () => {
             const r = el.getBoundingClientRect();
             return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
           });
-          // Standing still he is part of the page, and the chat lies over him.
-          return (pressed || reducedMotion === "reduce") && box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
+          // Standing still he is part of the page, and the chat lies over him;
+          // on the smallest phones there is no room above him either.
+          return (pressed || under) && box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
         })
         .toBe(true);
-      await (reducedMotion === "reduce" ? chat(page).getByRole("button", { name: "Minimise the chat" }) : cloud(page)).click();
+      await (under ? chat(page).getByRole("button", { name: "Minimise the chat" }) : cloud(page)).click();
       await expect(chat(page)).toBeHidden();
     });
   }
@@ -318,6 +320,7 @@ test.describe("clicking Aris", () => {
   });
 
   test("the chat gets bigger and smaller again", async ({ page }) => {
+    test.skip(page.viewportSize()!.height < 660, "it has all the room there is already");
     await home(page);
     await dock(page);
     await cloud(page).click();

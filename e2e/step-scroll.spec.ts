@@ -244,6 +244,13 @@ test.describe("touch", () => {
 });
 
 test.describe("keys and the browser's own ways to move", () => {
+  test("a section rests exactly at the top, with no line of the one before", async ({ page }) => {
+    for (const id of ["skills", "certs", "mentorship", "court", "about", "how"]) {
+      await open(page, id);
+      expect(await page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top), id).toBeLessThan(0.05);
+    }
+  });
+
   test("arrows, Space, Page keys, Home and End", async ({ page }) => {
     await open(page, "skills");
     for (const [key, panel] of [
