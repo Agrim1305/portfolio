@@ -24,8 +24,8 @@ Holds a 15% International Merit Scholarship.
 
 ## About
 
-The first line of the page, in his own words: "I build software people
-actually use, from the backend to the AI on top."
+The first line of the page, in his own words: "I build software that
+people use, from the backend to the AI on top."
 
 His focus is backend, distributed systems and AI engineering, and he is open
 to wider software roles. He likes building things real people end up using. His strongest project is Decision
