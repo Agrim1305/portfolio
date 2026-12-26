@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectRest, open, push, returning, settled } from "./visit";
+import { expectRest, open, press, push, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -36,7 +36,7 @@ test("the three buttons turn to their chapters, and each story opens and hands f
   }
   const read = page.getByRole("link", { name: "Read the story: Coaching" });
   await settled(read);
-  await read.click();
+  await press(read);
   const story = page.getByRole("dialog", { name: "Coaching" });
   await expect(story).toBeVisible();
   await expect(page).toHaveURL(/#story-coaching$/);

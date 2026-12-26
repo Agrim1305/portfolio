@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { home } from "./visit";
+import { home, tabKey } from "./visit";
 
 const cloud = (page: Page) => page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" });
 const pill = (page: Page) => page.locator("#dock-pill");
@@ -126,6 +126,8 @@ test.describe("hello", () => {
   });
 
   test("puts itself away after 8 seconds, but not while the pointer is on it", async ({ page, isMobile }) => {
+    // Every frame of those 20 seconds is drawn, and WebKit takes its time.
+    test.slow();
     await page.clock.install();
     await home(page);
     await dock(page);
@@ -158,9 +160,9 @@ test.describe("hello", () => {
     await dock(page);
     await expect(hello(page)).toBeVisible();
     await cloud(page).focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(page));
     await expect(hello(page).getByRole("button", { name: HELLO })).toBeFocused();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(page));
     await expect(hello(page).getByRole("button", { name: "Dismiss" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(hello(page)).toHaveCount(0);
@@ -171,7 +173,7 @@ test.describe("hello", () => {
     await dock(page);
     await expect(hello(page)).toBeVisible();
     await cloud(page).focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(page));
     await page.keyboard.press("Enter");
     await expect(chat(page)).toBeVisible();
     await expect(typing(page, isMobile)).toBeFocused();
@@ -296,6 +298,7 @@ test.describe("clicking Aris", () => {
 
   test("does the same in the corner, and the chat comes down there with him", async ({ page }) => {
     await home(page);
+    await expect(cloud(page)).toHaveCount(1);
     await cloud(page).click();
     await expect(chat(page)).toBeVisible();
     await dock(page);

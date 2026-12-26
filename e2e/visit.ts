@@ -29,12 +29,23 @@ export const settled = (target: Locator) =>
 
 const isChromium = (page: Page) => page.context().browser()!.browserType().name() === "chromium";
 
+/* Safari on a Mac tabs past links and buttons unless Option is held. */
+export const tabKey = (page: Page) => (!isChromium(page) && process.platform === "darwin" ? "Alt+Tab" : "Tab");
+
+/* Presses a button that should get focus back later. Safari never focuses one
+   for a click, so there it is pressed from the keyboard. */
+export async function press(target: Locator) {
+  if (isChromium(target.page())) return target.click();
+  await target.focus();
+  await target.press("Enter");
+}
+
 /* The home page at one of its addresses, with that section or room on screen. */
 export async function open(page: Page, id: string) {
   await page.goto(`/#${id}`);
   await expect(page.locator("html")).toHaveAttribute("data-at", id);
   // A room is still growing out of its window.
-  for (const room of await page.locator(".room").all()) await expect.poll(() => room.evaluate((el) => el.style.clipPath)).toBe("");
+  for (const room of await page.locator(".room").all()) await expect.poll(() => room.evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
   return page.locator(`#${id}`);
 }
 
@@ -99,13 +110,16 @@ export async function drag(page: Page, from: [number, number], to: [number, numb
 }
 
 /* A trackpad, as the browser hears it: one event a frame. Timed here, not
-   by the page, so a slow page gets them late, as it would for real. In
-   Chromium each is stamped with the moment it was due: if this process
-   stalls, the page must not see a pause no finger made. */
+   by the page, so a slow page gets them late, as it would for real. Each is
+   stamped with the moment it was due: if this process stalls, the page must
+   not see a pause no finger made. Only Chromium lets a test stamp a real one;
+   elsewhere the page gets the same events from a script. */
 export async function swipe(page: Page, deltas: number[]) {
   const { width, height } = page.viewportSize()!;
+  const at = { x: width / 2, y: height / 2 };
   const cdp = isChromium(page) ? await page.context().newCDPSession(page) : null;
-  if (!cdp) await page.mouse.move(width / 2, height / 2);
+  // The page's own clock, for the stamps.
+  const zero = cdp ? 0 : await page.evaluate(() => performance.now());
   const sent: Promise<unknown>[] = [];
   const start = Date.now();
   for (const [i, deltaY] of deltas.entries()) {
@@ -113,8 +127,15 @@ export async function swipe(page: Page, deltas: number[]) {
     if (due > Date.now()) await new Promise((r) => setTimeout(r, due - Date.now()));
     sent.push(
       cdp
-        ? cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: width / 2, y: height / 2, deltaX: 0, deltaY, timestamp: due / 1000 })
-        : page.mouse.wheel(0, deltaY),
+        ? cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...at, deltaX: 0, deltaY, timestamp: due / 1000 })
+        : page.evaluate(
+            ([x, y, deltaY, stamp]) => {
+              const e = new WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: x, clientY: y, deltaY });
+              Object.defineProperty(e, "timeStamp", { value: stamp });
+              document.elementFromPoint(x, y)!.dispatchEvent(e);
+            },
+            [at.x, at.y, deltaY, zero + i * 16] as const,
+          ),
     );
   }
   await Promise.all(sent);

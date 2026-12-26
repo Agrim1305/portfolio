@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mergerStory } from "../src/lib/stories";
-import { home, returning, settled } from "./visit";
+import { home, press, returning, settled, tabKey } from "./visit";
 
 /* "How I built it" opens a story in a window over the page. Each button is a
    link to the same story as a page of its own. */
@@ -14,7 +14,7 @@ const openMetaplay = async (page: Page) => {
   await page.goto("/#p-metaplay");
   await expect(page.locator("html")).toHaveAttribute("data-at", "p-metaplay");
   const link = page.getByRole("link", { name: "How I built it: MetaPlay" });
-  await link.click();
+  await press(link);
   const story = windowOf(page, "MetaPlay");
   await expect(story).toBeVisible();
   return { link, story };
@@ -53,7 +53,7 @@ test("Tab stays inside an open story", async ({ page, isMobile }) => {
   // A modal dialog's Tab order passes through the browser's own controls
   // (the body, to the page), never anything on the page behind.
   for (let i = 0; i < 30; i++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(page));
     expect(await story.evaluate((el) => el.contains(document.activeElement) || document.activeElement === document.body)).toBe(true);
   }
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { reactReady } from "./react-ready";
-import { returning } from "./visit";
+import { press, returning, tabKey } from "./visit";
 
 /* The top bar, the phone menu, and the sheet that comes up between
    sections. */
@@ -178,7 +178,7 @@ test.describe("the phone menu", () => {
     await page.goto("/");
     await openMenu(page);
     for (let i = 0; i < 12; i++) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tabKey(page));
       expect(await page.evaluate(() => {
         const el = document.activeElement!;
         return el === document.body || Boolean(el.closest("dialog"));
@@ -241,7 +241,7 @@ test.describe("the 30-second version", () => {
     await page.goto("/");
     const open = page.locator(".quick-open");
     await reactReady(open);
-    await open.click();
+    await press(open);
     await expect(quick(page)).toBeVisible();
     return open;
   }

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { OPENERS } from "../src/lib/written-answers";
-import { expectRest, home, returning, settled } from "./visit";
+import { expectRest, home, press, returning, settled } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -21,7 +21,8 @@ test("the cloud's eyes follow the cursor, a small share of the cloud at most", a
   // Hydrated: the cloud button has taken over from the hero's copy.
   await expect(page.locator("#hero-cloud .cloud")).toHaveCSS("visibility", "hidden");
   const eyes = page.locator("button.dock .cloud-eyes");
-  await page.mouse.move(1439, 899);
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.move(width - 1, height - 1);
   await expect.poll(() => eyes.evaluate((el) => getComputedStyle(el).translate)).toMatch(/^[12]\.?\d*% 2%$/);
   await page.mouse.move(0, 0);
   await expect.poll(() => eyes.evaluate((el) => getComputedStyle(el).translate)).toBe("-2.2% -2%");
@@ -556,7 +557,7 @@ test.describe("ask Agrim", () => {
   test("Escape and the close button return focus to whatever opened it", async ({ page }) => {
     await home(page);
     const question = page.locator("#top").getByRole("button", { name: "I'm hiring" });
-    await question.click();
+    await press(question);
     const chat = page.getByRole("dialog", { name: "Aris" });
     await expect(chat.getByRole("log")).toContainText(OPENERS[0].a);
     await page.keyboard.press("Escape");
@@ -565,7 +566,7 @@ test.describe("ask Agrim", () => {
 
     await page.evaluate(() => window.scrollTo(0, 2000));
     const launcher = page.locator("button.dock");
-    await launcher.click();
+    await press(launcher);
     await chat.getByRole("button", { name: "Minimise the chat" }).click();
     await expect(chat).toBeHidden();
     await expect(launcher).toBeFocused();

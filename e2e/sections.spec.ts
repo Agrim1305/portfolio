@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { leadProjects } from "../src/lib/sections";
-import { open, returning, settled } from "./visit";
+import { open, returning, settled, tabKey } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -94,7 +94,7 @@ test.describe("A room's buttons", () => {
     const links = page.locator("#p-metaplay .project-links").getByRole("link");
     await links.first().focus();
     for (const i of [1, 2]) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tabKey(page));
       await expect(links.nth(i)).toBeFocused();
       await expect(links.nth(i)).toHaveCSS("outline-style", "solid");
     }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { rooms, sections } from "../src/lib/sections";
-import { drag, expectRest, flick, home, open, push, readToEnd, returning, swipe } from "./visit";
+import { drag, expectRest, flick, home, open, push, readToEnd, returning, swipe, tabKey } from "./visit";
 
 /* The page of screens, driven with real input: wheel, touch and key events
    sent through the browser, not calls into the page. */
@@ -311,14 +311,14 @@ test.describe("keys and the browser's own ways to move", () => {
     await open(page, "certs");
     await page.getByRole("group", { name: "Certificates" }).getByRole("button").last().focus();
     const focused = () => page.evaluate(() => document.activeElement?.closest("section")?.id);
-    for (let i = 0; i < 6 && (await focused()) === "certs"; i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 6 && (await focused()) === "certs"; i++) await page.keyboard.press(tabKey(page));
     expect(await focused()).toBe("mentorship");
     await expectRest(page, "mentorship");
     // And what it reached is on screen, clear of Aris.
     const link = page.getByRole("link", { name: "See the certificate" });
     await expect(link).toBeFocused();
     await expect(link).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(`Shift+${tabKey(page)}`);
     await expectRest(page, "certs");
   });
 
@@ -366,7 +366,7 @@ test.describe("keys and the browser's own ways to move", () => {
 
 /* Every word on the page, whatever is hidden or cut off counted as missing. */
 async function expectOrdinary(page: Page) {
-  const bad = await page.evaluate(() => {
+  const bad = () => page.evaluate(() => {
     const out: string[] = [];
     document.querySelectorAll<HTMLElement>(".track > .page :is(h1, h2, h3, p, li, a)").forEach((el) => {
       if (getComputedStyle(el).display === "none" || el.closest("dialog, [aria-hidden]")) return;
@@ -378,7 +378,8 @@ async function expectOrdinary(page: Page) {
     });
     return out;
   });
-  expect(bad).toEqual([]);
+  // Polled: the last pieces fill in just after the page goes live.
+  await expect.poll(bad).toEqual([]);
   await expect(page.locator(".opening")).toBeHidden();
 }
 

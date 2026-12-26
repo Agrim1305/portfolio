@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { AI, PRINCIPLES, SECURITY } from "../src/lib/checks";
 import { METAPLAY, PROBLEMS } from "../src/lib/engineering";
-import { open as openRoom, returning } from "./visit";
+import { open as openRoom, press, returning, tabKey } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -41,7 +41,7 @@ test("the keyboard picks a problem and fixes it", async ({ page, isMobile }) => 
   test.skip(isMobile, "a keyboard is a desktop input");
   const lab = await open(page);
   await lab.getByRole("button", { name: "Slow" }).focus();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tabKey(page));
   await page.keyboard.press("Enter");
   await expect(lab.getByRole("status")).toContainText("10 seconds");
   await lab.getByRole("button", { name: "Fix it" }).focus();
@@ -83,7 +83,7 @@ test("under reduced motion it is a still picture of the end of each problem", as
 
 async function openWindow(page: Page) {
   const lab = await open(page);
-  await lab.getByRole("button", { name: "Security, AI and data" }).click();
+  await press(lab.getByRole("button", { name: "Security, AI and data" }));
   const sheet = page.getByRole("dialog", { name: "What I check" });
   await expect(sheet).toBeVisible();
   return sheet;

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/lib/sections";
 import { EXPLAIN, ON_SECTION } from "../src/lib/written-answers";
-import { home, open, returning } from "./visit";
+import { home, open, returning, tabKey } from "./visit";
 
 const offerOn = (id: string) => ON_SECTION[id].questions[0];
 // None without the room for it on these, nor on Work, whose own is offered in
@@ -201,7 +201,7 @@ test.describe("a question and its answer", () => {
     await expect(bubble(page)).toBeVisible();
     await expect(cloud(page)).toHaveAccessibleDescription(offerOn("experience").q);
     // Tab goes from the cloud into its question, and the tooltip stays.
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(page));
     await expect(bubble(page).getByRole("button", { name: offerOn("experience").q })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(bubble(page)).toBeHidden();

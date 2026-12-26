@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { home, returning } from "./visit";
+import { home, returning, tabKey } from "./visit";
 
 const skip = (page: Page) => page.getByRole("link", { name: "Skip to the main content" });
 
@@ -8,12 +8,12 @@ test.beforeEach(({ page }) => returning(page));
 // The first Tab stop shows the link; Enter puts the next Tab past the top bar.
 async function skips(page: Page) {
   await expect(skip(page)).not.toBeInViewport();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tabKey(page));
   await expect(skip(page)).toBeFocused();
   await expect(skip(page)).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Enter");
   await expect(skip(page)).not.toBeInViewport();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tabKey(page));
   await expect(page.locator("main :focus")).toHaveCount(1);
 }
 
