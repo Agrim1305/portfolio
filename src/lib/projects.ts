@@ -123,7 +123,7 @@ export type Project = Star & {
    A test parked with `test.fixme` runs nowhere, so it does not count either.
    Aris's card and story, his notes, and What I can do quote it; update it here
    when the suite changes. */
-export const E2E_TESTS = 307;
+export const E2E_TESTS = 341;
 
 export const projects: Project[] = [
   {
