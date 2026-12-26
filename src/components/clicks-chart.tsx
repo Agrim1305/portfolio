@@ -21,13 +21,13 @@ export function ClicksChart({ clicks, large = false }: { clicks: Growth["clicks"
       role="img"
       aria-label={`Clicks from Google Search in the 28 days before each date: ${clicks.map((c) => `${c.date}, ${c.clicks}`).join("; ")}.`}
     >
-      <path d={`M${pad.left} ${base}H${width - pad.right}`} stroke="#c9d3e6" strokeWidth={1.5} />
-      <path d={`${line}V${base}H${pad.left}Z`} fill="#dfe8fb" data-area />
+      <path d={`M${pad.left} ${base}H${width - pad.right}`} stroke="#34363e" strokeWidth={1.5} />
+      <path d={`${line}V${base}H${pad.left}Z`} fill="#542711" data-area />
       <path
         d={line}
         pathLength={1}
         fill="none"
-        stroke="#2257c9"
+        stroke="#ff7d39"
         strokeWidth={large ? 4 : 3.5}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -36,13 +36,13 @@ export function ClicksChart({ clicks, large = false }: { clicks: Growth["clicks"
       {points.map(({ date, clicks, x, y }, i) => {
         const end = i === 0 || i === last;
         return (
-          <g key={date} fill="#12316f">
+          <g key={date} fill="#f4f4f6">
             <circle
               cx={x}
               cy={y}
               r={end ? (large ? 7 : 5.5) : large ? 5 : 3}
-              fill={end ? undefined : "#fff"}
-              stroke="#2257c9"
+              fill={end ? undefined : "#0b0c0f"}
+              stroke="#ff7d39"
               strokeWidth={end ? 0 : 2.5}
             />
             {(large || end) && (
@@ -55,7 +55,7 @@ export function ClicksChart({ clicks, large = false }: { clicks: Growth["clicks"
                   y={height - (large ? 12 : 6)}
                   textAnchor={i || large ? "middle" : "start"}
                   fontSize={large ? 16 : 14}
-                  fill="#44536f"
+                  fill="#b3b5be"
                 >
                   {date}
                 </text>

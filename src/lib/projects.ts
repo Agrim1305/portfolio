@@ -420,7 +420,7 @@ export const projects: Project[] = [
     },
     screen: {
       line: "A video player that shares out its work, so it runs faster.",
-      number: { value: "3.7x", label: "faster, with not one frame changed" },
+      number: { value: "3.7x", label: "faster on an 8-core benchmark" },
     },
     status: "Java · 2026",
     period: "Oct 2026",
@@ -514,7 +514,7 @@ export const projects: Project[] = [
     },
     screen: {
       line: "I brought a dead university project back, and kept it alive.",
-      number: { value: "0 of 1,200", label: "fake sign-ins got through, so accounts stay safe" },
+      number: { value: "0 of 1,200", label: "fake sign-ins got through" },
     },
     status: "Live · Built 2025, deployed 2026",
     period: "Mar 2025 to Jun 2025, deployed to production Jun 2026",

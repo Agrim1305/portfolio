@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { loadKnowledgeBase } from "../src/lib/aris.ts";
 import { engineeringAsKnowledge } from "../src/lib/engineering.ts";
 import { projectAsKnowledge, projects } from "../src/lib/projects.ts";
-import { moreProjects, sections } from "../src/lib/sections.ts";
+import { sections } from "../src/lib/sections.ts";
 import { GENERAL, ON_SECTION, OPENERS } from "../src/lib/written-answers.ts";
 
 const kb = loadKnowledgeBase();
@@ -25,18 +25,18 @@ const project = (slug: string) => {
 };
 
 const NOTES: Record<string, string> = {
+  work: "",
   experience: part("### AI Software Engineering Intern, Viemo Capital"),
   "p-decision-guard": project("decision-guard"),
-  "p-metaplay": project("metaplay"),
+  "p-metaplay": `${project("metaplay")} ${engineeringAsKnowledge()}`,
   "p-pathfinder": project("pathfinder"),
   "p-adelaide-rising-stars": part("## About"),
-  more: `${moreProjects.length} ${moreProjects.map((p) => project(p.slug)).join("\n")}`,
-  checks: `5 ${engineeringAsKnowledge()} ${project("concurrent-video-player")}`,
   skills: "3", // the three it goes on to name
   certs: part("## Certifications"),
   mentorship: part("## Mentorship"),
   court: part("### President, Adelaide University Tennis Club") + part("### Tennis Coach"),
   about: part("## Identity & Status"),
+  how: "",
   contact: part("## Contact"),
 };
 

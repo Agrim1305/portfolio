@@ -5,12 +5,12 @@ import { Pause, Play } from "lucide-react";
 import { arisReacts } from "@/components/cloud";
 import { ChecksWindow } from "@/components/checks-window";
 import { Choices } from "@/components/demo-parts";
-import { Page } from "@/components/frame/page";
 import { Out } from "@/components/story";
 import { METAPLAY, PROBLEMS } from "@/lib/engineering";
 import { runTraffic } from "@/lib/traffic";
 
-/* Pick a problem, watch it happen, then fix it. */
+/* Pick a problem, watch it happen, then fix it. Inside MetaPlay, whose
+   problems they are. */
 export function Engineering() {
   const [at, setAt] = useState(0);
   const [fixed, setFixed] = useState(false);
@@ -41,10 +41,12 @@ export function Engineering() {
   }
 
   return (
-    <Page id="checks" title="How I engineer">
+    <section className="lab" aria-labelledby="lab-title">
+      <div className="page-body">
+      <h2 id="lab-title">What broke, and how I fixed it</h2>
       <i ref={light} className="lab-light" data-on={fixed || undefined} />
       <p className="lab-intro">
-        Pick a problem from my own app. Watch it happen, then fix it. I measured each one on my laptop, on a copy of the
+        Pick a problem. Watch it happen, then fix it. I measured each one on my laptop, on a copy of the
         live setup.
       </p>
       <Choices label="Problems" names={PROBLEMS.map((p) => p.name)} chosen={at} onChoose={(i) => show(i, false)} className="lab-tabs" />
@@ -81,6 +83,7 @@ export function Engineering() {
         <Out href={METAPLAY + problem.notes}>Read my notes</Out>
         <ChecksWindow />
       </div>
-    </Page>
+      </div>
+    </section>
   );
 }

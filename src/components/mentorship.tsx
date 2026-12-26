@@ -1,11 +1,12 @@
 import Image from "next/image";
 import { Page } from "@/components/frame/page";
+import { Seen } from "@/components/seen";
 import { Out } from "@/components/story";
 
 const HABITS = [
-  { habit: "I think out loud.", why: "Every step, not only the answer." },
-  { habit: "I expect the follow-up.", why: "The second question is part of it." },
-  { habit: "I write for the reader.", why: "One resume, one role." },
+  { habit: "I show my thinking.", why: "I say each step out loud, not only the answer." },
+  { habit: "I expect the next question.", why: "A follow-up is part of the answer, so I prepare for it." },
+  { habit: "I choose work on purpose.", why: "I pick what to build by where I want to be in a few years." },
 ];
 
 const FACTS = [
@@ -25,14 +26,14 @@ const FACTS = [
 
 export function Mentorship() {
   return (
-    <Page id="mentorship" title="Fourteen hours with a mentor from Google.">
+    <Page id="mentorship" title="What I learned from a mentor at Google.">
       <div className="office">
-        <Image src="/images/scenes/office.svg" alt="" fill unoptimized />
+        <Image src="/images/scenes/office.svg" alt="" fill unoptimized loading="eager" />
       </div>
       <p className="mentor-intro">
-        My university matched me with Bart, an analyst at Google Threat Intelligence. Three habits stayed with me.
+        My university matched me with Bart, an analyst at Google Threat Intelligence. These habits come from him.
       </p>
-      <div className="bento">
+      <Seen className="bento">
         <figure>
           <Image
             src="/images/google/09-with-bart.webp"
@@ -58,17 +59,20 @@ export function Mentorship() {
             sizes="(min-width: 921px) 29vw, 100vw"
           />
         </figure>
-      </div>
-      <dl className="mentor-facts">
+      </Seen>
+      <Seen as="dl" className="mentor-facts">
         {FACTS.map(({ fact, detail }) => (
           <div key={fact}>
             <dt>{fact}</dt>
             <dd>{detail}</dd>
           </div>
         ))}
-      </dl>
+      </Seen>
       <p className="mentor-end">
-        More than a year later, we still talk.
+        <span>
+          More than a year later, Bart still guides me in my career, and many of my engineering habits come from
+          our talks.
+        </span>
         <Out href="https://www.linkedin.com/feed/update/urn:li:activity:7376092779933835264/" className="pill">
           See the certificate
         </Out>

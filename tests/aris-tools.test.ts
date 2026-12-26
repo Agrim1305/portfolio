@@ -194,7 +194,7 @@ test("show_section sends one action holding a listed section's id", async () => 
   assert.deepEqual(logs, ['Aris tool: show_section section="contact" allowed step=1']);
 
   // Old addresses, a project's slug and an object's own keys are not sections.
-  for (const section of ["story-president", "work", "metaplay", "#contact", "Contact", "__proto__", "", null, 3, ["contact"]]) {
+  for (const section of ["story-president", "metaplay", "#contact", "Contact", "__proto__", "", null, 3, ["contact"]]) {
     const outcome = runTool("show_section", { section });
     assert.deepEqual([outcome.is_error, outcome.action], [true, undefined], String(section));
     assert.equal(listedSection(section), undefined, String(section));

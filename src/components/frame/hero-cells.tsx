@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { dijkstra, hills, mix, seeded, smooth } from "@/lib/cells";
 
 /* The first screen's background: Dijkstra's search spreading over uneven
    ground, reaching the cheap cells first. A click on an empty part of the
@@ -10,86 +11,19 @@ import { Pause, Play } from "lucide-react";
    motion. */
 
 const CELL = 24;
-const GROUND = [15, 31, 74];
+const GROUND = [23, 25, 29];
 const RAMP = [
-  [16, 39, 95],
-  [22, 54, 127],
-  [29, 74, 168],
-  [42, 99, 208],
-  [75, 134, 238],
-  [143, 184, 251],
+  [27, 29, 34],
+  [33, 35, 40],
+  [43, 45, 52],
+  [57, 59, 67],
+  [84, 87, 96],
+  [255, 125, 57],
 ];
 // How long one search takes to cross, and when the next one starts.
 const CROSS_MS = 4200;
 const AGAIN_MS = 11_500;
 const FRAME_MS = 40;
-
-const clamp = (n: number) => Math.max(0, Math.min(1, n));
-const smooth = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
-const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-
-function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/* Smooth hills between random heights, the same on every visit. */
-function hills(x: number, y: number, seed: number) {
-  const height = (i: number, k: number) => seeded(i * 374761393 + k * 668265263 + seed * 69069)();
-  const i = Math.floor(x);
-  const k = Math.floor(y);
-  const u = smooth(x - i);
-  const v = smooth(y - k);
-  const top = height(i, k) + (height(i + 1, k) - height(i, k)) * u;
-  const bottom = height(i, k + 1) + (height(i + 1, k + 1) - height(i, k + 1)) * u;
-  return top + (bottom - top) * v;
-}
-
-/* The cost of the cheapest way from `start` to every cell. */
-function dijkstra(cost: Float64Array, columns: number, start: number) {
-  const distance = new Float64Array(cost.length).fill(Infinity);
-  distance[start] = 0;
-  // A binary heap of [distance, cell].
-  const heap: [number, number][] = [[0, start]];
-  const swap = (a: number, b: number) => ([heap[a], heap[b]] = [heap[b], heap[a]]);
-  while (heap.length) {
-    const [reached, cell] = heap[0];
-    const last = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
-      for (let i = 0; ; ) {
-        let child = 2 * i + 1;
-        if (child >= heap.length) break;
-        if (child + 1 < heap.length && heap[child + 1][0] < heap[child][0]) child++;
-        if (heap[i][0] <= heap[child][0]) break;
-        swap(i, child);
-        i = child;
-      }
-    }
-    if (reached > distance[cell]) continue;
-    const column = cell % columns;
-    for (const near of [
-      column + 1 < columns ? cell + 1 : -1,
-      column > 0 ? cell - 1 : -1,
-      cell + columns,
-      cell - columns,
-    ]) {
-      if (near < 0 || near >= cost.length || reached + cost[near] >= distance[near]) continue;
-      distance[near] = reached + cost[near];
-      let i = heap.push([distance[near], near]) - 1;
-      while (i && heap[(i - 1) >> 1][0] > heap[i][0]) {
-        swap(i, (i - 1) >> 1);
-        i = (i - 1) >> 1;
-      }
-    }
-  }
-  return distance;
-}
 
 function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
   const paint = canvas.getContext("2d");
@@ -130,7 +64,7 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
   }
 
   function draw(ms: number) {
-    paint!.fillStyle = "#0a1230";
+    paint!.fillStyle = "#0b0c0f";
     paint!.fillRect(0, 0, width, height);
     const front = (ms / CROSS_MS) * across;
     for (let i = 0; i < cost.length; i++) {
@@ -139,8 +73,8 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
       // Quiet under the words, stronger where nothing is written.
       const strength =
         width > 920
-          ? 0.3 + 0.7 * smooth(((column / columns) * 0.7 + (row / rows) * 0.5 - 0.42) / 0.5)
-          : 0.3 + 0.45 * smooth((row / rows - 0.45) / 0.4);
+          ? 0.2 + 0.8 * smooth(((column / columns) * 0.7 + (row / rows) * 0.5 - 0.46) / 0.46)
+          : 0.2 + 0.6 * smooth((row / rows - 0.72) / 0.22);
       let colour = mix(GROUND, RAMP[0], Math.min(1, cost[i] / 8));
       let alpha = 0.55;
       if (distance[i] <= front) {

@@ -1,8 +1,8 @@
 import { OPENING_EVENT, STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
 
 /* The opening, about three seconds, once a visit: Aris wakes on a pale
-   screen, looks around, and the page opens out from him while he glides to
-   his place on the chat box.
+   screen, looks around, and grows until he is the whole screen; the page
+   opens inside him, in his own shape, and he lands on the chat box.
 
    It is part of the page itself, sent as text in the head and never imported,
    so it needs no download and doesn't wait for React. That is what lets it
@@ -17,6 +17,7 @@ function opening() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const find = (selector: string) => layer.querySelector<HTMLElement>(selector)!;
   const sheet = find(".opening-sheet");
+  const wash = find(".opening-wash");
   const aris = find(".opening-aris");
   const cloud = find("svg");
   const eyes = layer.querySelectorAll("rect");
@@ -55,6 +56,8 @@ function opening() {
     letters.replaceChildren();
     letters.removeAttribute("style");
     sheet.removeAttribute("style");
+    wash.removeAttribute("style");
+    find("path").removeAttribute("style");
     delete root.dataset.boot;
     skips.forEach((type) => removeEventListener(type, skip, true));
     removeEventListener("resize", finish);
@@ -136,40 +139,65 @@ function opening() {
     return rest();
   }
 
-  /* The page opens around him as he glides to his place. Measured only now,
-     so the fonts have had the first half to arrive. */
+  /* His outline, `scale` times its drawn size, around a point. */
+  const outline = find("path").getAttribute("d")!;
+  const cloudAt = (x: number, y: number, scale: number) => {
+    let across = false;
+    return outline.replace(/-?[\d.]+/g, (n) =>
+      ((across = !across) ? x + (Number(n) - 197.5) * scale : y + (Number(n) - 170) * scale).toFixed(1),
+    );
+  };
+
+  /* He grows over the screen, and the page opens inside him a moment behind.
+     Measured only now, so the fonts have had the first half to arrive. */
   function reveal() {
     if (over) return;
     spell(document.querySelector<HTMLElement>("#top h1")!);
     const from = aris.getBoundingClientRect();
     const to = document.querySelector("#hero-cloud")!.getBoundingClientRect();
-    const add = { composite: "add" } as const;
-    move([cloud], { scale: "1 1" }, 0, 400, "cubic-bezier(0.333, 1.667, 0.667, 1)");
-    move([aris], { translate: ["0 0", `${to.left - from.left}px 0`] }, 140, 850, IN_OUT, add);
-    move([aris], { translate: ["0 0", `0 ${to.top - from.top}px`] }, 140, 850, "cubic-bezier(0.76, 0, 0.24, 1)", add);
-    move([aris], { scale: `${to.width / from.width}` }, 140, 850, IN_OUT);
-    move(eyes, { scale: "1 1" }, 690, 200);
+    const [x, y] = [from.left + from.width / 2, from.top + from.height / 2];
+    // A breath in, eyes wide, before he goes.
+    move([cloud], { scale: "0.92 0.92" }, 0, 190);
+    move(eyes, { scale: "1.1 1.1" }, 0, 190);
+    move(eyes, { scale: "0 0" }, 300, 220, IN_OUT);
+    // Then he is back, small, on the chat box.
+    const small = to.width / from.width;
+    const home = `calc(-50% + ${to.left - from.left}px) calc(-50% + ${to.top - from.top}px)`;
+    move([aris], { translate: [home, home], scale: ["0", `${small}`] }, 1080, 620, "cubic-bezier(0.3, 1.7, 0.5, 1)");
+    move(eyes, { scale: "1 1" }, 1100, 200);
+    move([cloud], { scale: "1 1" }, 1000, 60);
     // The name, letter by letter, then the rest.
     const enter = { fill: "backwards" } as const;
-    const hidden = { opacity: 0, filter: "blur(6px)", translate: "0 40%" };
-    [...letters.children].forEach((el, i) => move([el], { ...hidden, offset: 0 }, 260 + i * 34, 650, OUT, enter));
+    const hidden = { opacity: 0, filter: "blur(14px)", translate: "0 60%", scale: "0.86" };
+    [...letters.children].forEach((el, i) => move([el], { ...hidden, offset: 0 }, 640 + i * 38, 800, OUT, enter));
     document
       .querySelectorAll("#top [data-enter]")
-      .forEach((el, i) => move([el], { opacity: 0, translate: "0 9px", offset: 0 }, 590 + i * 50, 450, OUT, enter));
-    move(document.querySelectorAll(".nav"), { translate: "0 -160%", offset: 0 }, 640, 500, OUT, enter);
-    move(document.querySelectorAll(".next-button"), { opacity: 0, offset: 0 }, 840, 400, OUT, enter);
+      .forEach((el, i) =>
+        move([el], { opacity: 0, translate: "0 22px", filter: "blur(8px)", offset: 0 }, 900 + i * 65, 600, OUT, enter),
+      );
+    move(document.querySelectorAll(".nav"), { translate: "0 -160%", offset: 0 }, 980, 600, OUT, enter);
+    move(document.querySelectorAll(".next-button"), { opacity: 0, offset: 0 }, 1200, 400, OUT, enter);
 
-    const reach = Math.hypot(innerWidth, innerHeight) + 60;
+    const first = (from.width / 395) * 0.92;
+    const full = Math.hypot(innerWidth, innerHeight) / 175;
+    // Steady to the eye: each moment the same share bigger than the last.
+    const size = (t: number, least: number) => {
+      const c = Math.max(0, Math.min(1, t));
+      return least * (full / least) ** (c < 0.5 ? 2 * c * c : 1 - (2 - 2 * c) ** 2 / 2);
+    };
+    const screen = `M0 0H${innerWidth}V${innerHeight}H0Z`;
     let start = 0;
     const open = (now: number) => {
       if (over) return;
       start ||= now;
-      const t = Math.min(1, (now - start) / 1050);
-      const r = reach * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-      const box = aris.getBoundingClientRect();
-      const at = `${box.left + box.width / 2}px ${box.top + box.height / 2}px`;
-      sheet.style.maskImage = `radial-gradient(circle at ${at}, transparent ${r}px, #000 ${r + 1.5}px)`;
-      if (t < 1) requestAnimationFrame(open);
+      const ms = now - start;
+      const hole = ms < 500 ? "" : cloudAt(x, y, size((ms - 500) / 840, 0.09));
+      wash.style.visibility = ms < 170 ? "" : "visible";
+      wash.style.clipPath = `path(evenodd, "${cloudAt(x, y, size((ms - 170) / 760, first))}${hole}")`;
+      sheet.style.clipPath = `path(evenodd, "${screen}${hole}")`;
+      find("path").style.opacity = ms >= 170 && ms < 1140 ? "0" : "";
+      if (ms < 1350) requestAnimationFrame(open);
+      else sheet.style.display = wash.style.display = "none";
     };
     requestAnimationFrame(open);
     return rest();

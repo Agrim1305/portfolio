@@ -8,9 +8,9 @@ const EMAIL = "agrimsh22@gmail.com";
 
 export function Contact() {
   return (
-    <Page id="contact" title="I'm looking for a team to build with.">
+    <Page id="contact" title="Let’s talk about what you’re building.">
       <Image src="/images/scenes/wave.svg" alt="" width={84} height={84} unoptimized className="contact-wave" />
-      <p>An early-career software role, or a freelance project. I read every email.</p>
+      <p>I’m a software engineer focused on backend and AI. If I could be useful to your team or your project, I’d love to get in touch.</p>
       <div className="contact-row">
         <div className="contact-email">
           <a href={`mailto:${EMAIL}`}>

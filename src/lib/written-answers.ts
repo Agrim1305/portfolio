@@ -31,6 +31,16 @@ const [before, now] = [clicks[0], clicks.at(-1)!].map(
 const NUMBER = ".project-number";
 
 export const ON_SECTION: Record<string, OnSection> = {
+  work: {
+    tip: "Drag it",
+    simple: "Every window is one thing he built. The chart in it shows where its number comes from. Step inside for the whole story.",
+    questions: [
+      {
+        q: "What kind of work does he want?",
+        a: "Backend, distributed systems and AI engineering, at an early-career level. The first windows are the closest to that.",
+      },
+    ],
+  },
   experience: {
     simple:
       "Picture a meeting. Someone asks what was decided about the launch, and 1.9 seconds later a voice answers out loud. Agrim built that assistant during his internship. It also keeps the notes.",
@@ -73,6 +83,10 @@ export const ON_SECTION: Record<string, OnSection> = {
         q: "Why does keeping it live matter?",
         a: "The course ended and the project went offline. He came back to it alone, fixed it, and has kept it going through two forced hosting moves.",
       },
+      {
+        q: "What hole did he find?",
+        a: "Send one sign-in twice at the same moment, and both copies got in, 20 times out of 20. He guessed it would happen, wrote the test that proved it, then fixed it. After that it was 0 of 20.",
+      },
     ],
   },
   "p-pathfinder": {
@@ -104,49 +118,15 @@ export const ON_SECTION: Record<string, OnSection> = {
       { q: "What did the numbers teach him?", a: next },
     ],
   },
-  more: {
-    tip: "One of these is me",
-    simple:
-      "Three more projects: me, a flood map for a Pacific island made in 44 hours, and a video player that runs 3.7 times faster than the original.",
-    questions: [
-      {
-        q: "Who built you?",
-        a: "Agrim did. I am told to answer only from his notes, and to say so when something is not in there. I can still mix things up, so check anything important with him.",
-        point: ".more > li:first-child h3",
-      },
-      {
-        q: "What is the flood map for?",
-        a: "A village council deciding where to rebuild can drag the year and see what the sea could cover, up to 2100.",
-      },
-    ],
-  },
-  checks: {
-    simple:
-      "These are five real problems from his own app. Pick one, watch it go wrong, then press Fix it to see what he did. The numbers come from tests on his laptop, not from live traffic.",
-    questions: [
-      {
-        q: "Why move the database?",
-        a: "The app is in Singapore and its database is in Sydney, and the last step of a sign-in makes six trips between them. Side by side, that step took 0.017 seconds in his tests, down from 0.65. He has not moved it yet.",
-      },
-      {
-        q: "What hole did he find?",
-        a: "Send one sign-in twice at the same moment, and both copies got in, 20 times out of 20. He guessed it would happen, wrote the test that proved it, then fixed it. After that it was 0 of 20.",
-      },
-      {
-        q: "How does he use AI?",
-        a: "As a helper he checks. He reviews and tests every change himself. On his video player, 0 of 72 frames came out different after the rewrite.",
-      },
-    ],
-  },
   skills: {
-    tip: "Try each one",
+    tip: "Move the sliders",
     simple:
-      "Each line is something he can do. The card beside it lets you try it, and its Code tab shows his real code, with a link to GitHub.",
+      "Each line is a kind of work he does, starting with the backend. The chart beside it shows the idea, worked out live as you change it.",
     questions: [
       {
         q: "Where can I see his AI work?",
         a: "In three places: the Viemo assistant, Decision Guard and me. We all work from facts we are given.",
-        point: ".skills-lines > li:nth-child(2) h3",
+        point: ".skills-lines > li:nth-child(3) h3",
       },
     ],
   },
@@ -164,7 +144,7 @@ export const ON_SECTION: Record<string, OnSection> = {
   },
   mentorship: {
     simple:
-      "His university paired him with an analyst at Google for fourteen hours of one-on-one mentoring. He came away with habits he still uses.",
+      "His university paired him with an analyst at Google for fourteen hours of one-on-one mentoring. His mentor, Bart, still guides him in his career today.",
     questions: [
       {
         q: "What is a mock loop?",
@@ -185,14 +165,28 @@ export const ON_SECTION: Record<string, OnSection> = {
     ],
   },
   about: {
-    tip: "Press a step",
     simple:
       "He has just finished a Computer Science degree in AI. He wants an early-career software role, takes freelance work, and can start now.",
     questions: [
       {
         q: "When can he start?",
         a: "Now. His degree is done, he has full working rights in Australia, and he is happy to relocate.",
-        point: ".about-facts > div:nth-child(3)",
+        point: ".about-facts > div:nth-child(2)",
+      },
+    ],
+  },
+  how: {
+    simple:
+      "It follows a real bug in his own sign-in code: he guessed it was there, proved it, found the cause, fixed it, and made sure it stays fixed.",
+    questions: [
+      {
+        q: "What was the bug, in plain words?",
+        a: "A sign-in code is like a ticket: use it, and it is gone. But if a pair of requests came at the same moment, both got in, because each looked at the ticket before the other had torn it up. Now looking and tearing happen together.",
+        point: ".how-steps > :nth-child(3) h3",
+      },
+      {
+        q: "How does he use AI?",
+        a: "As a helper he checks. He reviews and tests every change himself.",
       },
     ],
   },
@@ -236,3 +230,21 @@ export const GENERAL: Written[] = [
     a: "A graduate software engineering role where AI does real work inside a product people use, on a team with more scale than he has had so far.",
   },
 ];
+
+/* What he offers inside a story: the questions of its own section, or these
+   for the ones that have none. */
+const IN_STORY: Record<string, Written[]> = {
+  internship: ON_SECTION.experience.questions,
+  president: ON_SECTION.court.questions,
+  coaching: ON_SECTION.court.questions,
+  "pacific-village-explorer": [
+    {
+      q: "What is the flood map for?",
+      a: "A village council deciding where to rebuild can drag the year and see what the sea could cover, up to 2100.",
+    },
+  ],
+  "concurrent-video-player": [
+    { q: "How do we know the picture is the same?", a: "He compared 72 frames from the old player and the new one. None of them differed." },
+  ],
+};
+export const storyQuestions = (id: string) => IN_STORY[id] ?? ON_SECTION[`p-${id}`]?.questions ?? GENERAL;

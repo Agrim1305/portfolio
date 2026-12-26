@@ -3,7 +3,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { arisReacts } from "@/components/cloud";
-import { isPlainClick, useGoTo } from "@/components/frame/page-cover";
 import { AppScreens, Choices, ScreenShot } from "@/components/demo-parts";
 import { PACE } from "@/lib/pace";
 import { CHECKS, createSignIn, REFUSALS, toHex, type Attack, type Signed, type Verdict } from "@/lib/passkey";
@@ -222,7 +221,6 @@ const KINDS = [
 ];
 
 function Proof() {
-  const goTo = useGoTo();
   return (
     <>
       <p className="proof-total">
@@ -248,18 +246,7 @@ function Proof() {
         ))}
       </div>
       <p className="demo-note">
-        It only covers the attacks I wrote. They also found a real hole, which I fixed. That story is under{" "}
-        <a
-          href="#checks"
-          onClick={(e) => {
-            if (!isPlainClick(e)) return;
-            e.preventDefault();
-            goTo("checks");
-          }}
-        >
-          How I engineer
-        </a>
-        .
+        It only covers the attacks I wrote. They also found a real hole, which I fixed. That story is further down this page.
       </p>
     </>
   );

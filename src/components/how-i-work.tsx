@@ -1,170 +1,171 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment } from "react";
 import { Out } from "@/components/story";
 import { METAPLAY } from "@/lib/engineering";
-import { bringUp } from "@/lib/step-scroll";
+import { sections } from "@/lib/sections";
+import { turn, useView } from "@/lib/step-scroll";
 
 const REPO = "https://github.com/Agrim1305/Metaplay";
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/* One real feature, MetaPlay's passkey sign-in, from idea to live. Every line
-   is in the file or page its step links to. */
-const STEPS: { name: string; line: string; evidence: React.ReactNode; link: string; href: string }[] = [
-  {
-    name: "Plan",
-    line: "I write down what could go wrong before I write code.",
-    evidence: (
-      <>
-        <blockquote>&ldquo;I expect both requests to return 200 in at least 15 of 20 trials.&rdquo;</blockquote>
-        <p>My prediction, saved before I ran the test. The real answer was 20 of 20.</p>
-      </>
-    ),
-    link: "Read my notes",
-    href: `${METAPLAY}docs/passkeys/decisions-log.md`,
-  },
-  {
-    name: "Design",
-    line: "I compare the options and write down why I chose one.",
-    evidence: (
-      <Pairs
-        pairs={[
-          ["Code by text message", "A fake site can steal it"],
-          ["Code from an app", "A fake site can steal it"],
-          ["Passkey", "Does not work on a fake site"],
-        ]}
-        chosen={2}
-      />
-    ),
-    link: "Read the design",
-    href: `${METAPLAY}docs/passkeys/README.md`,
-  },
-  {
-    name: "Build",
-    line: "I work on small branches, with one job in each.",
-    evidence: (
-      <>
-        <Pairs
-          pairs={[
-            ["Passkey sign-in", "#6"],
-            ["Checks for each sign-in", "#7"],
-            ["Safer logs and database link", "#10"],
-          ]}
-        />
-        <p>12 pull requests merged so far. The main copy stays working.</p>
-      </>
-    ),
-    link: "See them all",
-    href: `${REPO}/pulls?q=is%3Apr+is%3Amerged`,
-  },
-  {
-    name: "Test",
-    line: "I try to break it before anyone else can.",
-    evidence: (
-      <dl className="work-numbers">
-        <div>
-          <dt>attacks got in</dt>
-          <dd>0 of 1,200</dd>
-        </div>
-        <div>
-          <dt>double sign-ins, out of 20, after I fixed what the test found</dt>
-          <dd>20 to 0</dd>
-        </div>
-      </dl>
-    ),
-    link: "See the attacks",
-    href: `${METAPLAY}test/passkeys.attacks.check.js`,
-  },
-  {
-    name: "Ship",
-    line: "A machine runs every check on each change, so I cannot forget one.",
-    evidence: (
-      <Pairs
-        pairs={[
-          ["Server tests, on a real database", "Every change"],
-          ["The same tests, with shared storage", "Every change"],
-          ["A real browser signs in", "Every change"],
-        ]}
-      />
-    ),
-    link: "See the runs",
-    href: `${REPO}/actions`,
-  },
-  {
-    name: "Look after it",
-    line: "I keep it running, and I write down what I learn.",
-    evidence: (
-      <Pairs
-        pairs={[
-          ["Checked from outside", "Every 5 minutes"],
-          ["Moved hosting", "Twice"],
-          ["First live", "June 2026"],
-        ]}
-      />
-    ),
-    link: "Read what I learned",
-    href: `${METAPLAY}docs/migration-postmortem.md`,
-  },
-];
-
-function Pairs({ pairs, chosen }: { pairs: [string, string][]; chosen?: number }) {
+/* Twenty tries, the ones where one passkey signed in twice picked out. */
+function Tries({ bad, guess }: { bad: number; guess?: number }) {
   return (
-    <dl className="work-pairs">
-      {pairs.map(([what, value], i) => (
-        <div key={what} data-chosen={i === chosen || undefined}>
-          <dt>{what}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <div className="how-tries" role="img" aria-label={`${bad} of 20 tries signed in twice`}>
+        {range(20).map((i) => (
+          <i key={i} data-bad={i < bad || undefined} data-guess={i + 1 === guess || undefined} style={{ "--i": i } as React.CSSProperties} />
+        ))}
+      </div>
+      <p className="how-count">
+        <b>{bad} of 20</b> signed in twice
+      </p>
+    </>
   );
 }
 
-export function HowIWork() {
-  const [at, setAt] = useState(0);
-  const step = STEPS[at];
-  return (
-    <div className="work">
-      <div className="work-head">
-        <h3>How I work</h3>
-        <p>One real feature, from idea to live: signing in to MetaPlay without a password.</p>
-      </div>
-      <div role="group" aria-label="Steps" className="work-steps">
-        {STEPS.map(({ name }, i) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={i === at}
-            data-done={i < at || undefined}
-            onClick={(e) => {
-              setAt(i);
-              const row = e.currentTarget.parentElement!;
-              bringUp(row.nextElementSibling, row);
-              // On a phone the steps are a row wider than the screen. Only a
-              // tap glides: focus from the keyboard scrolls the row too, and
-              // would leave a glide half-way.
-              row.scrollTo({
-                left: e.currentTarget.offsetLeft - (row.clientWidth - e.currentTarget.offsetWidth) / 2,
-                behavior: e.detail && "step" in document.documentElement.dataset ? "smooth" : "auto",
-              });
-            }}
-          >
-            <span aria-hidden>{i + 1}</span>
-            {name}
-          </button>
+/* What two requests did, moment by moment. */
+const RACE = [
+  ["Reads the code", "Reads the code"],
+  ["Checks it: fine", "Checks it: fine"],
+  ["Crosses it off", "Crosses it off"],
+  ["Signed in", "Signed in too"],
+];
+const DIFF: [kind: "-" | "+", line: string][] = [
+  ["-", "const saved = req.session[key];"],
+  ["-", "delete req.session[key];"],
+  ["+", "DELETE FROM Passkey_Challenges"],
+  ["+", " WHERE Challenge = $1 AND Purpose = $2"],
+  ["+", ' RETURNING Expires_At > NOW() AS "fresh"'],
+];
+
+/* One real bug in MetaPlay's sign-in, told as an engineer would file it: each
+   step says what I do, in plain words, beside the evidence that I did it. All
+   of it is in the file its step links to. */
+const STEPS = [
+  {
+    name: "Guess",
+    says: "I write my guess down before I test it.",
+    text: "Could one sign-in code be used twice, if two requests arrive at the same moment? I thought so: at least 15 times in 20.",
+    link: "Read the note",
+    href: `${METAPLAY}docs/passkeys/decisions-log.md`,
+    file: "docs/passkeys/decisions-log.md",
+    evidence: (
+      <dl className="how-note">
+        <dt>Question</dt>
+        <dd>Two requests, one sign-in code, the same moment. Can both succeed?</dd>
+        <dt>My guess, saved first</dt>
+        <dd>
+          <b>Yes. At least 15 of 20.</b>
+        </dd>
+        <dt>Why</dt>
+        <dd>Each request reads the code before the other one has crossed it off.</dd>
+      </dl>
+    ),
+  },
+  {
+    name: "Break",
+    says: "Then I try to break it.",
+    text: "Twenty tries, two sign-ins fired together each time. It was worse than I guessed: it failed every time.",
+    link: "See the test",
+    href: `${METAPLAY}test/passkeys.attacks.check.js`,
+    file: "test/passkeys.attacks.check.js",
+    evidence: <Tries bad={20} guess={15} />,
+  },
+  {
+    name: "Explain",
+    says: "I find the cause, not only the symptom.",
+    text: "Reading the code and crossing it off were two separate moves. In between, there was room for someone else.",
+    link: "Read how I found it",
+    href: `${METAPLAY}docs/passkeys/decisions-log.md`,
+    file: "Two requests, a moment apart",
+    evidence: (
+      <div className="how-race">
+        <b>Request A</b>
+        <b>Request B</b>
+        {RACE.map((row, i) => (
+          <Fragment key={i}>
+            {row.map((move, side) => (
+              <span key={side} data-bad={(i === 3 && side === 1) || undefined} style={{ "--i": i * 2 + side } as React.CSSProperties}>
+                {move}
+              </span>
+            ))}
+          </Fragment>
         ))}
       </div>
-      <div className="work-step" role="status">
-        <div>
-          <h4>{step.name}</h4>
-          <p>{step.line}</p>
-          <Out href={step.href}>{step.link}</Out>
+    ),
+  },
+  {
+    name: "Fix",
+    says: "I make the mistake impossible, not unlikely.",
+    text: "Now the database reads the code and removes it in one move. However close the two requests are, only one can win.",
+    link: "See the change",
+    href: `${REPO}/commit/8015b6d48a90a3f14c895017fa8ddb205b1900cc`,
+    file: "routes/passkeys.js",
+    evidence: (
+      <pre className="how-diff" tabIndex={0} aria-label="The change, shortened">
+        {DIFF.map(([kind, line], i) => (
+          <span key={i} data-kind={kind} style={{ "--i": i } as React.CSSProperties}>
+            {kind} {line}
+            {"\n"}
+          </span>
+        ))}
+      </pre>
+    ),
+  },
+  {
+    name: "Keep",
+    says: "I make sure it stays fixed.",
+    text: "The same test, run three times, found none. A machine now runs it on every change I make.",
+    link: "See the runs",
+    href: `${REPO}/actions`,
+    file: "The same test, after the fix",
+    evidence: <Tries bad={0} />,
+  },
+];
+export const HOW_STEPS = STEPS.length;
+
+export function HowIWork() {
+  const { id, panel } = useView();
+  const { background, ink } = sections.find((s) => s.id === "how")!;
+  const at = id === "how" ? panel : undefined;
+  return (
+    <section id="how" aria-labelledby="how-title" className="page" style={{ background, color: ink }}>
+      <div className="page-scroll">
+        <div className="how-head">
+          <h2 id="how-title">How I work</h2>
+          <p>One real bug in my own sign-in code, from the first guess to the fix.</p>
         </div>
-        <div>{step.evidence}</div>
+        <ol className="how-steps" data-panels>
+          {STEPS.map((s, i) => (
+            <li key={s.name}>
+              <div className="how-words">
+                <p className="how-name">
+                  {i + 1}. {s.name}
+                </p>
+                <h3>{s.says}</h3>
+                <p>{s.text}</p>
+                <Out href={s.href} className="pill">
+                  {s.link}
+                </Out>
+              </div>
+              <figure className="how-proof">
+                <figcaption>{s.file}</figcaption>
+                <div>{s.evidence}</div>
+              </figure>
+            </li>
+          ))}
+        </ol>
+        <div className="how-rail" role="group" aria-label="Steps">
+          {STEPS.map((s, i) => (
+            <button key={s.name} type="button" aria-current={i === at ? "step" : undefined} data-done={(at !== undefined && i < at) || undefined} onClick={() => turn("how", i)}>
+              {s.name}
+            </button>
+          ))}
+        </div>
+        <p className="how-end">I work with AI-assisted tools, and I review and test every change myself.</p>
       </div>
-      <p className="work-end">
-        When something breaks, I find the cause, fix it, write it down, and add a test so <mark>it stays fixed</mark>. I
-        work with AI-assisted tools, and I review and test every change myself.
-      </p>
-    </div>
+    </section>
   );
 }

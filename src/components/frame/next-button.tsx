@@ -1,19 +1,14 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
-import { sections } from "@/lib/sections";
 import { next, useView } from "@/lib/step-scroll";
 
-/* The one floating button: what the next gesture does, as a click. Shown
-   only where the page steps (see frame.css). */
+/* A way in, on the first screen only. After that the page simply scrolls. */
 export function NextButton() {
-  const { id, more, panelsLeft } = useView();
-  const i = Math.max(0, sections.findIndex((s) => s.id === id));
-  const last = i === sections.length - 1 && !more;
-  const label = i === 0 ? "See my work" : more ? "Read on" : panelsLeft ? "Next" : last ? "Back to top" : sections[i + 1].label;
+  const { id } = useView();
   return (
-    <button type="button" className="next-button" data-last={last || undefined} onClick={next}>
-      {label}
+    <button type="button" className="next-button" data-gone={(id && id !== "top") || undefined} onClick={next}>
+      See my work
       <span>
         <ArrowDown aria-hidden />
       </span>

@@ -1,6 +1,8 @@
 "use client";
 
+import { play } from "@/lib/sound";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowUp, Maximize2, Minimize2, Minus } from "lucide-react";
 import { EmailDraft, HowIGotThis, Spotlight, WRITTEN_HOW, type How } from "@/components/aris-answer";
@@ -11,7 +13,7 @@ import { emailTopic, listedSection } from "@/lib/aris-tools";
 import { caseStudyPath, slugFromCaseStudyUrl } from "@/lib/projects";
 import { targetOf } from "@/lib/section-questions";
 import { jumpTo, useView } from "@/lib/step-scroll";
-import { EXPLAIN, GENERAL, ON_SECTION, OPENERS, type Written } from "@/lib/written-answers";
+import { EXPLAIN, GENERAL, ON_SECTION, OPENERS, storyQuestions, type Written } from "@/lib/written-answers";
 
 // Small models sometimes emit **bold** or __underline__ despite the prompt
 // forbidding it; strip the wrappers so a slip renders as plain text.
@@ -95,7 +97,8 @@ type Message = {
 };
 
 /* What he offers in the chat on a section, or on a page without one. */
-function offersFor(section: string | null): Written[] {
+function offersFor(section: string | null, story?: string): Written[] {
+  if (story) return storyQuestions(story);
   const here = section ? ON_SECTION[section] : undefined;
   return here ? [{ q: EXPLAIN, a: here.simple }, ...here.questions] : GENERAL;
 }
@@ -124,6 +127,13 @@ export function openAsk(first?: string | Written) {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: first }));
 }
 
+/* Opens it, or closes it if it is open. */
+export const toggleAsk = () => void window.dispatchEvent(new Event(TOGGLE_EVENT));
+
+/* He is taking the visitor out of a story, to a section of the page. */
+export const LEAVE_STORY_EVENT = "ask:leave-story";
+const openStory = () => document.querySelector<HTMLDialogElement>("dialog.story-window[open]");
+
 /* Aris asks the page to open a case study. The home page's story window
    listens, cancels the event and opens it; where nothing does, the chat goes
    to the case study's own page. */
@@ -137,7 +147,7 @@ export function HeroCloud() {
       type="button"
       aria-label="Ask Aris, Agrim's AI assistant"
       aria-controls="ask-agrim"
-      onClick={() => window.dispatchEvent(new Event(TOGGLE_EVENT))}
+      onClick={toggleAsk}
       className="block w-full rounded-full"
     >
       <Cloud live />
@@ -188,7 +198,12 @@ export function AskCard() {
 export function AskAgrim({ heroId }: { heroId?: string }) {
   const router = useRouter();
   const goTo = useGoTo();
-  const { id: section } = useView();
+  const { id: seen } = useView();
+  // A story is a dialog, which nothing outside it can be reached from, so
+  // there the window is put inside it.
+  const [host, setHost] = useState<HTMLDialogElement | null>(null);
+  const [story, setStory] = useState<string>();
+  const section = !story ? seen : ON_SECTION[`p-${story}`] ? `p-${story}` : null;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([INTRO_MESSAGE]);
   const [input, setInput] = useState("");
@@ -210,12 +225,31 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
     openRef.current = open;
   }, [open]);
 
+  useEffect(() => {
+    if (!host) return;
+    const gone = () => {
+      setOpen(false);
+      setHost(null);
+      setStory(undefined);
+    };
+    host.addEventListener("close", gone);
+    return () => host.removeEventListener("close", gone);
+  }, [host]);
+
   function show() {
-    if (openRef.current) return;
+    const within = openStory();
+    if (openRef.current && within === host) return;
+    setHost(within);
+    setStory(within?.querySelector<HTMLElement>("[data-story]")?.dataset.story);
     const from = document.activeElement;
     returnTo.current = from instanceof HTMLElement && from !== document.body ? from : dockRef.current;
     setSpot(null);
+    // Which way it opens has to be known before it is on screen.
+    const box = within ? null : document.getElementById("ask-card");
+    windowRef.current?.toggleAttribute("data-hero", Boolean(box && window.scrollY < DOCK_PX / 2));
+    if (box) windowRef.current?.style.setProperty("--box", `${box.offsetHeight}px`);
     setOpen(true);
+    play("aris");
   }
 
   const focusChat = () => (isTouch() ? windowRef : inputRef).current?.focus({ preventScroll: true });
@@ -231,13 +265,14 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
   function close() {
     if (!openRef.current) return;
     setOpen(false);
+    play("aris", -1);
     // A frame later, once the window has gone, so focus lands on the page.
     requestAnimationFrame(() => returnTo.current?.focus());
   }
 
   // Opened by the hero card, the menu, the cloud, or Cmd/Ctrl+K, which also
   // closes it again.
-  const toggle = () => (openRef.current ? close() : show());
+  const toggle = () => (openRef.current && openStory() === host ? close() : show());
   const onOpenEvent = useEffectEvent((first?: string | Written) => {
     show();
     if (typeof first === "string") sendMessage(first);
@@ -278,7 +313,7 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
 
   useEffect(() => {
     if (open) focusChat();
-  }, [open]);
+  }, [open, host]);
 
   // The window opens above Aris: over the chat box while he is in the hero,
   // then above the corner. A phone's keyboard covers the page without resizing
@@ -288,9 +323,21 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
     if (!open || !win) return;
     const seen = window.visualViewport;
     const place = () => {
-      const cloud = document.getElementById("hero-cloud")?.getBoundingClientRect();
-      const inHero = cloud && window.scrollY < DOCK_PX;
-      win.style.setProperty("--above", inHero ? `${window.innerHeight - cloud.top - window.scrollY + 10}px` : "");
+      // On the first screen the window stands exactly where the ask box does.
+      const box = document.getElementById("ask-card");
+      const cloud = document.getElementById("hero-cloud");
+      const inHero = !host && box && cloud && window.scrollY < DOCK_PX / 2;
+      win.toggleAttribute("data-hero", Boolean(inHero));
+      if (inHero) {
+        const { offsetHeight } = box;
+        const { bottom } = box.parentElement!.getBoundingClientRect();
+        win.style.setProperty("--above", `${Math.max(12, window.innerHeight - bottom)}px`);
+        win.style.setProperty("--box", `${offsetHeight}px`);
+        document.documentElement.style.setProperty("--ride", `${offsetHeight - win.offsetHeight}px`);
+      } else {
+        win.style.setProperty("--above", "");
+        document.documentElement.style.removeProperty("--ride");
+      }
       if (!seen) return;
       win.toggleAttribute("data-keyboard", seen.scale < 1.05 && window.innerHeight - seen.height > 120);
       win.style.setProperty("--seen-top", `${seen.offsetTop}px`);
@@ -302,12 +349,13 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
     seen?.addEventListener("resize", place);
     seen?.addEventListener("scroll", place);
     return () => {
+      document.documentElement.style.removeProperty("--ride");
       window.removeEventListener("scroll", place);
       window.removeEventListener("resize", place);
       seen?.removeEventListener("resize", place);
       seen?.removeEventListener("scroll", place);
     };
-  }, [open]);
+  }, [open, big, host]);
 
   function sayWritten(written: Written) {
     if (loading) return;
@@ -321,7 +369,7 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
         content: written.a,
         how: WRITTEN_HOW,
         written,
-        canPoint: Boolean(written.point && section && document.querySelector(`#${section} ${written.point}`)?.checkVisibility()),
+        canPoint: Boolean(!story && written.point && section && document.querySelector(`#${section} ${written.point}`)?.checkVisibility()),
         section,
       },
     ]);
@@ -428,7 +476,17 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
         const opened = !window.dispatchEvent(new CustomEvent(OPEN_CASE_EVENT, { detail: openSlug, cancelable: true }));
         if (!opened) router.push(caseStudyPath(openSlug));
       } else if (showSection) {
-        goTo(showSection, { before: () => window.matchMedia(COVERS_PAGE).matches && setOpen(false) });
+        const leaving = openStory();
+        goTo(showSection, {
+          before: () => {
+            if (window.matchMedia(COVERS_PAGE).matches || leaving) setOpen(false);
+            if (!leaving) return;
+            // The story's address gives way to the page's own.
+            window.history.replaceState(null, "", "/");
+            window.dispatchEvent(new Event(LEAVE_STORY_EVENT));
+          },
+          replace: Boolean(leaving),
+        });
       }
     } catch {
       fail();
@@ -446,8 +504,163 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
   // answers while the tokens stream in.
   const mood = !loading ? "idle" : waitingForFirstToken ? "thinking" : "answering";
 
-  const offers = offersFor(section).filter(
+  const offers = offersFor(section, story).filter(
     (offer) => !messages.some((m) => m.written?.q === offer.q && m.section === section),
+  );
+
+  /* A small window, not a modal: no backdrop, no scroll lock and no focus
+     trap, so the page stays usable behind it. */
+  const chat = (
+    <div
+      ref={windowRef}
+      tabIndex={-1}
+      data-big={big || undefined}
+      id="ask-agrim"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="ask-agrim-title"
+      hidden={!open}
+      // A wheel over the conversation scrolls the conversation.
+      data-own-scroll
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          // Or the story it is in would close with it.
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+        }
+      }}
+      className="chat-window"
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3 md:py-3.5">
+          <div className="min-w-0 flex-1">
+            <p id="ask-agrim-title" className="font-display text-[17px] font-bold leading-tight">
+              Aris
+            </p>
+            <p className="text-[14px] leading-snug text-ink-muted">
+              Agrim&apos;s AI assistant
+            </p>
+          </div>
+          {[
+            { name: "Make the chat bigger", icon: big ? Minimize2 : Maximize2, press: () => setBig(!big), pressed: big },
+            { name: "Minimise the chat", icon: Minus, press: close },
+          ].map(({ name, icon: Icon, press, pressed }) => (
+            <button
+              key={name}
+              type="button"
+              onClick={press}
+              aria-label={name}
+              aria-pressed={pressed}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/10 hover:text-ink"
+            >
+              <Icon className="size-[18px]" aria-hidden />
+            </button>
+          ))}
+        </div>
+
+        <div
+          ref={scrollRef}
+          className="chat-scroll thin-scroll relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
+        >
+          <div role="log" aria-live="polite" aria-busy={loading} className="flex flex-col gap-3">
+          {messages.map((m, i) => {
+            // The streaming assistant bubble is empty until the first token
+            // arrives; the typing dots stand in for it until then.
+            if (m.role === "assistant" && m.content === "") return null;
+            if (m.role === "user") {
+              return (
+                <p
+                  key={i}
+                  data-asked
+                  className="max-w-[88%] self-end break-words rounded-[18px_18px_6px_18px] bg-accent px-3.5 py-2.5 text-[15px] font-medium leading-relaxed text-paper"
+                >
+                  {m.content}
+                </p>
+              );
+            }
+            return (
+              <div key={i} className="flex flex-col items-start gap-2">
+                <div className="max-w-[92%] break-words rounded-[18px_18px_18px_6px] bg-surface-raised px-3.5 py-2.5 text-[15px] leading-relaxed text-[#E4E1DB]">
+                  {renderMessageContent(m.content)}
+                </div>
+                {m.draft !== undefined && <EmailDraft topic={m.draft} />}
+                {m.canPoint && m.section === section && (
+                  <button type="button" onClick={() => pointOut(m.written!)} className="chat-chip">
+                    Point it out
+                  </button>
+                )}
+                {m.how && <HowIGotThis how={m.how} />}
+              </div>
+            );
+          })}
+
+          {loading && waitingForFirstToken && (
+            <div
+              className="flex items-center gap-1.5 self-start rounded-[18px_18px_18px_6px] bg-surface-raised px-4 py-3.5"
+              aria-hidden
+            >
+              <span className="size-1.5 rounded-full bg-ink-faint animate-bounce motion-reduce:animate-none [animation-delay:-0.3s]" />
+              <span className="size-1.5 rounded-full bg-ink-faint animate-bounce motion-reduce:animate-none [animation-delay:-0.15s]" />
+              <span className="size-1.5 rounded-full bg-ink-faint animate-bounce motion-reduce:animate-none" />
+            </div>
+          )}
+
+          {failed && (
+            <p
+              role="alert"
+              className="max-w-[88%] self-start rounded-[18px_18px_18px_6px] bg-surface-raised px-3.5 py-2.5 text-[15px] leading-relaxed text-[#E4E1DB]"
+            >
+              Aris is taking a break right now. You can reach Agrim directly at{" "}
+              <a href="mailto:agrimsh22@gmail.com" className="font-medium text-accent-soft underline underline-offset-2">
+                agrimsh22@gmail.com
+              </a>
+              .
+            </p>
+          )}
+          </div>
+          {!loading && offers.length > 0 && (
+            <div role="group" aria-label="Questions to ask" className="flex flex-wrap gap-2 pt-1">
+              {offers.map((offer) => (
+                <button key={offer.q} type="button" onClick={() => sayWritten(offer)} className="chat-chip">
+                  {offer.q}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            sendMessage(input);
+          }}
+          className="mx-4 mb-4 flex h-[54px] shrink-0 items-center gap-2.5 rounded-[14px] border border-ink/15 bg-paper pl-4 pr-1.5 transition-colors focus-within:border-accent"
+        >
+          <input
+            ref={inputRef}
+            onTouchEnd={focusInPlace}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask a question..."
+            aria-label="Ask a question"
+            maxLength={500}
+            // readOnly rather than disabled: a disabled input drops keyboard
+            // focus to <body> mid-conversation.
+            readOnly={loading}
+            className="chat-input min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-faint read-only:opacity-50"
+          />
+          <button
+            type="submit"
+            disabled={loading || !input.trim()}
+            aria-label="Send message"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-paper transition-opacity disabled:opacity-40"
+          >
+            <ArrowUp className="size-5" aria-hidden />
+          </button>
+        </form>
+      </div>
+    </div>
   );
 
   return (
@@ -471,158 +684,7 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
           onMore={show}
         />
       )}
-
-      {/* A small window, not a modal: no backdrop, no scroll lock and no focus
-          trap, so the page stays usable behind it. */}
-      <div
-        ref={windowRef}
-        tabIndex={-1}
-        data-big={big || undefined}
-        id="ask-agrim"
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby="ask-agrim-title"
-        hidden={!open}
-        // A wheel over the conversation scrolls the conversation.
-        data-own-scroll
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            close();
-          }
-        }}
-        className="chat-window"
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3 md:py-3.5">
-            <Cloud className="w-11 shrink-0 md:w-10" />
-            <div className="min-w-0 flex-1">
-              <p id="ask-agrim-title" className="font-display text-[17px] font-bold leading-tight">
-                Aris
-              </p>
-              <p className="text-[14px] leading-snug text-ink-muted">
-                Agrim&apos;s AI assistant
-              </p>
-            </div>
-            {[
-              { name: "Make the chat bigger", icon: big ? Minimize2 : Maximize2, press: () => setBig(!big), pressed: big },
-              { name: "Minimise the chat", icon: Minus, press: close },
-            ].map(({ name, icon: Icon, press, pressed }) => (
-              <button
-                key={name}
-                type="button"
-                onClick={press}
-                aria-label={name}
-                aria-pressed={pressed}
-                className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/10 hover:text-ink"
-              >
-                <Icon className="size-[18px]" aria-hidden />
-              </button>
-            ))}
-          </div>
-
-          <div
-            ref={scrollRef}
-            className="chat-scroll thin-scroll relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
-          >
-            <div role="log" aria-live="polite" aria-busy={loading} className="flex flex-col gap-3">
-            {messages.map((m, i) => {
-              // The streaming assistant bubble is empty until the first token
-              // arrives; the typing dots stand in for it until then.
-              if (m.role === "assistant" && m.content === "") return null;
-              if (m.role === "user") {
-                return (
-                  <p
-                    key={i}
-                    data-asked
-                    className="max-w-[88%] self-end break-words rounded-[18px_18px_6px_18px] bg-accent px-3.5 py-2.5 text-[15px] font-medium leading-relaxed text-paper"
-                  >
-                    {m.content}
-                  </p>
-                );
-              }
-              return (
-                <div key={i} className="flex flex-col items-start gap-2">
-                  <div className="max-w-[92%] break-words rounded-[18px_18px_18px_6px] bg-surface-raised px-3.5 py-2.5 text-[15px] leading-relaxed text-[#E4E1DB]">
-                    {renderMessageContent(m.content)}
-                  </div>
-                  {m.draft !== undefined && <EmailDraft topic={m.draft} />}
-                  {m.canPoint && m.section === section && (
-                    <button type="button" onClick={() => pointOut(m.written!)} className="chat-chip">
-                      Point it out
-                    </button>
-                  )}
-                  {m.how && <HowIGotThis how={m.how} />}
-                </div>
-              );
-            })}
-
-            {loading && waitingForFirstToken && (
-              <div
-                className="flex items-center gap-1.5 self-start rounded-[18px_18px_18px_6px] bg-surface-raised px-4 py-3.5"
-                aria-hidden
-              >
-                <span className="size-1.5 rounded-full bg-ink-faint animate-bounce motion-reduce:animate-none [animation-delay:-0.3s]" />
-                <span className="size-1.5 rounded-full bg-ink-faint animate-bounce motion-reduce:animate-none [animation-delay:-0.15s]" />
-                <span className="size-1.5 rounded-full bg-ink-faint animate-bounce motion-reduce:animate-none" />
-              </div>
-            )}
-
-            {failed && (
-              <p
-                role="alert"
-                className="max-w-[88%] self-start rounded-[18px_18px_18px_6px] bg-surface-raised px-3.5 py-2.5 text-[15px] leading-relaxed text-[#E4E1DB]"
-              >
-                Aris is taking a break right now. You can reach Agrim directly at{" "}
-                <a href="mailto:agrimsh22@gmail.com" className="font-medium text-accent-soft underline underline-offset-2">
-                  agrimsh22@gmail.com
-                </a>
-                .
-              </p>
-            )}
-            </div>
-            {!loading && offers.length > 0 && (
-              <div role="group" aria-label="Questions to ask" className="flex flex-wrap gap-2 pt-1">
-                {offers.map((offer) => (
-                  <button key={offer.q} type="button" onClick={() => sayWritten(offer)} className="chat-chip">
-                    {offer.q}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(input);
-            }}
-            className="mx-4 mb-4 flex h-[54px] shrink-0 items-center gap-2.5 rounded-[14px] border border-ink/15 bg-paper pl-4 pr-1.5 transition-colors focus-within:border-accent"
-          >
-            <input
-              ref={inputRef}
-              onTouchEnd={focusInPlace}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask a question..."
-              aria-label="Ask a question"
-              maxLength={500}
-              // readOnly rather than disabled: a disabled input drops keyboard
-              // focus to <body> mid-conversation.
-              readOnly={loading}
-              className="chat-input min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-faint read-only:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              aria-label="Send message"
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-paper transition-opacity disabled:opacity-40"
-            >
-              <ArrowUp className="size-5" aria-hidden />
-            </button>
-          </form>
-        </div>
-      </div>
+      {host ? createPortal(chat, host) : chat}
     </>
   );
 }

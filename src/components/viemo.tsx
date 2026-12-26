@@ -1,4 +1,4 @@
-import { PanelNav, VoicePanel } from "@/components/viemo-parts";
+import { StoryLine, VoicePanel } from "@/components/viemo-parts";
 import { marked } from "@/components/story";
 
 const ACTIONS = [
@@ -27,12 +27,37 @@ const RESULTS = [
   { value: "31", label: "of my changes merged into the main code" },
 ];
 
-/* The internship: the first screen's "Most recent" card grows until it is
-   the page, then the story turns sideways, one panel a gesture. Where the
-   page doesn't step, the five panels simply follow each other. */
+/* A big line in words of their own, so they can arrive one after another. */
+function Big({ text, mark }: { text: string; mark: string }) {
+  const [before, after] = text.split(mark);
+  const words = (part: string) =>
+    part
+      .trim()
+      .split(" ")
+      .filter(Boolean)
+      .map((w, i) => (
+        <span key={i} className="w">
+          {w}{" "}
+        </span>
+      ));
+  return (
+    <p className="viemo-big">
+      {words(before)}
+      <span className="w">
+        <mark>{mark}</mark>
+        {after}
+      </span>
+    </p>
+  );
+}
+
+/* The internship, in a room of its own (see frame/rooms.tsx). Scrolling turns
+   its five parts, on one screen (see StoryLine). Under reduced motion they
+   simply follow each other. */
 export function Viemo() {
   return (
-    <section id="experience" aria-labelledby="experience-title" className="page viemo" data-grow=".hero-recent">
+    <div className="viemo-track">
+    <section id="experience" aria-labelledby="experience-title" className="page viemo">
       <div className="viemo-in">
         <div className="viemo-who">
           <h2 id="experience-title">Viemo Capital</h2>
@@ -41,28 +66,27 @@ export function Viemo() {
             Engineering Intern, Aug to Nov 2026.
           </p>
         </div>
-        <div className="viemo-panels" data-panels>
+        <div className="viemo-panels">
           <div role="group" aria-label="What it is" className="viemo-what">
             <VoicePanel />
+            <i data-bars aria-hidden />
           </div>
           <div role="group" aria-labelledby="viemo-situation">
             <h3 id="viemo-situation">Situation</h3>
-            <p className="viemo-big">
-              {marked("Meetings move fast. If an assistant is slow, the talk has moved on.", "the talk has moved on")}
-            </p>
+            <Big text="Meetings move fast. If an assistant is slow, the talk has moved on." mark="the talk has moved on" />
             <p className="viemo-small">
               And if it quietly stops taking notes, you only find out afterwards, when it is too late to ask again.
             </p>
+            <i data-bars aria-hidden />
           </div>
           <div role="group" aria-labelledby="viemo-task">
             <h3 id="viemo-task">Task</h3>
-            <p className="viemo-big">
-              {marked("Build one that people could trust in a real meeting.", "trust in a real meeting")}
-            </p>
+            <Big text="Build one that people could trust in a real meeting." mark="trust in a real meeting" />
             <p className="viemo-small">
               I started from an open brief and owned it end to end: the voice, the notes, the data behind them, the bugs
               and the running cost.
             </p>
+            <i data-bars aria-hidden />
           </div>
           <div role="group" aria-labelledby="viemo-action">
             <h3 id="viemo-action">Action</h3>
@@ -70,6 +94,7 @@ export function Viemo() {
               {ACTIONS.map(({ title, text }) => (
                 <li key={title}>
                   <h4>{title}</h4>
+                  <i data-bars aria-hidden />
                   <p>{text}</p>
                 </li>
               ))}
@@ -82,7 +107,10 @@ export function Viemo() {
               {RESULTS.map(({ value, label }) => (
                 <div key={value}>
                   <dt>{label}</dt>
-                  <dd>{value}</dd>
+                  <dd>
+                    {value}
+                    <i data-bars aria-hidden />
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -91,8 +119,9 @@ export function Viemo() {
             </a>
           </div>
         </div>
-        <PanelNav />
+        <StoryLine />
       </div>
     </section>
+    </div>
   );
 }

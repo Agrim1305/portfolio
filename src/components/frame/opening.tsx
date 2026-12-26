@@ -10,6 +10,7 @@ export function Opening() {
     <div aria-hidden className="opening">
       <div className="opening-name" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
       <div className="opening-sheet" suppressHydrationWarning />
+      <div className="opening-wash" suppressHydrationWarning />
       <div className="opening-aris">
         <svg viewBox="0 0 395 340">
           <path d={CLOUD_PATH} />

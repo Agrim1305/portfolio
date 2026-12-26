@@ -1,566 +1,622 @@
 import { useSyncExternalStore } from "react";
 import { newWheelState, readWheel } from "./gesture.ts";
-import { ROLE_STORY, sectionFor, sections } from "./sections.ts";
+import { play } from "./sound.ts";
+import { squares } from "./cells.ts";
+import { ROLE_STORY, rooms, sectionFor, sections } from "./sections.ts";
 import { STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
+
+/* The home page is one long page, but it is not a loose one: a push of the
+   wheel, a swipe or a key moves it exactly one step, to the next section or
+   the next panel of one, however hard the push. Only inside a section taller
+   than the screen does it scroll freely, and never out of it. Each section
+   sits in a track (frame/track.tsx) and sticks to the screen while its track
+   goes by. This file says how long each track is, how far along each change
+   is, and where a step leads. */
 
 const root = () => document.documentElement;
 const stepped = () => "step" in root().dataset;
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
+export const smooth = (t: number) => t * t * (3 - 2 * t);
+const part = (t: number, from: number, to: number) => smooth(clamp((t - from) / (to - from)));
 
-/* ---- What the top bar and the "next" button follow ---- */
+/* ---- What the top bar and the sections follow ---- */
 
 type View = {
   id: string | null;
-  /** More to read below, inside the section. */
-  more: boolean;
-  /** The panel on screen, in a section told sideways, and how many follow. */
+  /** The panel on screen, in a section told sideways. */
   panel: number;
-  panelsLeft: number;
 };
-const NOWHERE: View = { id: null, more: false, panel: 0, panelsLeft: 0 };
+const NOWHERE: View = { id: null, panel: 0 };
 let view = NOWHERE;
+// The page's own place, kept while a room is open over it.
+let under = NOWHERE;
+let room: string | null = null;
 const watchers = new Set<() => void>();
 function setView(next: View) {
-  if ((Object.keys(next) as (keyof View)[]).every((k) => next[k] === view[k])) return;
+  if (next.id === view.id && next.panel === view.panel) return;
   view = next;
-  if (next.id) {
-    root().dataset.at = next.id;
-    root().style.setProperty("--here", sections.find((s) => s.id === next.id)!.background);
-  } else delete root().dataset.at;
+  if (next.id) root().dataset.at = next.id;
+  else delete root().dataset.at;
+  // What shows past the page's edges, on a phone, is always its own colour.
+  root().style.backgroundColor = sections.find((s) => s.id === next.id)?.background ?? "";
   watchers.forEach((w) => w());
 }
 const watch = (w: () => void) => {
   watchers.add(w);
   return () => void watchers.delete(w);
 };
-
-/* The section on screen, and what is left of it. */
+/* The section on screen. */
 export const useView = () => useSyncExternalStore(watch, () => view, () => NOWHERE);
 
-/* ---- The pages ---- */
-
-let pages: HTMLElement[] = [];
-/* A section told sideways: a row of panels, each a screen wide and scrolling
-   by itself. A native scroller, so a sideways swipe, Tab and find in page all
-   turn it without help; a step turns it one panel. */
-const rowOf = (i: number) => pages[i]?.querySelector<HTMLElement>("[data-panels]") ?? null;
-let turningTo: number | null = null;
-const panelOf = (row: HTMLElement) => turningTo ?? Math.round(row.scrollLeft / row.clientWidth);
-const scroller = (i: number) => {
-  const row = rowOf(i);
-  return row ? (row.children[panelOf(row)] as HTMLElement) : (pages[i]?.querySelector<HTMLElement>(".page-scroll") ?? null);
-};
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-
-/* Room left to scroll inside a section, up (-1) or down (1). */
-function room(i: number, dir: number) {
-  const s = scroller(i);
-  if (!s) return false;
-  const max = s.scrollHeight - s.clientHeight;
-  if (max <= 24) return false;
-  return dir > 0 ? max - s.scrollTop > 3 : s.scrollTop > 3;
+/* A room is open over the page, or none is. */
+export function setRoom(id: string | null) {
+  room = id;
+  setView(id ? { id, panel: 0 } : under);
 }
 
-function nearest() {
-  const y = window.scrollY + (stepped() ? 0 : window.innerHeight / 3);
-  let best = 0;
-  pages.forEach((p, i) => {
-    if (stepped() ? Math.abs(p.offsetTop - y) < Math.abs(pages[best].offsetTop - y) : p.offsetTop <= y) best = i;
+/* Someone asked for a room by its address (see frame/rooms.tsx). */
+export const ROOM_EVENT = "room:open";
+const askForRoom = (id: string | null) => window.dispatchEvent(new CustomEvent(ROOM_EVENT, { detail: id }));
+
+/* ---- The page, measured ---- */
+
+type Way = "pill" | "squares" | undefined;
+type Stop = {
+  page: HTMLElement;
+  inner: HTMLElement;
+  track: HTMLElement;
+  row: HTMLElement | null;
+  way: Way;
+  /** How far the page scrolls while it arrives. */
+  lead: number;
+  /** Where it has the screen to itself, and where its last word is on screen. */
+  start: number;
+  end: number;
+  /** How many panels the scroll turns through, and where the last one is. The
+      next section begins to come right after it. */
+  turns: number;
+  done: number;
+};
+let stops: Stop[] = [];
+let high = 0;
+let wide = 0;
+let finale: { canvas: HTMLCanvasElement; cells: ReturnType<typeof squares> } | null = null;
+// How far one turn of a section is, in screens.
+const TURN = 0.52;
+// How far the page scrolls while Work arrives, in screens. For the first of
+// them the first screen simply scrolls away; then the window opens.
+const PILL = 2.6;
+
+function measure() {
+  high = window.innerHeight;
+  wide = root().clientWidth;
+  let from = 0;
+  stops.forEach((s, i) => {
+    const after = stops[i + 1];
+    const tall = Math.max(high, s.page.offsetHeight);
+    s.lead = i ? (s.way === "pill" ? PILL : 1) * high : 0;
+    s.start = from;
+    s.end = from + tall - high;
+    const next = after ? (after.way === "pill" ? PILL : 1) * high : 0;
+    // The first screen has nothing to finish reading before it can move.
+    s.done = s.end + (s.turns - 1) * TURN * high;
+    s.track.style.height = `${s.done - s.start + next + high}px`;
+    s.track.style.marginTop = i ? `${-high}px` : "";
+    s.track.style.setProperty("--top", `${high - tall}px`);
+    from = s.done + next;
   });
-  return best;
+  if (finale) {
+    const corner = document.querySelector(".dock-corner")?.getBoundingClientRect();
+    const at = corner ? { x: corner.left + corner.width / 2, y: corner.top + corner.height / 2 } : { x: wide, y: high };
+    finale.cells = squares(finale.canvas, at, sections.at(-1)!.background);
+  }
 }
 
-/* ---- Moving ---- */
+/* ---- Every frame ---- */
 
-let frame = 0;
-// The section a step is heading for, how far along it is, and when the last
-// one landed.
-let goal: number | null = null;
-let progress = 1;
-let landed = -Infinity;
-let current = 0;
-// How tall a section was when the last one landed.
-let tall = 0;
-// The section a link brought up, until the visitor moves: on the ordinary page
-// a demo loading above it would push it away.
-let kept: HTMLElement | null = null;
-const letGo = () => {
-  kept = null;
-};
-
-const at = () => goal ?? current;
+let last = -1;
+let here = 0;
+let moved = 0;
+// When a wheel or a finger last pushed.
+let pushed = 0;
+let touching = false;
+/* A move under way: along a curve, or after a wheel inside a tall section. */
+let tween: { from: number; to: number; at: number; ms: number; ease: (t: number) => number } | null = null;
+let glide: number | null = null;
+const put = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
+function frame(now: number, dt: number) {
+  if (tween) {
+    const t = clamp((now - tween.at) / tween.ms);
+    put(tween.from + (tween.to - tween.from) * tween.ease(t));
+    if (t >= 1) {
+      tween = null;
+      landed = now;
+    }
+  } else if (glide !== null) {
+    const left = glide - window.scrollY;
+    put(Math.abs(left) < 0.6 ? glide : window.scrollY + left * (1 - Math.exp(-dt * 13)));
+    if (Math.abs(left) < 0.6) glide = null;
+  }
+  const y = window.scrollY;
+  settle(y, now);
+  if (y === last) return;
+  moved = now;
+  last = y;
+  update();
+}
 
 function update() {
-  if (!pages.length) return;
-  if (goal === null) current = nearest();
-  const i = at();
-  const more = stepped() && room(i, 1);
-  const rest = stepped() && goal === null && Math.abs(pages[i].offsetTop - window.scrollY) < 2;
-  pages.forEach((p, j) => p.toggleAttribute("data-rest", rest && j === i));
-  if (goal === null) pages[i].dataset.in = "";
-  const row = stepped() ? rowOf(i) : null;
-  const panel = row ? panelOf(row) : 0;
-  if (row) [...row.children].forEach((el, j) => el.toggleAttribute("data-now", j === panel));
-  setView({ id: pages[i].id, more, panel, panelsLeft: row ? row.children.length - 1 - panel : 0 });
-}
-
-// Starts at once and lands softly: x1 .3, y1 .16, x2 .12, y2 1.
-function curve(x: number) {
-  const bez = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  let t = x;
-  for (let i = 0; i < 6; i++) {
-    const slope = 0.9 * (1 - t) ** 2 - 1.08 * (1 - t) * t + 2.64 * t * t;
-    t = clamp(t - (bez(0.3, 0.12, t) - x) / (slope || 1), 0, 1);
-  }
-  return bez(0.16, 1, t);
-}
-
-/* While a step moves, the section at the top of the screen holds still and
-   the next one rises over it. Only then: at rest every section sits in the
-   page's normal flow, which is what lets find in page, anchors and Tab reach
-   sections above as well as below. */
-function hold(y: number | null) {
-  pages.forEach((p) => {
-    const past = y === null ? 0 : y - p.offsetTop;
-    const under = past > 0 && past < p.offsetHeight;
-    const grows = "grow" in p.dataset && past < 0 && past > -window.innerHeight;
-    p.style.transform = under || grows ? `translateY(${past}px)` : "";
-    if ("grow" in p.dataset) grow(p, grows ? 1 + past / window.innerHeight : 1);
-    // It is on screen enough for its words to start arriving.
-    if (y !== null && Math.abs(past) < window.innerHeight * 0.6) p.dataset.in = "";
-  });
-}
-
-/* A section that grows out of a card in the one above: `t` runs from 0, the
-   card, to 1, the whole screen. The section holds still at the top of the
-   screen and a window over it opens, so nothing inside is stretched. */
-function grow(p: HTMLElement, t: number) {
-  const inside = p.firstElementChild as HTMLElement;
-  if (t >= 1) {
-    p.style.clipPath = p.style.opacity = inside.style.opacity = inside.style.scale = "";
+  if (!stops.length) return;
+  const y = window.scrollY;
+  if (!stepped()) {
+    const at = stops.findLast((s) => s.page.offsetTop <= y + window.innerHeight / 3) ?? stops[0];
+    at.page.dataset.in = "";
+    under = { id: at.page.id, panel: panelOf(at) };
+    if (!room) setView(under);
     return;
   }
-  const card = document.querySelector(p.dataset.grow!)!.getBoundingClientRect();
-  const e = t * t * (3 - 2 * t);
-  const away = 1 - e;
-  // Below the fold on a short screen: from the edge nearest to it.
-  const top = Math.min(card.top, window.innerHeight - 40);
-  const bottom = Math.max(0, window.innerHeight - card.bottom);
-  p.style.clipPath = `inset(${top * away}px ${(window.innerWidth - card.right) * away}px ${bottom * away}px ${card.left * away}px round ${26 * away}px)`;
-  p.style.opacity = `${clamp(t / 0.07, 0, 1)}`;
-  inside.style.opacity = `${clamp((t - 0.16) / 0.5, 0, 1)}`;
-  inside.style.scale = `${0.9 + 0.1 * e}`;
-}
-
-/* Runs one move, along the curve. */
-function run(duration: number, draw: (k: number) => void, end: () => void) {
-  let start = 0;
-  progress = 0;
-  const tick = (now: number) => {
-    start ||= now;
-    progress = Math.min(1, (now - start) / duration);
-    if (progress === 1) return end();
-    draw(curve(progress));
-    frame = requestAnimationFrame(tick);
-  };
-  frame = requestAnimationFrame(tick);
-}
-
-/* Drops whatever is moving. A row left part way snaps to its nearest panel. */
-function halt() {
-  cancelAnimationFrame(frame);
-  if (turningTo !== null) rowOf(at())!.style.scrollSnapType = "";
-  turningTo = null;
-}
-
-function land(i: number) {
-  halt();
-  hold(null);
-  window.scrollTo({ top: pages[i].offsetTop, behavior: "instant" });
-  goal = null;
-  progress = 1;
-  current = i;
-  tall = pages[i].offsetHeight;
-  landed = performance.now();
-  update();
-}
-
-function glide(i: number) {
-  halt();
-  const from = window.scrollY;
-  const to = pages[i].offsetTop;
-  if (reduced() || Math.abs(to - from) < 2) return land(i);
-  const screens = Math.abs(to - from) / window.innerHeight;
-  goal = i;
-  run(
-    Math.min(1700, 860 + Math.max(0, screens - 1) * 90),
-    (k) => {
-      const y = from + (to - from) * k;
-      window.scrollTo({ top: y, behavior: "instant" });
-      hold(y);
-    },
-    () => land(i),
-  );
-  update();
-}
-
-/* Turns the section on screen to one of its panels. */
-export function turn(panel: number) {
-  const i = at();
-  const row = rowOf(i);
-  if (!row) return;
-  if (goal !== null) land(i);
-  const from = row.scrollLeft;
-  const to = panel * row.clientWidth;
-  if (Math.abs(to - from) < 2) return;
-  // Snapping would fight every frame.
-  row.style.scrollSnapType = "none";
-  turningTo = panel;
-  goal = i;
-  // Built on court changes in place: the old chapter fades, then the new one is
-  // there and its own CSS brings it in.
-  const inPlace = "inPlace" in row.dataset;
-  const draw = (k: number) =>
-    row.scrollTo({ left: inPlace ? (k < 0.5 ? from : to) : from + (to - from) * k, behavior: "instant" });
-  run(860, draw, () => {
-    draw(1);
-    land(i);
+  let at = 0;
+  stops.forEach((s, i) => {
+    // 0 as it first shows, 1 once it has the screen.
+    // A phone stops within a pixel of the place, not on it.
+    const t = i ? clamp((1 - (s.start - y) / s.lead) * 1.002 - 0.001) : 1;
+    if (t >= (s.way === "squares" ? 0.9 : s.way === "pill" ? 0.75 : 0.5)) at = i;
+    // The colour first, then the words on it; and again on the next visit.
+    if (t >= (s.way === "squares" ? 0.93 : s.way ? 0.6 : 0.5)) s.page.dataset.in = "";
+    else if (t <= 0) delete s.page.dataset.in;
+    if (i) arrive(s, stops[i - 1], t);
   });
-  update();
+  here = at;
+  const s = stops[here];
+  under = { id: s.page.id, panel: panelOf(s) };
+  if (!room) setView(under);
 }
 
-/* Puts a section at the edge the visitor comes to it from. */
-function enter(i: number, dir: number) {
-  const row = rowOf(i);
-  if (row) row.scrollTo({ left: dir > 0 ? 0 : row.scrollWidth, behavior: "instant" });
-  const s = scroller(i);
-  if (s) s.scrollTop = dir > 0 ? 0 : s.scrollHeight;
+/* How many turns a section is into its panels, between two included. */
+const turnsAt = (s: Stop, y: number) => (s.turns > 1 ? clamp((y - s.end) / (TURN * high), 0, s.turns - 1) : 0);
+export function turned(id: string) {
+  const s = stops.find((stop) => stop.page.id === id);
+  return s ? turnsAt(s, window.scrollY) : 0;
 }
 
-function step(dir: number) {
-  const row = rowOf(at());
-  const panel = row ? panelOf(row) + dir : -1;
-  if (row && panel >= 0 && panel < row.children.length) {
-    turn(panel);
-    scroller(at())!.scrollTop = dir > 0 ? 0 : scroller(at())!.scrollHeight;
-    return;
-  }
-  const i = at() + dir;
-  if (i < 0 || i >= pages.length) return;
-  enter(i, dir);
-  glide(i);
-}
-
-// Scrolling inside a section, eased toward where the gestures add up to.
-let sliding: HTMLElement | null = null;
-let slideFrame = 0;
-let slideTo = 0;
-function slide(delta: number) {
-  const s = scroller(at());
-  if (!s) return;
-  if (sliding !== s || !slideFrame) {
-    sliding = s;
-    slideTo = s.scrollTop;
-  }
-  slideTo = clamp(slideTo + delta, 0, s.scrollHeight - s.clientHeight);
-  if (slideFrame) return;
-  let last = 0;
-  const tick = (now: number) => {
-    const dt = Math.min(40, now - (last || now - 16));
-    last = now;
-    const left = slideTo - s.scrollTop;
-    if (Math.abs(left) < 1 || sliding !== s) {
-      if (sliding === s) s.scrollTop = slideTo;
-      slideFrame = 0;
-      return;
+function panelOf(s: Stop) {
+  if (s.turns > 1 && stepped()) {
+    const panel = Math.round(turnsAt(s, window.scrollY));
+    if (s.row) {
+      [...s.row.children].forEach((el, j) => {
+        el.toggleAttribute("data-now", j === panel);
+        // Which way it came or went, for the stylesheet.
+        el.toggleAttribute("data-past", j < panel);
+      });
     }
-    // At least a pixel a frame, since scrollTop drops the fraction.
-    const move = left * (1 - Math.exp(-dt / 55));
-    s.scrollTop += Math.abs(move) < 1 ? Math.sign(left) : move;
-    slideFrame = requestAnimationFrame(tick);
-  };
-  slideFrame = requestAnimationFrame(tick);
+    return panel;
+  }
+  return 0;
 }
 
-/* The "next" button: more of this section, then the next, then the top. */
+const NOTHING = "inset(50%)";
+/* How a section comes over the one before it. It rises, with round shoulders,
+   as the last one steps back into the dark. Work opens from a small window,
+   and the last section is uncovered square by square. */
+function arrive(s: Stop, before: Stop, t: number) {
+  const { style } = s.page;
+  const coming = t > 0 && t < 1;
+  const back = before.inner.style;
+  if (s.way !== "pill") {
+    back.opacity = coming ? `${1 - 0.8 * t}` : "";
+    back.transform = coming && !s.way ? `translate3d(0,${(-0.1 * high * t).toFixed(1)}px,0) scale(${(1 - 0.07 * t).toFixed(4)})` : "";
+  }
+  if (!s.way) {
+    style.borderRadius = coming ? `${44 * (1 - t)}px ${44 * (1 - t)}px 0 0` : "";
+    return;
+  }
+  // In place from the start: out of the page's flow until it is its turn.
+  s.page.toggleAttribute("data-waiting", t < 1);
+  if (s.way === "squares") {
+    style.clipPath = t < 1 ? NOTHING : "";
+    finale?.canvas.toggleAttribute("hidden", !coming);
+    if (coming) finale?.cells.draw(t);
+    return;
+  }
+  // Out of sight, but still there for a keyboard to reach.
+  if (t <= 0) {
+    style.clipPath = NOTHING;
+    for (const el of before.page.children) (el as HTMLElement).style.transform = "";
+    return void delete root().dataset.window;
+  }
+  pill(s, before, t);
+}
+
+/* Work. The first screen scrolls away like any page, until there is nothing
+   left but its colour; then a window opens in the middle of it, and grows until
+   it is the page. */
+function pill(s: Stop, before: Stop, t: number) {
+  const gone = clamp(t * PILL);
+  const left = clamp((t * PILL - 1) / (PILL - 1));
+  // The whole window, then its word, a letter at a time, a moment to read it,
+  // and only then does it open.
+  const up = part(left, 0.01, 0.3);
+  const word = clamp((left - 0.24) / 0.26);
+  const open = part(left, 0.6, 1);
+  const small = { w: Math.min(wide * 0.56, high * 0.36), h: Math.min(high * 0.74, 640) };
+  const w = small.w * up + (wide - small.w) * open;
+  const h = small.h * up + (high - small.h) * open;
+  const top = (high - h) / 2;
+  s.page.style.clipPath =
+    t < 1 ? (up ? `inset(${top}px ${(wide - w) / 2}px ${s.page.offsetHeight - top - h}px round ${(Math.min(w, h) / 2) * (1 - open)}px)` : NOTHING) : "";
+  s.page.style.setProperty("--up", up.toFixed(3));
+  s.page.style.setProperty("--word", word.toFixed(3));
+  s.page.style.setProperty("--open", open.toFixed(3));
+  root().toggleAttribute("data-window", gone > 0.05 && t < 1);
+  for (const el of before.page.children) (el as HTMLElement).style.transform = `translate3d(0,${(-high * gone).toFixed(1)}px,0)`;
+}
+
+/* ---- Where the page rests ----
+   Every section, every panel. A tall section is a stretch, not a point. */
+type Rest = { from: number; to: number };
+const rests = (): Rest[] =>
+  stops.flatMap((s) => [
+    { from: s.start, to: s.end },
+    ...Array.from({ length: s.turns - 1 }, (_, i) => {
+      const y = s.end + (i + 1) * TURN * high;
+      return { from: y, to: y };
+    }),
+  ]);
+/* The tall section `y` is in, if there is more of it that way. */
+const roomIn = (y: number, by: number) => rests().find((r) => r.to - r.from > 4 && (by > 0 ? y >= r.from - 2 && y < r.to - 2 : y > r.from + 2 && y <= r.to + 2));
+
+/* Never with half of one section and half of the next. A scrollbar or a
+   screen reader can still leave it there; it goes on to the nearer rest. */
+function settle(y: number, now: number) {
+  if (!stepped() || touching || room || tween || glide !== null || now - pushed < 170 || now - moved < 130 || document.querySelector("dialog[open]")) return;
+  const all = rests();
+  if (all.some((r) => y > r.from - 2 && y < r.to + 2)) return;
+  const after = all.find((r) => r.from > y);
+  const prior = all.findLast((r) => r.to < y);
+  if (!after || !prior) return;
+  goTo((y - prior.to) / (after.from - prior.to) > 0.5 ? after.from : prior.to, 0.6);
+}
+
+/* ---- Going somewhere ---- */
+
+const out = (t: number) => 1 - (1 - t) ** 3.6;
+/* Off quickly, so it answers the hand, and a long way coming to rest. */
+const across = (t: number) => (t < 0.3 ? 0.5 * (t / 0.3) ** 1.9 : 1 - 0.5 * ((1 - t) / 0.7) ** 3.4);
+
+/* Work's window is a small film, so it is played at an even pace. */
+const WINDOW = 3;
+const steady = (t: number) => 0.45 * t + 0.55 * smooth(t);
+
+/* `seconds`, or 0 to be there at once. */
+function goTo(y: number, seconds: number, ease = out) {
+  glide = null;
+  if (!stepped()) return window.scrollTo({ top: y, behavior: seconds ? "smooth" : "instant" });
+  tween = seconds ? { from: window.scrollY, to: y, at: performance.now(), ms: seconds * 1000, ease } : null;
+  if (!seconds) put(y);
+}
+const startOf = (s: Stop) => (stepped() ? s.start : s.page.offsetTop);
+
+/* A panel, a section, Work's window, the court, or the squares the last one comes in by. */
+function hear(y: number, to: number) {
+  const by = to - y;
+  const s = stops.find((stop) => to >= stop.start - 2 && to <= stop.done + 2);
+  if (Math.max(y, to) >= stops.at(-1)!.start - 2) return play("squares", by);
+  if (s?.way === "pill" && y < s.start - 2) return play("window");
+  if (s?.page.id === "court" && Math.abs(by) < high * 0.9) {
+    // Down from the stands to the court, or back up; then the stands clap each chapter.
+    return play(Math.min(y, to) < s.end + 2 ? "zoom" : "crowd", by);
+  }
+  play(Math.abs(by) < high * 0.9 ? "step" : "section", by);
+}
+
+/* One step on, or back. */
+function step(by: number) {
+  const y = tween?.to ?? glide ?? window.scrollY;
+  const all = rests();
+  const to = by > 0 ? all.find((r) => r.from > y + 2)?.from : all.findLast((r) => r.to < y - 2)?.to;
+  if (to === undefined) return;
+  const far = Math.abs(to - y) / high;
+  if (far > 1.5) goTo(to, by > 0 ? WINDOW : WINDOW * 0.72, steady);
+  else goTo(to, far < 0.9 ? 0.72 : 1.05, far < 0.9 ? out : across);
+  hear(y, to);
+}
+
+/* ---- The hand on the page ---- */
+
+/* Things that scroll, slide or type by themselves are left alone. */
+const busy = (e: Event) =>
+  !stepped() || room || "cover" in root().dataset || document.querySelector("dialog[open]") || (e.target instanceof Element && e.target.closest("[data-own-scroll], textarea, [contenteditable]"));
+
+/* The wheel is read as gestures (see gesture.ts): one push, one step, and the
+   tail a trackpad goes on sending is part of the push that began it. */
+const wheel = newWheelState();
+let landed = 0;
+function onWheel(e: WheelEvent) {
+  if (busy(e) || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  const now = performance.now();
+  pushed = now;
+  const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? high : 1);
+  const y = tween?.to ?? glide ?? window.scrollY;
+  const tall = roomIn(y, delta);
+  const act = readWheel(wheel, e.timeStamp, delta, {
+    busy: tween !== null && now - tween.at < tween.ms * 0.72,
+    sinceLanding: tween ? null : now - landed,
+    room: tall !== undefined,
+  });
+  if (act === "step") step(Math.sign(delta));
+  else if (act === "inner" && tall) glide = clamp(y + delta, tall.from, tall.to);
+}
+
+/* A finger carries the page a little way, and letting go finishes the step. */
+let hand: { x: number; y: number; from: number; up?: boolean; blind: boolean; trail: { y: number; at: number }[] } | null = null;
+function onTouch(e: TouchEvent) {
+  touching = e.touches.length > 0;
+  const now = performance.now();
+  pushed = moved = now;
+  const [one] = e.touches;
+  if (e.type === "touchstart") {
+    const slides = e.target instanceof Element && e.target.closest("input, canvas:not(.ring-stage canvas)");
+    hand = e.touches.length > 1 || busy(e) || slides ? null : { x: one.clientX, y: one.clientY, from: window.scrollY, blind: !!tween, trail: [] };
+    if (hand) glide = null;
+    return;
+  }
+  if (!hand) return;
+  if (e.type === "touchmove") {
+    const by = hand.y - one.clientY;
+    if (hand.up === undefined) {
+      hand.up = Math.abs(by) >= Math.abs(one.clientX - hand.x);
+      // Sideways, or pulled down at the very top: the browser's.
+      if (!hand.up || (hand.from <= 0 && by < 0)) return void (hand = null);
+    }
+    if (!e.cancelable) return void (hand = null);
+    e.preventDefault();
+    hand.trail = [...hand.trail.filter((p) => now - p.at < 90), { y: one.clientY, at: now }];
+    if (hand.blind) return;
+    const want = hand.from + by;
+    const tall = roomIn(hand.from, Math.sign(by));
+    const edge = tall ? clamp(want, tall.from, tall.to) : hand.from;
+    const first = stops[0].start;
+    put(clamp(edge + (want - edge) * 0.34, first, stops.at(-1)!.done));
+    return;
+  }
+  const { from, y, blind, trail } = hand;
+  hand = null;
+  if (!trail.length) return;
+  const end = trail.at(-1)!;
+  const gone = y - end.y;
+  const speed = (trail[0].y - end.y) / Math.max(16, end.at - trail[0].at);
+  const by = Math.sign(gone);
+  const tall = roomIn(from, by);
+  if (tall && !blind) {
+    const over = from + gone - (by > 0 ? tall.to : tall.from);
+    // Stops at the end of a tall section, unless it was already near it.
+    if (over * by < 60 || Math.abs(gone) - over * by > high * 0.3) return goTo(clamp(window.scrollY + speed * 320, tall.from, tall.to), 0.75);
+    return goTo(from, 0), void step(by);
+  }
+  if (Math.abs(gone) < 34 && Math.abs(speed) < 0.35) return blind ? undefined : goTo(from, 0.4);
+  if (blind) return void step(by);
+  // From where the finger left it, not from where it started.
+  const at = window.scrollY;
+  const all = rests();
+  const to = by > 0 ? all.find((r) => r.from > from + 2)?.from : all.findLast((r) => r.to < from - 2)?.to;
+  if (to === undefined) return goTo(from, 0.4);
+  const far = Math.abs(to - at) / high;
+  hear(from, to);
+  if (far > 1.5) goTo(to, by > 0 ? WINDOW * 0.9 : WINDOW * 0.65, steady);
+  else goTo(to, far < 0.9 ? 0.55 : 0.8);
+}
+
+function onKey(e: KeyboardEvent) {
+  if (busy(e) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  const on = e.target instanceof Element ? e.target : null;
+  if (on?.closest("input, select, [role=menu], [role=listbox]")) return;
+  const space = e.key === " " && !on?.closest("button, a, summary");
+  const by = e.key === "ArrowDown" || e.key === "PageDown" || (space && !e.shiftKey) ? 1 : e.key === "ArrowUp" || e.key === "PageUp" || (space && e.shiftKey) ? -1 : 0;
+  if (!by) return;
+  e.preventDefault();
+  if (e.repeat && tween) return;
+  const y = tween?.to ?? glide ?? window.scrollY;
+  const tall = roomIn(y, by);
+  if (tall) glide = clamp(y + by * (e.key.startsWith("Arrow") ? 110 : high * 0.8), tall.from, tall.to);
+  else step(by);
+}
+
+/* Turns a section to one of its panels; `quiet` only if it is already the one
+   on screen, and at once. */
+export function turn(id: string, panel: number, quiet = false) {
+  const s = stops.find((stop) => stop.page.id === id);
+  if (!s || s.turns < 2 || !stepped() || (quiet && under.id !== id)) return;
+  const to = s.end + clamp(panel, 0, s.turns - 1) * TURN * high;
+  if (!quiet && Math.abs(to - window.scrollY) > 2) hear(window.scrollY, to);
+  goTo(to, quiet ? 0 : 0.8);
+}
+
+/* A section shown another way has another number of panels: back to its first,
+   and the page is measured again. */
+export function setTurns(id: string, turns: number) {
+  const s = stops.find((stop) => stop.page.id === id);
+  if (!s || s.turns === turns) return;
+  s.turns = turns;
+  if (!stepped()) return;
+  measure();
+  goTo(s.start, 0);
+  update();
+}
+
+/* Pushes a section part of a turn on, or back, with the hand that drags it. */
+export function nudge(id: string, by: number) {
+  const s = stops.find((stop) => stop.page.id === id);
+  if (!s || !stepped()) return;
+  pushed = moved = performance.now();
+  goTo(clamp(window.scrollY + by * TURN * high, s.end, s.done), 0);
+}
+
 export function next() {
-  if (room(at(), 1)) slide(scroller(at())!.clientHeight * 0.78);
-  else if (at() === pages.length - 1 && !view.panelsLeft) glide(0);
-  else step(1);
+  if (stops[1]) {
+    play("window");
+    goTo(startOf(stops[1]), WINDOW, steady);
+  }
 }
 
 /* Focus goes to the section a link leads to, so a keyboard or a screen
-   reader carries on from there. Focusable only while it holds focus: the
-   browser would otherwise move focus to it on every Back and Forward. */
-function focusOn(page: HTMLElement) {
+   reader carries on from there. Focusable only while it holds focus. */
+export function focusOn(page: HTMLElement) {
   page.tabIndex = -1;
   page.addEventListener("blur", () => page.removeAttribute("tabindex"), { once: true });
   page.focus({ preventScroll: true });
 }
 
+/* Puts a section on screen at once, from its top. A room opens over the wall
+   it belongs to. */
+export function jumpTo(id: string) {
+  const isRoom = rooms.some((r) => r.id === id);
+  if (isRoom && room === id) return;
+  const s = stops.find((stop) => stop.page.id === (isRoom ? "work" : id));
+  if (!s) return;
+  askForRoom(null);
+  if (stepped()) measure();
+  goTo(startOf(s), 0);
+  update();
+  if (isRoom) askForRoom(id);
+  else focusOn(s.page);
+}
+
 /* On a short screen a demo's answer starts below the edge, so pressing one of
-   its buttons brings the answer up, clear of the floating button, but never so
-   far that the buttons go under the bar at the top. */
+   its buttons brings the answer up, but never so far that the buttons go under
+   the bar at the top. */
 export function bringUp(answer: Element | null, buttons?: Element) {
   if (!answer) return;
-  const inside = stepped() ? scroller(at()) : null;
-  const edge = inside ? inside.getBoundingClientRect().bottom : window.innerHeight;
   const spare = buttons ? buttons.getBoundingClientRect().top - 90 : Infinity;
-  const past = Math.min(answer.getBoundingClientRect().bottom + 80 - edge, spare);
+  const past = Math.min(answer.getBoundingClientRect().bottom + 40 - window.innerHeight, spare);
   if (past <= 0) return;
-  if (inside) slide(past);
-  else window.scrollBy(0, past);
+  const inRoom = answer.closest(".room");
+  if (inRoom) return inRoom.scrollBy({ top: past, behavior: "smooth" });
+  const s = stops[here];
+  // A section that turns with the scroll fits its screen already.
+  if (stepped() && s?.turns > 1) return;
+  // Not into the next section: only as far as this one goes.
+  goTo(stepped() && s ? Math.min(window.scrollY + past, s.end) : window.scrollY + past, 0.7);
 }
 
-/* Puts a section on screen at once, from its top. */
-export function jumpTo(id: string) {
-  const i = pages.findIndex((p) => p.id === id);
-  if (i < 0) return;
-  halt();
-  enter(i, 1);
-  focusOn(pages[i]);
-  land(i);
-  kept = pages[i];
-}
-
-/* ---- Input ---- */
-
-const wheel = newWheelState();
-
-// Something else has the page: the opening or a page change, or an open
-// sheet, or the visitor has pinched in and is panning around.
-const covered = () => "boot" in root().dataset || "cover" in root().dataset;
-const elsewhere = () =>
-  !stepped() || Boolean(document.querySelector("dialog[open]")) || (window.visualViewport?.scale ?? 1) > 1.05;
-const scrollsItself = (t: EventTarget | null) => t instanceof Element && Boolean(t.closest("[data-own-scroll]"));
-
-function onWheel(e: WheelEvent) {
-  // Ctrl and the wheel is the browser's zoom; sideways is its Back swipe.
-  if (elsewhere() || e.ctrlKey || e.shiftKey || scrollsItself(e.target)) return;
-  if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
-  // Cancelled already: the wheel that skipped the opening, and the 600ms after
-  // it (see boot-script.ts). It is used up, so it doesn't also move the page.
-  const spent = e.defaultPrevented;
-  if (e.cancelable) e.preventDefault();
-  const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1);
-  const act = readWheel(wheel, e.timeStamp, delta, {
-    busy: covered() || spent || (goal !== null && progress < 0.72),
-    sinceLanding: goal === null ? e.timeStamp - landed : null,
-    room: room(at(), Math.sign(delta)),
-  });
-  if (act === "step") step(Math.sign(delta));
-  if (act === "inner") slide(delta);
-}
-
-// A swipe: undecided until the finger moves, then ours (one step), or the
-// browser's (scrolling inside a section, or anything sideways).
-const SWIPE_PX = 22;
-let touch: { x: number; y: number; mode: "new" | "ours" | "stepped" | "theirs" } | null = null;
-
-function onTouchStart(e: TouchEvent) {
-  touch =
-    e.touches.length > 1 || elsewhere() || covered() || scrollsItself(e.target)
-      ? null
-      : { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: "new" };
-}
-function onTouchMove(e: TouchEvent) {
-  if (!touch || touch.mode === "theirs") return;
-  const dx = touch.x - e.touches[0].clientX;
-  const dy = touch.y - e.touches[0].clientY;
-  const dir = Math.sign(dy);
-  if (touch.mode === "new") {
-    if (!dx && !dy) return;
-    const sideways = Math.abs(dx) > Math.abs(dy) * 1.2;
-    // Pulling down on the first screen is the browser's refresh.
-    const refresh = dir < 0 && at() === 0;
-    if (sideways || refresh || (goal === null && room(at(), dir))) {
-      touch.mode = "theirs";
-      return;
-    }
-    touch.mode = "ours";
-  }
-  if (e.cancelable) e.preventDefault();
-  if (touch.mode === "ours" && Math.abs(dy) > SWIPE_PX && (goal === null || progress > 0.72)) {
-    touch.mode = "stepped";
-    step(dir);
-  }
-}
-const onTouchEnd = () => {
-  touch = null;
-};
-
-const KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1 };
-const SIDE_KEYS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
-function onKeyDown(e: KeyboardEvent) {
-  if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || elsewhere() || covered()) return;
-  const t = e.target instanceof Element ? e.target : null;
-  if (scrollsItself(t) || t?.closest("input, textarea, select, [contenteditable]")) return;
-  if (e.key === "Home" || e.key === "End") {
-    e.preventDefault();
-    const i = e.key === "Home" ? 0 : pages.length - 1;
-    enter(i, e.key === "Home" ? 1 : -1);
-    return glide(i);
-  }
-  const side = rowOf(at()) && SIDE_KEYS[e.key];
-  if (side) {
-    e.preventDefault();
-    if (!e.repeat && (goal === null || progress > 0.72)) step(side);
-    return;
-  }
-  let dir = KEYS[e.key];
-  if (!dir || (e.key === " " && t?.closest("button, a, summary"))) return;
-  if (e.key === " " && e.shiftKey) dir = -1;
-  e.preventDefault();
-  if (goal !== null && progress < 0.72) return;
-  if (!room(at(), dir)) {
-    // A key held down stops at the section's edge, like a swipe.
-    if (!e.repeat) step(dir);
-    return;
-  }
-  slide(dir * (e.key.startsWith("Arrow") ? 150 : scroller(at())!.clientHeight * 0.8));
-}
-
-/* Tab onto something in another section brings that whole section up. */
-function onFocusIn(e: FocusEvent) {
-  if (elsewhere() || !(e.target instanceof HTMLElement) || !e.target.matches(":focus-visible")) return;
-  const page = e.target.closest<HTMLElement>(".page");
-  const i = page ? pages.indexOf(page) : -1;
-  if (i >= 0 && i !== at()) glide(i);
-}
-
-/* A plain link to a section glides there like a step would. */
+/* A plain link to a section scrolls there. */
 function onClick(e: MouseEvent) {
-  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || elsewhere()) return;
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !stepped()) return;
   const hash = e.target instanceof Element && e.target.closest("a")?.getAttribute("href");
-  const i = hash && hash.startsWith("#") ? pages.findIndex((p) => `#${p.id}` === hash) : -1;
-  if (!hash || i < 0) return;
+  const s = hash && hash.startsWith("#") ? stops.find((stop) => `#${stop.page.id}` === hash) : null;
+  if (!hash || !s) return;
   e.preventDefault();
   window.history.pushState(null, "", hash);
-  focusOn(pages[i]);
-  enter(i, 1);
-  glide(i);
+  focusOn(s.page);
+  goTo(s.start, 1.3, across);
 }
 
-/* The scrollbar and find in page can stop anywhere; the nearest section
-   finishes arriving. */
-function settle() {
-  if (goal !== null || touch || elsewhere() || covered()) return;
-  const i = nearest();
-  if (Math.abs(pages[i].offsetTop - window.scrollY) > 3) glide(i);
+/* A keyboard moving into a section that isn't here yet brings it. */
+function onFocus(e: FocusEvent) {
+  if (!stepped() || room || !(e.target instanceof Element)) return;
+  const page = e.target.closest(".page");
+  const i = stops.findIndex((s) => s.page === page);
+  if (i < 0 || i === here || !e.target.matches(":focus-visible")) return;
+  goTo(i < here ? stops[i].done : stops[i].start, 0);
 }
 
-function onResize() {
-  if (stepped() && pages.length) land(at());
-  onContent();
-}
-
-/* What a section holds can grow by itself: a demo arrives, a tab opens. And
-   Safari on an iPhone can lay the page out before its bars have a place, then
-   shrink every section with no resize event: stay on the same one. */
-function onContent() {
-  if (stepped() && goal === null && pages.length && pages[current].offsetHeight !== tall) land(current);
-  if (!stepped() && kept) window.scrollTo({ top: kept.offsetTop, behavior: "instant" });
-  update();
-  // A section that scrolls must be reachable by keyboard.
-  document.querySelectorAll<HTMLElement>(".page-scroll, [data-panels] > *").forEach((s) => {
-    if (stepped() && s.scrollHeight - s.clientHeight > 1) s.tabIndex = 0;
-    else s.removeAttribute("tabindex");
-  });
-}
-
-/* An old address (#projects, #story-retail) has no element of its own for
-   the browser to find. */
-function followOldAddress() {
+/* An old address (#projects, #story-retail), or one of ours: a section's place
+   depends on its track, which the browser can't know. */
+function followAddress() {
   const { hash } = window.location;
-  if (hash.length < 2 || document.getElementById(hash.slice(1))) return;
-  const section = sectionFor(hash);
+  const section = hash.length > 1 ? sectionFor(hash) : undefined;
   if (!section) return;
-  // This one still has a story of its own (see story-window.tsx).
-  if (!ROLE_STORY.test(hash)) window.history.replaceState(null, "", `#${section.id}`);
+  if (hash.slice(1) !== section.id && !ROLE_STORY.test(hash)) window.history.replaceState(null, "", `#${section.id}`);
+  // Back from a room to the wall it is over: the room folds away by itself.
+  if (section.id === "work" && room) return;
   jumpTo(section.id);
 }
 
+const TOUCHES = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
 /* Runs the page. Called once the home page is on screen; returns the undo. */
 export function startStepScroll() {
-  pages = sections.map((s) => document.getElementById(s.id)).filter((el) => el !== null);
-  current = nearest();
+  stops = sections
+    .map((s) => document.getElementById(s.id))
+    .filter((el) => el !== null)
+    .filter((page) => page.parentElement!.matches(".track"))
+    .map((page) => {
+      const track = page.parentElement!;
+      const inner = page.querySelector<HTMLElement>(".page-scroll, .skills-in, .court-panels")!;
+      const row = page.querySelector<HTMLElement>("[data-panels]");
+      return { page, inner, track, row, way: track.dataset.way as Way, lead: 0, start: 0, end: 0, turns: Number(track.dataset.turns ?? 1), done: 0 };
+    });
   const mq = window.matchMedia(STEP_QUERY);
-  const sync = () => {
-    const i = at();
-    if (goal !== null) land(i);
-    root().toggleAttribute("data-step", STEP_SCROLL && mq.matches);
-    current = i;
-    onResize();
+  const canvas = document.createElement("canvas");
+  canvas.className = "finale";
+  canvas.hidden = true;
+  canvas.ariaHidden = "true";
+  document.body.append(canvas);
+
+  let raf = 0;
+  let then = 0;
+  const run = (now: number) => {
+    const dt = Math.min(0.032, (now - then) / 1000);
+    then = now;
+    frame(now, dt);
+    raf = requestAnimationFrame(run);
   };
-  // Without scrollend, a pause in the scrolling stands in for it.
-  let idle = 0;
-  const onScroll = () => {
+  const resize = () => {
+    if (stepped()) measure();
     update();
-    if ("onscrollend" in document) return;
-    clearTimeout(idle);
-    idle = window.setTimeout(settle, 260);
   };
+  const sync = () => {
+    const on = STEP_SCROLL && mq.matches;
+    root().toggleAttribute("data-step", on);
+    tween = glide = null;
+    finale = null;
+    if (on) {
+      finale = { canvas, cells: squares(canvas, { x: 0, y: 0 }, "#000") };
+    } else {
+      canvas.hidden = true;
+      for (const s of stops) for (const el of [s.track, s.page, s.inner]) el.style.cssText = el === s.page ? el.dataset.style! : "";
+      for (const s of stops) s.page.removeAttribute("data-waiting");
+    }
+    resize();
+  };
+  // A section's own colours are in its style attribute, and have to survive.
+  for (const s of stops) s.page.dataset.style = s.page.getAttribute("style") ?? "";
+  sync();
+  raf = requestAnimationFrame(run);
+  const sizes = new ResizeObserver(resize);
+  stops.forEach((s) => sizes.observe(s.page));
+  followAddress();
 
-  const content = new ResizeObserver(onContent);
-  document.querySelectorAll(".page-scroll, .page-scroll > *").forEach((el) => content.observe(el));
-
-  const wasStepped = stepped();
-  root().toggleAttribute("data-step", STEP_SCROLL && mq.matches);
-  // Coming from another page the layout has just changed, so find the place
-  // the address or the browser's Back asked for again.
-  // The section itself: #work is only a mark inside the first project's.
-  const linked = window.location.hash
-    ? (document.getElementById(window.location.hash.slice(1))?.closest<HTMLElement>(".page") ?? null)
-    : null;
-  if (!wasStepped && stepped()) linked?.scrollIntoView({ behavior: "instant" });
-  // Not on Back or a reload, where the browser returns to the exact place.
-  if (linked && Math.abs(linked.getBoundingClientRect().top) < 2) kept = linked;
-  current = nearest();
-  onResize();
-  followOldAddress();
-
+  // Before anyone else measures the page: Aris reads his place from it.
+  const scrolled = () => update();
   mq.addEventListener("change", sync);
-  const hands = ["wheel", "touchstart", "pointerdown", "keydown"];
-  hands.forEach((e) => window.addEventListener(e, letGo, { passive: true, capture: true }));
+  window.addEventListener("scroll", scrolled, { passive: true, capture: true });
   window.addEventListener("wheel", onWheel, { passive: false });
-  window.addEventListener("touchstart", onTouchStart, { passive: true });
-  window.addEventListener("touchmove", onTouchMove, { passive: false });
-  window.addEventListener("touchend", onTouchEnd, { passive: true });
-  window.addEventListener("touchcancel", onTouchEnd, { passive: true });
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("scrollend", settle);
-  window.addEventListener("resize", onResize, { passive: true });
-  window.addEventListener("hashchange", followOldAddress);
-  document.addEventListener("focusin", onFocusIn);
+  window.addEventListener("keydown", onKey);
+  for (const type of TOUCHES) window.addEventListener(type, onTouch, { passive: false });
+  window.addEventListener("resize", resize, { passive: true });
+  window.addEventListener("hashchange", followAddress);
   document.addEventListener("click", onClick);
-  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  document.addEventListener("focusin", onFocus);
   return () => {
-    clearTimeout(idle);
-    content.disconnect();
-    halt();
-    cancelAnimationFrame(slideFrame);
-    hold(null);
+    sizes.disconnect();
+    cancelAnimationFrame(raf);
+    tween = glide = null;
+    finale = null;
+    canvas.remove();
     mq.removeEventListener("change", sync);
-    hands.forEach((e) => window.removeEventListener(e, letGo, { capture: true }));
-    letGo();
+    window.removeEventListener("scroll", scrolled, true);
     window.removeEventListener("wheel", onWheel);
-    window.removeEventListener("touchstart", onTouchStart);
-    window.removeEventListener("touchmove", onTouchMove);
-    window.removeEventListener("touchend", onTouchEnd);
-    window.removeEventListener("touchcancel", onTouchEnd);
-    window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("scrollend", settle);
-    window.removeEventListener("resize", onResize);
-    window.removeEventListener("hashchange", followOldAddress);
-    document.removeEventListener("focusin", onFocusIn);
+    window.removeEventListener("keydown", onKey);
+    for (const type of TOUCHES) window.removeEventListener(type, onTouch);
+    window.removeEventListener("resize", resize);
+    window.removeEventListener("hashchange", followAddress);
     document.removeEventListener("click", onClick);
-    document.removeEventListener("scroll", onScroll, { capture: true });
+    document.removeEventListener("focusin", onFocus);
     root().removeAttribute("data-step");
-    pages.forEach((p) => p.removeAttribute("data-in"));
-    goal = null;
-    progress = 1;
-    slideFrame = 0;
-    pages = [];
+    root().style.backgroundColor = "";
+    stops = [];
+    room = null;
+    under = NOWHERE;
     setView(NOWHERE);
   };
 }

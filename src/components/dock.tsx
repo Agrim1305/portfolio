@@ -100,7 +100,10 @@ export function Dock({
 }) {
   const travels =
     useSyncExternalStore(subscribeTravel, () => window.matchMedia(TRAVEL_QUERY).matches, () => false) && Boolean(heroId);
-  const [heroGone, setHeroGone] = useState(!heroId);
+  const [heroOut, setHeroGone] = useState(!heroId);
+  // The first screen can still lie under the section that covers it.
+  const { id: on } = useView();
+  const heroGone = heroOut || (on !== null && on !== "top");
   const [swapped, setSwapped] = useState(false);
   // Travelling, whether the cloud has reached the corner.
   const [landed, setLanded] = useState(false);
@@ -441,7 +444,7 @@ export function Dock({
         buttonRef.current?.focus();
       }}
     >
-      <div ref={travelRef} className="pointer-events-auto relative w-[60px] md:w-[72px]">
+      <div ref={travelRef} className="dock-rider pointer-events-auto relative w-[60px] md:w-[72px]" style={{ translate: "0 var(--ride, 0)" }}>
         <button
           ref={buttonRef}
           type="button"

@@ -26,7 +26,7 @@ import "@/app/story.css";
 type Theme = { cover: string; accent: string; ink: string; title?: string };
 
 export const THEMES: Record<string, Theme> = {
-  internship: { cover: "#101a3d", accent: "#ff7a35", ink: "#1f0e05" },
+  internship: { cover: "#17191d", accent: "#ff7a35", ink: "#1f0e05" },
   president: { cover: "#0b6b4e", accent: "#d9ee4c", ink: "#14200a" },
   coaching: { cover: "#5c6b12", accent: "#d9ee4c", ink: "#14200a" },
   "decision-guard": { cover: "#0b2f6e", accent: "#0c66e4", ink: "#fff", title: "#fff" },
@@ -73,6 +73,18 @@ export function Out({ href, children, ...rest }: React.ComponentProps<"a">) {
       {children}
       <ArrowUpRight aria-hidden />
     </a>
+  );
+}
+
+/* A big line in words of their own, which fill in as it is read (see
+   story-motion.ts). */
+function Filling({ text }: { text: string }) {
+  return (
+    <p className="story-big" data-fill>
+      {text.split(" ").map((w, i) => (
+        <span key={i}>{w} </span>
+      ))}
+    </p>
   );
 }
 
@@ -221,7 +233,7 @@ function Story({
       <section data-part="Situation">
         <div className="story-wrap">
           <Part>Situation</Part>
-          <p className="story-big">{telling.situation}</p>
+          <Filling text={telling.situation} />
           {media && (
             <Picture picture={media} sizes="(min-width: 1060px) 980px, 100vw">
               {"kind" in media && media.kind === "browser" ? <Out href={media.href}>{media.url}</Out> : undefined}
@@ -233,7 +245,7 @@ function Story({
       <section data-part="Task">
         <div className="story-wrap">
           <Part>Task</Part>
-          <p className="story-big">{telling.task}</p>
+          <Filling text={telling.task} />
         </div>
       </section>
 

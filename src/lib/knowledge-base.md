@@ -218,8 +218,8 @@ on the page: the Career Access Mentoring Program, Adelaide University, 2025
 
 His mentor, Bart, is an APT Analyst at Google Threat Intelligence; they met
 in person at Google Sydney. It was a structured 14-hour mentorship,
-one-on-one, over four to six months, and they have stayed in touch for more than a
-year since. Bart ran him through a full mock Google interview loop (the
+one-on-one, over four to six months. More than a year later they are still in
+touch, and Bart still guides him in his career. Bart ran him through a full mock Google interview loop (the
 online assessment, then technical, behavioural and HR rounds), his first,
 which taught him to think out loud, show each step of his reasoning, and
 treat a follow-up question as part of the answer. The feedback changed how

@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { marked } from "@/components/story";
-import { turn, useView } from "@/lib/step-scroll";
+import { newWheelState, readWheel } from "@/lib/gesture";
+import { play } from "@/lib/sound";
+import { useView } from "@/lib/step-scroll";
 
 /* How loud a voice is at time `t`: syllables inside words inside a phrase. */
 function loudness(t: number, seed: number) {
@@ -43,9 +45,9 @@ const WAIT = 1.9;
 const ANSWERS = ASKED + WAIT;
 const END = ANSWERS + 2.4;
 
-const INK = "#101a3d";
-const QUIET = "#b9c4ea";
-const HOT = "#ff6a2b";
+const INK = "#f4f4f6";
+const QUIET = "#666971";
+const HOT = "#ff7d39";
 
 function drawVoice(canvas: HTMLCanvasElement, t: number) {
   const { ctx, width, height } = sized(canvas);
@@ -154,50 +156,265 @@ export function VoicePanel() {
   );
 }
 
-/* ---- The five names under the story, on a voice that fills as it's told ---- */
+/* ---- The story, turned by scrolling ----
+   Its four parts share one screen. Sixty bars of one voice run through all of
+   it: they drift away from a slow assistant, gather into one that listens,
+   become the four things I did, and then what came of them. */
 
 const PANELS = ["What it is", "Situation", "Task", "Action", "Result"];
+const TURN = 0.95; // screens of scrolling a part takes
+const REST = 0.27; // how far either side of a part it stays put
 
-export function PanelNav() {
-  const { id, panel } = useView();
-  const canvas = useRef<HTMLCanvasElement>(null);
+type Bar = { x: number; y: number; w: number; h: number; turn: number; ink: number[]; a: number };
+type Box = { x: number; y: number; w: number; h: number };
+const BARS = 60;
+const DARK = [145, 147, 156];
+const FIRE = [255, 125, 57];
+const PALE = [70, 72, 82];
+const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const row = (b: Box, i: number, of: number, h: number, w: number): Pick<Bar, "x" | "y" | "w" | "h" | "turn"> => ({
+  x: b.x + ((i + 0.5) / of) * b.w,
+  y: b.y + b.h / 2,
+  w,
+  h: Math.max(w, h * b.h),
+  turn: 0,
+});
+
+/* Where every bar is in each part, `t` seconds in. */
+const SHAPES: ((i: number, boxes: Box[], t: number) => Bar)[] = [
+  // Waiting inside the talk.
+  (i, [b], t) => ({ ...row(b, i, BARS, 0.1 + 0.2 * loudness(t * 0.2 + i * 0.2, 3), 4), ink: PALE, a: 0 }),
+  // The talk moves on; one bar is left behind.
+  (i, [b], t) => {
+    if (i === 0) return { x: b.x + b.w * 0.06, y: b.y + b.h / 2, w: 9, h: 9 + 5 * Math.sin(t * 3), turn: 0, ink: FIRE, a: 1 };
+    const run = (i / BARS + t * 0.09) % 1;
+    const edge = clamp(run * 6) * clamp((1 - run) * 6);
+    return { x: b.x + b.w * (0.14 + 0.86 * run), y: b.y + b.h / 2, w: Math.min(6, b.w / 110), h: 6 + b.h * 0.94 * loudness(i * 0.23, 1) * edge, turn: 0, ink: DARK, a: edge };
+  },
+  // It listens, all the way round.
+  (i, [b], t) => {
+    const angle = (i / BARS) * Math.PI * 2 + t * 0.12;
+    const r = Math.min(b.w, b.h) * 0.31;
+    const h = Math.min(b.w, b.h) * (0.06 + 0.2 * loudness(t * 0.35 + Math.sin(angle) * 0.6, 2.4));
+    return { x: b.x + b.w / 2 + Math.cos(angle) * (r + h / 2), y: b.y + b.h / 2 + Math.sin(angle) * (r + h / 2), w: Math.min(6, r / 18), h, turn: angle + Math.PI / 2, ink: i % 5 ? DARK : FIRE, a: 1 };
+  },
+  // Quick; a flat line that comes back; hidden names; a rising score.
+  (i, boxes, t) => {
+    const g = Math.floor(i / 15);
+    const k = i % 15;
+    const b = boxes[g] ?? boxes[0];
+    const spark = Math.max(0, 1 - Math.abs(((t * 11) % 22) - k) / 3);
+    const h = [0.2 + 0.8 * spark, k > 4 && k < 10 ? 0.02 : 0.25 + 0.7 * loudness(t * 0.4 + k * 0.2, 2), k % 4 === 3 ? 0.02 : 0.3, 0.14 + 0.86 * (k / 14)][g];
+    const ink = [spark > 0.2 ? FIRE : DARK, k > 4 && k < 10 ? FIRE : DARK, DARK, k > 11 ? FIRE : DARK][g];
+    return { ...row(b, k, 15, h, g === 2 ? 9 : 5), ink, a: g === 2 && k % 4 === 3 ? 0 : 1 };
+  },
+  // A short answer; fifteen of fifteen; a sixth less; one on another.
+  (i, boxes, t) => {
+    const g = Math.floor(i / 15);
+    const k = i % 15;
+    const b = boxes[g] ?? boxes[0];
+    const h = [0.12 + 0.85 * loudness(t * 0.35 + k * 0.21, 4.2), 0.8, k < 12 ? 0.8 : 0.12, 0.1 + 0.9 * (k / 14) ** 1.4][g];
+    return { ...row(b, k, 15, h, 5), ink: FIRE, a: g === 2 && k >= 12 ? 0.35 : 1 };
+  },
+];
+
+/* What slides, inside each part, one line after another. */
+const LINES = "h3, .viemo-claim, .viemo-wait, .viemo-talk, .viemo-big > .w, .viemo-small, .viemo-lead, .viemo-cards > li, .viemo-results > div, .viemo-open";
+
+export function StoryLine() {
+  const line = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLCanvasElement>(null);
+  const names = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = canvas.current!;
-    const row = el.closest("section")!.querySelector("[data-panels]")!;
-    const draw = () => {
-      const { ctx, width, height } = sized(el);
-      const told = row.scrollLeft / Math.max(1, row.scrollWidth - row.clientWidth);
+    const room = line.current!.closest<HTMLElement>(".room");
+    if (!room || !("step" in document.documentElement.dataset)) return;
+    const panels = [...room.querySelectorAll<HTMLElement>(".viemo-panels > [role=group]")];
+    const lines = panels.map((p) => [...p.querySelectorAll<HTMLElement>(LINES)]);
+    const buttons = [...names.current!.children] as HTMLElement[];
+    let boxes: Box[][] = [];
+    const measure = () => {
+      // By layout, not by what is on screen: the room may still be opening.
+      const place = (el: HTMLElement) => {
+        let [x, y] = [0, 0];
+        for (let e: HTMLElement | null = el; e && !e.matches(".viemo"); e = e.offsetParent as HTMLElement | null) {
+          x += e.offsetLeft;
+          y += e.offsetTop;
+        }
+        return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+      };
+      boxes = panels.map((p) =>
+        [...p.querySelectorAll<HTMLElement>("[data-bars]")].map(place),
+      );
+    };
+    measure();
+    document.fonts.ready.then(measure);
+    window.addEventListener("resize", measure);
+
+    /* One push, one part, as on the page itself: the lines and the words make
+       their whole move by themselves, so no stop ever leaves them half way. */
+    const last = PANELS.length - 1;
+    const far = () => TURN * window.innerHeight;
+    let goal = 0;
+    let move = { from: 0, at: 0, ms: 1 };
+    // While the room is being put where the part is, its scroll says nothing.
+    let quiet = 0;
+    const go = (to: number, sound = true) => {
+      const next = Math.max(0, Math.min(last, to));
+      quiet = performance.now() + 120;
+      room.scrollTo({ top: next * far(), behavior: "instant" });
+      if (next === goal) return;
+      if (sound) play("step", next - goal);
+      move = { from: p, at: performance.now(), ms: 820 + 160 * Math.min(3, Math.abs(next - p)) };
+      goal = next;
+    };
+    const moving = () => performance.now() - move.at < move.ms;
+    const wheel = newWheelState();
+    const mine = () => !document.querySelector("dialog[open]") && !("cover" in document.documentElement.dataset);
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || !e.deltaY || !mine()) return;
+      e.preventDefault();
+      const since = performance.now() - move.at;
+      const act = readWheel(wheel, e.timeStamp, e.deltaY * (e.deltaMode === 1 ? 32 : 1), {
+        busy: since < move.ms * 0.72,
+        sinceLanding: since < move.ms ? null : since - move.ms,
+        room: false,
+      });
+      if (act === "step") go(goal + Math.sign(e.deltaY));
+    };
+    let finger: { x: number; y: number; sure?: boolean; spent?: boolean } | null = null;
+    const onTouch = (e: TouchEvent) => {
+      const [one] = e.touches;
+      if (e.type === "touchstart") return void (finger = e.touches.length === 1 && mine() ? { x: one.clientX, y: one.clientY } : null);
+      if (!finger) return;
+      if (e.type === "touchmove") {
+        const by = finger.y - one.clientY;
+        finger.sure ??= Math.abs(by) >= Math.abs(finger.x - one.clientX);
+        if (!finger.sure) return void (finger = null);
+        if (e.cancelable) e.preventDefault();
+        // The rest of a long swipe belongs to the part it has turned to.
+        if (finger.spent || Math.abs(by) < 34) return;
+        finger.spent = true;
+        if (!moving()) go(goal + Math.sign(by));
+      } else finger = null;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !mine()) return;
+      const on = e.target instanceof Element ? e.target : null;
+      if (on?.closest("input, textarea, [contenteditable]") || (e.key === " " && on?.closest("button, a"))) return;
+      const by = ["ArrowDown", "PageDown", " "].includes(e.key) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) ? -1 : 0;
+      if (!by) return;
+      e.preventDefault();
+      if (!moving()) go(goal + (e.shiftKey ? -by : by));
+    };
+    // A scrollbar, or focus moving into another part.
+    const onScroll = () => {
+      if (performance.now() > quiet && !moving()) go(Math.round(room.scrollTop / far()), false);
+    };
+    room.addEventListener("wheel", onWheel, { passive: false });
+    room.addEventListener("scroll", onScroll, { passive: true });
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) room.addEventListener(type, onTouch, { passive: false });
+    window.addEventListener("keydown", onKey);
+    const presses = buttons.map((b, i) => {
+      const press = () => go(i);
+      b.addEventListener("click", press);
+      return () => b.removeEventListener("click", press);
+    });
+
+    let raf = 0;
+    let p = 0;
+    let quick = 0;
+    let then = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - then) / 1000);
+      then = now;
+      const t = now / 1000;
+      const was = p;
+      p = move.from + (goal - move.from) * smooth(clamp((now - move.at) / move.ms));
+      quick += (clamp(Math.abs(p - was) / Math.max(dt, 0.001) / 1.6) - quick) * (1 - Math.exp(-dt * 7));
+
+      panels.forEach((panel, i) => {
+        const d = p - i;
+        const off = Math.sign(d) * clamp((Math.abs(d) - REST) / (0.5 - REST + 0.12));
+        const gone = Math.abs(off) >= 1;
+        panel.style.visibility = gone ? "hidden" : "";
+        panel.toggleAttribute("data-now", Math.abs(d) < 0.45);
+        if (gone) return;
+        lines[i].forEach((el, k) => {
+          // The first line leaves first and arrives first; at rest, all are home.
+          const late = Math.min(k, 9) * 0.05;
+          const e = off > 0 ? clamp((off - late) / 0.55) : 1 - clamp((1 + off - late) / 0.55);
+          const s = smooth(e);
+          el.style.transform = s ? `translate3d(0,${(off > 0 ? -70 : 80) * s}px,0) scale(${1 - 0.06 * s})` : "";
+          el.style.opacity = s ? `${1 - s}` : "";
+          el.style.filter = s > 0.02 ? `blur(${(12 * s).toFixed(1)}px)` : "";
+        });
+      });
+
+      const { ctx } = sized(stage.current!);
+      const from = Math.min(PANELS.length - 2, Math.floor(p));
+      const along = clamp((p - from - REST) / (1 - REST * 2));
+      for (let i = 0; i < BARS; i++) {
+        const k = smooth(clamp(along * 1.5 - (i / BARS) * 0.5));
+        const a = SHAPES[from](i, boxes[from], t);
+        const b = SHAPES[from + 1](i, boxes[from + 1], t);
+        const mix = (m: number, n: number) => m + (n - m) * k;
+        const alpha = mix(a.a, b.a);
+        if (alpha < 0.02) continue;
+        const h = Math.max(2, mix(a.h, b.h));
+        const w = mix(a.w, b.w);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // A small lift on the way, so they fly rather than slide.
+        ctx.translate(mix(a.x, b.x), mix(a.y, b.y) - Math.sin(k * Math.PI) * 40 * Math.sin(i * 2.4));
+        ctx.rotate(mix(a.turn, b.turn));
+        ctx.fillStyle = `rgb(${a.ink.map((c, n) => Math.round(mix(c, b.ink[n]))).join()})`;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, w / 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // The voice under it all fills as it is told, loudest where the telling is.
+      const { ctx: under, width, height } = sized(line.current!);
+      const told = p / (PANELS.length - 1);
       const count = Math.floor(width / 8);
       for (let i = 0; i < count; i++) {
-        const colour = i / (count - 1) <= told + 0.004 ? "#e2500f" : "#b7c1e6";
-        bar(ctx, colour, i * 8, 4, 4 + (height - 4) * loudness(i * 0.083, 2.2), height / 2);
+        const x = i / (count - 1);
+        const near = Math.exp(-(((x - told) * 13) ** 2));
+        const loud = loudness(i * 0.083 + t * (0.05 + 0.1 * near), 2.2);
+        const h = 4 + (height - 4) * clamp(loud * (0.34 + 0.5 * near + 0.7 * quick * near) + 0.3 * near);
+        bar(under, x <= told + 0.004 ? HOT : QUIET, i * 8, 4, h, height / 2);
       }
+      buttons.forEach((b, i) => (Math.round(p) === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+      raf = requestAnimationFrame(tick);
     };
-    draw();
-    row.addEventListener("scroll", draw, { passive: true });
-    window.addEventListener("resize", draw);
+    raf = requestAnimationFrame(tick);
     return () => {
-      row.removeEventListener("scroll", draw);
-      window.removeEventListener("resize", draw);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+      room.removeEventListener("wheel", onWheel);
+      room.removeEventListener("scroll", onScroll);
+      for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) room.removeEventListener(type, onTouch);
+      window.removeEventListener("keydown", onKey);
+      presses.forEach((undo) => undo());
     };
   }, []);
 
   return (
-    <div className="viemo-nav" role="group" aria-label="Parts of the Viemo Capital story">
-      <canvas ref={canvas} aria-hidden />
-      <div>
-        {PANELS.map((name, i) => (
-          <button
-            key={name}
-            type="button"
-            aria-current={id === "experience" && panel === i ? "step" : undefined}
-            onClick={() => turn(i)}
-          >
-            {name}
-          </button>
-        ))}
+    <>
+      <canvas ref={stage} className="viemo-stage" aria-hidden />
+      <div className="viemo-nav" role="group" aria-label="Parts of the Viemo Capital story">
+        <canvas ref={line} aria-hidden />
+        <div ref={names}>
+          {PANELS.map((name) => (
+            <button key={name} type="button">
+              {name}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

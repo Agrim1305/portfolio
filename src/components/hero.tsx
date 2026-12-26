@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { AskCard, HeroCloud } from "@/components/ask-agrim";
 import { HeroCells } from "@/components/frame/hero-cells";
 import { QuickRead } from "@/components/frame/quick-read";
@@ -17,11 +17,11 @@ export function Hero() {
         <div className="hero-words">
           <h1>Agrim Sharma</h1>
           <p className="hero-line" data-enter>
-            I build software people actually use.
+            I build software people actually use, from the backend to the AI on top.
           </p>
           <p className="hero-facts" data-enter>
-            Software engineer in Adelaide. Computer Science (AI) graduate, December 2026. TypeScript, Python and Java.
-            Full working rights in Australia, available now.
+            Computer Science (AI) graduate in Adelaide, most recently an {latest.role} at {latest.org}. My focus is backend, distributed systems and AI engineering, and
+            I’m open to wider software roles. Full working rights in Australia, available now.
           </p>
           <div className="hero-contact" data-enter>
             <a href="mailto:agrimsh22@gmail.com" className="hero-email" aria-label="Email agrimsh22@gmail.com">
@@ -33,16 +33,6 @@ export function Hero() {
           </div>
         </div>
         <div className="hero-foot">
-          <a href="#experience" className="hero-recent" data-enter>
-            <span>
-              <small>
-                Most recent<span className="phone-only">: {latest.org}</span>
-              </small>
-              <b className="wide-only">{latest.org}</b>
-              <span className="wide-only">{latest.role}, 2026</span>
-            </span>
-            <ArrowUpRight aria-hidden />
-          </a>
           {/* Aris sits on the box's top edge. From md up with motion allowed
               the chat's own cloud takes this place and flies from here to the
               corner, taking the box with it (see dock.tsx). */}

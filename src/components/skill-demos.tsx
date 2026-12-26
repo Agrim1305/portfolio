@@ -1,314 +1,267 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { arisReacts } from "@/components/cloud";
 import { Choices } from "@/components/demo-parts";
-import { runTool } from "@/lib/aris-tools";
-import type { Mark } from "@/lib/blind-test";
-import { COLUMNS, FINISH, findWay, ROWS, START } from "@/lib/grid-search";
-import { PACE } from "@/lib/pace";
-import { useRow } from "@/lib/row";
 
-const wait = (ms: number) =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Promise.resolve() : new Promise((r) => setTimeout(r, ms));
+/* The five charts of "What I can do". Nothing in them is typed in by hand or
+   taken from a project: each is worked out here, as the visitor watches. */
 
-const PROJECTS = [
-  ["Decision Guard", "#0c66e4"],
-  ["MetaPlay", "#c93f58"],
-  ["Pathfinder", "#2c5fb8"],
-  ["Rising Stars", "#12316f"],
-  ["Aris", "#a84a18"],
-  ["Pacific", "#0a6f8c"],
-];
+const whole = new Intl.NumberFormat("en-AU");
+type Row = { name: string; at: number; shown: string; point?: boolean };
 
-/* A native sideways scroller (see row.ts). */
-function SnapRow() {
-  const { ref, ends, step } = useRow();
+/* Bars from zero, longest first or not, with the number beside each. */
+function Bars({ rows }: { rows: Row[] }) {
+  return (
+    <dl className="plot">
+      {rows.map(({ name, at, shown, point }) => (
+        <div key={name} data-point={point || undefined}>
+          <dt>{name}</dt>
+          <dd>
+            <i aria-hidden style={{ "--at": Math.max(0, Math.min(1, at)) } as React.CSSProperties} />
+            <span>{shown}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/* ---- Backend: how the cost of a search grows ---- */
+
+/* The most looks a halving search can need, counted by running one. */
+function halving(n: number) {
+  let looks = 0;
+  for (let left = n; left > 0; left = Math.floor(left / 2)) looks++;
+  return looks;
+}
+function Search() {
+  const [power, setPower] = useState(5);
+  const n = Math.round(10 ** power);
+  const looks = halving(n);
   return (
     <>
-      <p>Drag it, swipe it, or use the arrows. It always rests on a card.</p>
-      <div
-        ref={ref}
-        className="snap-row"
-        tabIndex={0}
-        role="region"
-        aria-label="A row of cards that snaps into place"
-        onKeyDown={(e) => {
-          const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-          if (!by) return;
-          e.preventDefault();
-          step(by);
-        }}
-      >
-        {PROJECTS.map(([name, colour]) => (
-          <div key={name} data-stop style={{ background: colour }}>
-            {name}
+      <label className="plot-range">
+        Names in the list: {whole.format(n)}
+        <input type="range" min={1} max={6} step={0.1} value={power} onChange={(e) => setPower(Number(e.target.value))} />
+      </label>
+      <Bars
+        rows={[
+          { name: "Looking one by one", at: 1, shown: `${whole.format(n)} looks` },
+          { name: "Halving the list each time", at: looks / n, shown: `${looks} looks`, point: true },
+        ]}
+      />
+      <p className="plot-so" role="status">
+        The same answer, with {whole.format(Math.max(1, Math.round(n / looks)))} times less work.
+      </p>
+      <p className="plot-how">For engineers: worst case, O(n) against O(log n) on a sorted list.</p>
+    </>
+  );
+}
+
+/* ---- Distributed systems: what a second server buys ---- */
+
+const YEAR = 365 * 24;
+const hours = (h: number) => (h >= 10 ? `${Math.round(h)} hours` : h >= 1 ? `${h.toFixed(1)} hours` : h * 60 >= 1 ? `${Math.round(h * 60)} minutes` : `${Math.max(1, Math.round(h * 3600))} seconds`);
+function Spares() {
+  const [down, setDown] = useState(2);
+  const off = [1, 2, 3].map((n) => (down / 100) ** n * YEAR);
+  return (
+    <>
+      <label className="plot-range">
+        Each server is down {down}% of the time
+        <input type="range" min={0.5} max={5} step={0.5} value={down} onChange={(e) => setDown(Number(e.target.value))} />
+      </label>
+      <Bars
+        rows={["One server", "Two, sharing the work", "Three"].map((name, i) => ({
+          name,
+          at: off[i] / (0.05 * YEAR),
+          shown: hours(off[i]),
+          point: i === 1,
+        }))}
+      />
+      <p className="plot-so" role="status">
+        A second server turns {hours(off[0])} offline into {hours(off[1])}.
+      </p>
+      <p className="plot-how">
+        For engineers: p to the power n, if they fail separately. A shared database or a bad release breaks that
+        rule.
+      </p>
+    </>
+  );
+}
+
+/* ---- AI engineering: find the fact first, or say you don't know ---- */
+
+const NOTES = [
+  "Open Monday to Saturday, 9 to 6. Closed on Sunday.",
+  "Borrow up to ten books for three weeks.",
+  "Dogs are welcome on a lead.",
+  "Study rooms are free to book for two hours.",
+];
+const ASKED = [
+  { q: "Open on Sunday?", a: "No, closed on Sunday." },
+  { q: "Can I bring a dog?", a: "Yes, on a lead." },
+  { q: "Wifi password?", a: "I don’t know. It is not in my notes." },
+];
+// Below this, a note is not close enough to answer from.
+const ENOUGH = 0.4;
+const SKIP = new Set("a an and are be can do for i in is it my of on the to up what when you your".split(" "));
+const terms = (text: string) =>
+  (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => !SKIP.has(w)).map((w) => w.replace(/s$/, ""));
+/* How much of the question a note covers, with rarer words worth more. */
+function match(question: string, note: string) {
+  const weight = (w: string) => Math.log(1 + NOTES.length / (0.5 + NOTES.filter((n) => terms(n).includes(w)).length));
+  const words = [...new Set(terms(question))];
+  const sum = (list: string[]) => list.reduce((all, w) => all + weight(w), 0);
+  const there = new Set(terms(note));
+  return sum(words.filter((w) => there.has(w))) / sum(words);
+}
+function Answers() {
+  const [at, setAt] = useState(0);
+  const scores = NOTES.map((n) => match(ASKED[at].q, n));
+  const best = scores.indexOf(Math.max(...scores));
+  const known = scores[best] >= ENOUGH;
+  return (
+    <>
+      <Choices label="Questions" names={ASKED.map(({ q }) => q)} chosen={at} onChoose={setAt} className="try-buttons" />
+      <Bars
+        rows={NOTES.map((name, i) => ({ name, at: scores[i], shown: `${Math.round(scores[i] * 100)}%`, point: known && i === best }))}
+      />
+      <p className="plot-so" role="status">
+        {known ? ASKED[at].a : ASKED[2].a}
+      </p>
+      <p className="plot-how">
+        For engineers: weighted word overlap, with a floor of {ENOUGH * 100}%. Under it, no answer. The notes are made up,
+        and no AI model runs here.
+      </p>
+    </>
+  );
+}
+
+/* ---- Testing: a thousand random cases, not one good one ---- */
+
+const MANY = 1000;
+const split = {
+  /** Everyone pays a rounded share. The cents don't always add up. */
+  simple: (cents: number, people: number) => Array.from({ length: people }, () => Math.round(cents / people)),
+  /** The spare cents go to the first few. */
+  careful: (cents: number, people: number) =>
+    Array.from({ length: people }, (_, i) => Math.floor(cents / people) + (i < cents % people ? 1 : 0)),
+};
+const run = (how: keyof typeof split) =>
+  Array.from({ length: MANY }, () => {
+    const cents = 100 + Math.floor(Math.random() * 20000);
+    const shares = split[how](cents, 2 + Math.floor(Math.random() * 7));
+    return shares.reduce((a, b) => a + b, 0) === cents;
+  });
+function Bills() {
+  const [how, setHow] = useState<keyof typeof split>("simple");
+  const [right, setRight] = useState<boolean[]>([]);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const wrong = right.filter((ok) => !ok).length;
+  // Random, so only once there is a visitor to run it for.
+  useEffect(() => {
+    const first = setTimeout(() => setRight(run("simple")));
+    return () => clearTimeout(first);
+  }, []);
+  useEffect(() => {
+    const c = canvas.current!.getContext("2d")!;
+    canvas.current!.width = 1000;
+    canvas.current!.height = 320;
+    right.forEach((ok, i) => {
+      c.fillStyle = ok ? "#44464f" : "#ff7d39";
+      c.beginPath();
+      c.roundRect((i % 62) * 16.1 + 2, Math.floor(i / 62) * 18.6 + 2, 11.5, 11.5, 3);
+      c.fill();
+    });
+  }, [right]);
+  function show(next: keyof typeof split) {
+    setHow(next);
+    setRight(run(next));
+  }
+  return (
+    <>
+      <Choices
+        label="Which version"
+        names={["Simple version", "Careful version"]}
+        chosen={how === "simple" ? 0 : 1}
+        onChoose={(i) => show(i ? "careful" : "simple")}
+        className="try-buttons"
+      />
+      <canvas ref={canvas} className="plot-grid" aria-hidden />
+      <p className="plot-so" role="status">
+        {right.length
+          ? wrong
+            ? `${wrong} of 1,000 bills are out by a cent or more. A bill that splits evenly would have hidden it.`
+            : "All 1,000 add up, to the cent."
+          : ""}
+      </p>
+      <p className="plot-how">
+        For engineers: a property test, run in your browser now. The shares must sum to the total. Orange is a failure.
+      </p>
+    </>
+  );
+}
+
+/* ---- Front end: this very page, on the visitor's own device ---- */
+
+type Load = { first?: number; main?: number; moved: number };
+/* "Good" is Google's own line for each (web.dev/articles/vitals). */
+const GOOD = { first: 1800, main: 2500, moved: 0.1 };
+function Vitals() {
+  const [load, setLoad] = useState<Load>({ moved: 0 });
+  useEffect(() => {
+    const watch = (type: string, use: (entry: PerformanceEntry) => void) => {
+      try {
+        const o = new PerformanceObserver((list) => list.getEntries().forEach(use));
+        o.observe({ type, buffered: true });
+        return o;
+      } catch {
+        return null;
+      }
+    };
+    const all = [
+      watch("paint", (e) => e.name === "first-contentful-paint" && setLoad((l) => ({ ...l, first: e.startTime }))),
+      watch("largest-contentful-paint", (e) => setLoad((l) => ({ ...l, main: e.startTime }))),
+      watch("layout-shift", (e) => {
+        const { value, hadRecentInput } = e as PerformanceEntry & { value: number; hadRecentInput: boolean };
+        // As it loads, not from scrolling later.
+        if (!hadRecentInput && e.startTime < 5000) setLoad((l) => ({ ...l, moved: l.moved + value }));
+      }),
+    ];
+    return () => all.forEach((o) => o?.disconnect());
+  }, []);
+  const seconds = (ms?: number) => (ms === undefined ? "Not shared by this browser" : `${(ms / 1000).toFixed(2)} s`);
+  const rows = [
+    { name: "First words on screen", at: (load.first ?? 0) / GOOD.first, shown: seconds(load.first), limit: "1.8 s" },
+    { name: "Main content on screen", at: (load.main ?? 0) / GOOD.main, shown: seconds(load.main), limit: "2.5 s" },
+    { name: "How much the page jumped about", at: load.moved / GOOD.moved, shown: load.moved.toFixed(2), limit: "0.10" },
+  ];
+  const good = rows.every((r) => r.at <= 1);
+  return (
+    <>
+      <dl className="plot">
+        {rows.map((r) => (
+          <div key={r.name} data-point>
+            <dt>
+              {r.name}. Good is under {r.limit}
+            </dt>
+            <dd>
+              <span className="plot-track" aria-hidden>
+                <i style={{ "--at": Math.min(1, r.at * 0.8) } as React.CSSProperties} />
+              </span>
+              <span>{r.shown}</span>
+            </dd>
           </div>
         ))}
-      </div>
-      <div className="try-buttons">
-        <button type="button" onClick={() => step(-1)} disabled={ends.start}>
-          Back
-        </button>
-        <button type="button" onClick={() => step(1)} disabled={ends.end}>
-          Next
-        </button>
-      </div>
-    </>
-  );
-}
-
-const REQUESTS = [
-  { name: "Open MetaPlay", tool: "open_case_study", slug: "metaplay" },
-  { name: "Open evil.example", tool: "open_case_study", slug: "https://evil.example" },
-  { name: "Delete the site", tool: "delete_site", slug: "metaplay" },
-];
-
-/* The check Aris's own requests go through (lib/aris-tools.ts). */
-function ToolCheck() {
-  const [at, setAt] = useState(1);
-  const { tool, slug } = REQUESTS[at];
-  const { action, content } = runTool(tool, { slug });
-  return (
-    <>
-      <p>The AI can ask to open a page. My code decides.</p>
-      <Choices label="What the AI asks" names={REQUESTS.map((r) => r.name)} chosen={at} onChoose={setAt} className="try-buttons" />
-      <div role="status">
-        <dl className="try-answer">
-        <div>
-          <dt>The AI asks</dt>
-          <dd>{`${tool}("${slug}")`}</dd>
-        </div>
-        <div data-ok={Boolean(action)}>
-          <dt>{action ? "My code allows it, and builds the link" : "My code refuses"}</dt>
-          <dd>{action?.action === "open" ? action.url : content}</dd>
-        </div>
       </dl>
-      </div>
-    </>
-  );
-}
-
-const FIRST_WALLS = [4, 5, 6].map((y) => y * COLUMNS + 8).concat([1, 2, 3, 4].map((y) => y * COLUMNS + 12));
-
-function Grid() {
-  const [walls, setWalls] = useState<ReadonlySet<number>>(() => new Set(FIRST_WALLS));
-  const canvas = useRef<HTMLCanvasElement>(null);
-  // Whether this stroke builds walls or takes them down; null between strokes.
-  const building = useRef<boolean | null>(null);
-  const { way, checked } = findWay(walls);
-
-  useEffect(() => {
-    const el = canvas.current!;
-    const draw = () => {
-      const scale = window.devicePixelRatio || 1;
-      const size = el.clientWidth / COLUMNS;
-      el.width = el.clientWidth * scale;
-      el.height = size * ROWS * scale;
-      const ctx = el.getContext("2d")!;
-      ctx.scale(scale, scale);
-      const { way, checked } = findWay(walls);
-      const route = new Set(way);
-      for (let n = 0; n < COLUMNS * ROWS; n++) {
-        ctx.fillStyle =
-          n === START ? "#5fd08c"
-          : n === FINISH ? "#ff6a2b"
-          : walls.has(n) ? "#e8eefb"
-          : route.has(n) ? "#5aa6ff"
-          : checked.has(n) ? "#27406f"
-          : "#18233b";
-        ctx.beginPath();
-        ctx.roundRect((n % COLUMNS) * size + 1.5, Math.floor(n / COLUMNS) * size + 1.5, size - 3, size - 3, 3);
-        ctx.fill();
-      }
-    };
-    const watch = new ResizeObserver(draw);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [walls]);
-
-  function stroke(e: React.PointerEvent<HTMLCanvasElement>) {
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - box.left) / box.width) * COLUMNS);
-    const y = Math.floor(((e.clientY - box.top) / box.height) * ROWS);
-    const n = y * COLUMNS + x;
-    if (x < 0 || y < 0 || x >= COLUMNS || y >= ROWS || n === START || n === FINISH) return;
-    building.current ??= !walls.has(n);
-    const build = building.current;
-    setWalls((old) => {
-      if (old.has(n) === build) return old;
-      const next = new Set(old);
-      if (build) next.add(n);
-      else next.delete(n);
-      return next;
-    });
-  }
-  const done = () => {
-    building.current = null;
-  };
-
-  return (
-    <>
-      <p>Draw a wall across the grid. It finds a new way at once.</p>
-      <canvas
-        ref={canvas}
-        role="img"
-        aria-label="A grid with a start, a finish, walls, and the shortest way between them"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          stroke(e);
-        }}
-        onPointerMove={(e) => building.current !== null && stroke(e)}
-        onPointerUp={done}
-        onPointerCancel={done}
-        // A finger here draws; it doesn't turn the page.
-        onTouchStart={(e) => e.stopPropagation()}
-      />
-      <div className="try-buttons">
-        {/* Drawing without a pointer: a wall in the middle of the way. */}
-        <button
-          type="button"
-          disabled={way.length < 3}
-          onClick={() => setWalls(new Set([...walls, way[Math.floor(way.length / 2)]]))}
-        >
-          Block the way
-        </button>
-        <button type="button" onClick={() => setWalls(new Set())}>
-          Clear the walls
-        </button>
-        <span role="status">
-          {way.length ? `${way.length - 1} steps. ${checked.size} squares checked.` : "No way through."}
-        </span>
-      </div>
-    </>
-  );
-}
-
-function StartServer() {
-  const [on, setOn] = useState(true);
-  const [starts, setStarts] = useState(0);
-  const [checking, setChecking] = useState(false);
-
-  useEffect(() => {
-    if (!starts) return;
-    let live = true;
-    wait(PACE.database).then(() => {
-      if (!live) return;
-      setChecking(false);
-      arisReacts(on ? "yes" : "no");
-    });
-    return () => {
-      live = false;
-    };
-  }, [starts, on]);
-  const start = () => {
-    setChecking(true);
-    setStarts(starts + 1);
-  };
-
-  return (
-    <>
-      <p>Switch the database off, then start the server.</p>
-      <div className="try-buttons">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label="Database"
-          onClick={() => {
-            setOn(!on);
-            start();
-          }}
-        >
-          Database: {on ? "on" : "off"}
-        </button>
-        <button type="button" onClick={start}>
-          Start the server
-        </button>
-      </div>
-      <div role="status">
-        <dl className="try-answer">
-        <div>
-          <dt>Before opening the doors</dt>
-          <dd>Can I reach the database?</dd>
-        </div>
-        <div data-ok={checking ? undefined : on}>
-          <dt>{checking ? "Checking" : on ? "Yes. Visitors can come in." : "No. It stops, and tells me why."}</dt>
-          <dd>{checking ? "One moment" : on ? "Connected to Postgres" : "Connection test failed. Exit 1"}</dd>
-        </div>
-      </dl>
-      </div>
-    </>
-  );
-}
-
-function BlindTest() {
-  const [marks, setMarks] = useState<Mark[]>([]);
-  const [result, setResult] = useState<{ right: number; warnings: number; conflicts: number }>();
-  const [state, setState] = useState<"ready" | "running" | "failed">("ready");
-  const run = useRef(0);
-  useEffect(() => () => void run.current++, []);
-
-  async function start() {
-    const mine = ++run.current;
-    setState("running");
-    setMarks([]);
-    setResult(undefined);
-    try {
-      // The engine and its tickets come with the first run.
-      const { tickets, markTicket, score } = await import("@/lib/blind-test");
-      const done: Mark[] = [];
-      for (const ticket of tickets) {
-        if (mine !== run.current) return;
-        done.push(markTicket(ticket));
-        setMarks([...done]);
-        await wait(PACE.blind);
-      }
-      if (mine !== run.current) return;
-      setResult(score(done));
-      arisReacts("yes");
-      setState("ready");
-    } catch {
-      if (mine === run.current) setState("failed");
-    }
-  }
-
-  return (
-    <>
-      <p>Run Decision Guard’s blind test here: 30 tickets I did not write, checked by the real engine.</p>
-      <div className="try-buttons">
-        <button type="button" onClick={start}>
-          {state === "running" ? "Start again" : result ? "Run it again" : "Run the test"}
-        </button>
-      </div>
-      <div className="blind" aria-hidden>
-        {Array.from({ length: 30 }, (_, i) => (
-          <i key={i} data-mark={marks[i]} />
-        ))}
-      </div>
-      <p role="status" className="blind-result">
-        {result ? (
-          <>
-            <b>
-              {result.right} of {result.warnings} warnings were right.
-            </b>{" "}
-            It caught {result.right} of {result.conflicts} real conflicts.
-          </>
-        ) : state === "failed" ? (
-          "The test didn’t load. Check your connection and try again."
-        ) : state === "running" ? (
-          "Reading each ticket, one at a time."
-        ) : (
-          "Nothing is recorded in advance. Your browser does the work."
-        )}
+      <p className="plot-so">
+        {good ? "All inside the white line, on your device, just now." : "Over the white line is slower than Google calls good."}
       </p>
-      <p className="blind-key">
-        <i data-mark="right" /> right <i data-mark="wrong" /> wrong <i data-mark="missed" /> missed{" "}
-        <i data-mark="quiet" /> rightly quiet
-      </p>
+      <p className="plot-how">For engineers: FCP, LCP and CLS, read from your browser. Nothing is sent anywhere.</p>
     </>
   );
 }
 
 /* In the order of SKILLS (lib/skills.ts). */
-export const DEMOS = [SnapRow, ToolCheck, Grid, StartServer, BlindTest];
+export const DEMOS = [Search, Spares, Answers, Bills, Vitals];

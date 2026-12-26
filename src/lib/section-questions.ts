@@ -61,6 +61,9 @@ export function targetOf(id: string, { point }: Written) {
    at least 40% of the section or of the screen, whichever is smaller (a
    section can be taller than the screen). */
 function sectionInView() {
+  // Where the page steps, sections lie over each other, and it knows which is up.
+  const { step, at } = document.documentElement.dataset;
+  if (step !== undefined) return OFFERED.find((id) => id === at) ?? null;
   let best: string | null = null;
   let most = 0;
   for (const id of OFFERED) {

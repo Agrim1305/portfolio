@@ -1,20 +1,33 @@
 @import "tailwindcss";
 
-/* Dark, warm-neutral theme with one orange accent. "Paper" is the page,
-   "surface" a raised card, "ink" the text on both. The ink steps are chosen so
-   even the faintest label clears WCAG AA on paper and on surface. */
+/* "Paper" is the page, "surface" a raised card, "ink" the text on both. Every
+   pair in use clears WCAG AA. */
 :root {
-  --paper: #0f0f11;
-  --surface: #17171b;
-  --surface-raised: #1e1e23;
-  --ink: #f1efea;
-  --ink-soft: #c9c6c0;
-  --ink-muted: #a6a39e;
-  --ink-faint: #8c8984;
-  --hairline: rgb(241 239 234 / 0.1);
-  --accent: #ff5b2e;
-  --accent-soft: #ff8a63;
-  --accent-wash: rgb(255 91 46 / 0.12);
+  /* The dark palette. Every neutral shares one hue, and the steps between them
+     are even to the eye. Orange is the only accent. */
+  --ground: #0b0c0f;
+  --well: #060608;
+  --card: #17191d;
+  --raised: #25272c;
+  --edge: #34363e;
+  --rule: #666971;
+  --text: #f4f4f6;
+  --soft: #b3b5be;
+  --faint: #91939c;
+  --point: #ff7d39;
+  --point-soft: #fca171;
+  --point-dim: #542711;
+  --paper: var(--ground);
+  --surface: var(--card);
+  --surface-raised: var(--raised);
+  --ink: var(--text);
+  --ink-soft: var(--soft);
+  --ink-muted: var(--soft);
+  --ink-faint: var(--faint);
+  --hairline: rgb(244 244 246 / 0.1);
+  --accent: var(--point);
+  --accent-soft: var(--point-soft);
+  --accent-wash: rgb(255 125 57 / 0.12);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -22,7 +35,7 @@
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
-  --color-sheet: #141417;
+  --color-sheet: var(--card);
   --color-secondary: var(--surface-raised);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
@@ -34,8 +47,8 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-wash: var(--accent-wash);
   --color-destructive: #ff7a6b;
-  --font-sans: var(--font-plex);
-  --font-display: var(--font-plex);
+  --font-sans: var(--font-archivo);
+  --font-display: var(--font-archivo);
   --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas,
     monospace;
 }

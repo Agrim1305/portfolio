@@ -2,58 +2,20 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Choices } from "@/components/demo-parts";
 import { DEMOS } from "@/components/skill-demos";
-import { Out } from "@/components/story";
 import { sections } from "@/lib/sections";
 import { SKILLS, type Skill } from "@/lib/skills";
-import { bringUp, turn, useView } from "@/lib/step-scroll";
-
-/* Enough colour to read a short sample by: comments, strings, keywords. */
-const PIECES =
-  /(\/\/.*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(async|await|catch|const|continue|export|for|function|if|new|of|return|try|typeof)\b/g;
-function coloured(line: string) {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  for (const m of line.matchAll(PIECES)) {
-    out.push(line.slice(last, m.index), <i key={m.index} data-kind={m[1] ? "comment" : m[2] ? "text" : "word"}>{m[0]}</i>);
-    last = m.index + m[0].length;
-  }
-  return [...out, line.slice(last)];
-}
+import { turn, useView } from "@/lib/step-scroll";
 
 function Card({ skill, demo: Demo }: { skill: Skill; demo: () => React.ReactNode }) {
-  const [tab, setTab] = useState(0);
-  const { file, url, line, sample, note } = skill.code;
   return (
-    <div role="group" aria-label={skill.name} className="skill-panel">
-      <div className="skill-card" style={{ "--colour": skill.colour } as React.CSSProperties}>
+    <div role="group" aria-label={skill.card} className="skill-panel">
+      <div className="skill-card">
         <div className="skill-top">
-          <Choices label={skill.name} names={["Try it", "Code"]} chosen={tab} onChoose={setTab} className="skill-tabs" />
-          {tab === 1 && (
-            <>
-              <b>{file}</b>
-              <Out href={url}>See it on GitHub</Out>
-            </>
-          )}
+          <b>{skill.card}</b>
         </div>
-        {/* Both stay in place, so the card keeps its size and a demo its state. */}
-        <div
-          className="skill-try"
-          data-off={tab === 1 || undefined}
-          onClick={(e) => (e.target as Element).closest("button") && bringUp(e.currentTarget.lastElementChild)}
-        >
+        <div className="skill-try">
           <Demo />
-        </div>
-        <div className="skill-code" data-off={tab === 0 || undefined}>
-          <pre tabIndex={0} role="region" aria-label={`Code from ${file}`} style={{ counterReset: `line ${line - 1}` }}>
-            <code>
-              {sample.split("\n").map((text, i) => (
-                <span key={i}>{coloured(text)}</span>
-              ))}
-            </code>
-          </pre>
-          <p>{note}</p>
         </div>
       </div>
     </div>
@@ -62,12 +24,12 @@ function Card({ skill, demo: Demo }: { skill: Skill; demo: () => React.ReactNode
 
 /* Turns to a line's card, or scrolls to it where the page doesn't step. */
 function show(i: number, button: HTMLElement) {
-  if ("step" in document.documentElement.dataset) turn(i);
+  if ("step" in document.documentElement.dataset) turn("skills", i);
   else button.closest("section")!.querySelectorAll(".skill-panel")[i].scrollIntoView({ block: "center" });
 }
 
 /* Five lines, each with something to try. Where the page steps, the cards
-   are panels, one a gesture, and only the line on screen is told in full. */
+   are a row the scroll turns, and only the line on screen is told in full. */
 export function Skills() {
   const { id, panel } = useView();
   // Kept while the next section is on its way, so nothing jumps back.
@@ -79,7 +41,7 @@ export function Skills() {
       <div className="skills-in">
         <h2 id="skills-title">What I can do</h2>
         <ul className="skills-lines">
-          {SKILLS.map(({ name, text, proof, tools }, i) => (
+          {SKILLS.map(({ field, name, text, proof, tools }, i) => (
             <li key={name} data-on={i === at || undefined}>
               <h3>
                 <button type="button" aria-current={i === at ? "step" : undefined} onClick={(e) => show(i, e.currentTarget)}>
@@ -88,6 +50,7 @@ export function Skills() {
               </h3>
               <div>
                 <div>
+                  <p className="skills-field">{field}</p>
                   <p>{text}</p>
                   <p className="skills-proof">{proof}</p>
                   <ul aria-label="Tools">

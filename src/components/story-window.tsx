@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { OPEN_CASE_EVENT } from "@/components/ask-agrim";
+import { LEAVE_STORY_EVENT, OPEN_CASE_EVENT } from "@/components/ask-agrim";
 import { isPlainClick } from "@/components/frame/page-cover";
+import { StoryAris } from "@/components/story-aris";
 import { Sheet } from "@/components/sheet";
 import { isStory, Out, PARTS, StoryOf, storyLinks, storyTitle } from "@/components/story";
 import { caseStudyPath, projects } from "@/lib/projects";
 import { ROLE_STORY, sectionFor } from "@/lib/sections";
+import { StoryGuide } from "@/components/story-guide";
+import { storyMotion } from "@/lib/story-motion";
 
 const addressOf = (id: string) => (projects.some((p) => p.slug === id) ? caseStudyPath(id) : `#story-${id}`);
 
@@ -21,6 +24,9 @@ function storyInAddress() {
 // How long the window takes to fold away before the next story (story.css).
 const FOLD_MS = 340;
 
+// His own story, which he tells himself.
+const ARIS = "portfolio-ai-assistant";
+
 /* The window every "How I built it" opens. It listens for clicks on the
    page's own links (`data-expand`), which lead to the same story as a page,
    so a new tab, a shared link or a visit without JavaScript all work. The
@@ -33,15 +39,29 @@ export function StoryWindow() {
   const [part, setPart] = useState<string | null>(null);
   const pane = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLSpanElement>(null);
+  // Slides behind the names of the parts, to the one being read.
+  const pill = useRef<HTMLElement>(null);
   // What to hand focus back to, and whether it was reached by keyboard: Safari
   // rings any focus a script moves, taps included.
   const opener = useRef<{ link: Element | null; focusVisible: boolean }>({ link: null, focusVisible: false });
   // Whether opening added a history entry that closing should take back.
   const pushed = useRef(false);
 
-  function show(id: string) {
+  /* The window grows out of `source`, and folds back into it. */
+  function growFrom(source: Element | null) {
+    const r = source?.getBoundingClientRect();
+    const seen = r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+    const dialog = pill.current?.closest("dialog") ?? document.querySelector<HTMLElement>(".story-window");
+    dialog?.style.setProperty(
+      "--from",
+      seen ? `${r.top}px ${window.innerWidth - r.right}px ${window.innerHeight - r.bottom}px ${r.left}px` : "42% 30%",
+    );
+  }
+
+  function show(id: string, source: Element | null = null) {
     if (open === id) return;
     if (open) return swap(id);
+    growFrom(source);
     const link = document.activeElement;
     opener.current = { link, focusVisible: link?.matches(":focus-visible") ?? false };
     window.history.pushState(null, "", addressOf(id));
@@ -73,9 +93,18 @@ export function StoryWindow() {
   }
 
   // A new story starts at its top.
-  useEffect(() => {
-    if (pane.current) pane.current.scrollTop = 0;
-  }, [open]);
+  useLayoutEffect(() => {
+    if (!open || !pane.current) return;
+    pane.current.scrollTo({ top: 0, behavior: "instant" });
+    return storyMotion(pane.current);
+  }, [open, shown]);
+
+  useLayoutEffect(() => {
+    const at = pill.current?.parentElement?.querySelector<HTMLElement>("[aria-current]");
+    if (!pill.current) return;
+    pill.current.style.opacity = at ? "1" : "0";
+    if (at) Object.assign(pill.current.style, { translate: `${at.offsetLeft}px`, width: `${at.offsetWidth}px` });
+  }, [part, shown]);
 
   const onAddress = useEffectEvent(() => {
     const id = storyInAddress();
@@ -95,7 +124,7 @@ export function StoryWindow() {
     const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[data-expand]") : null;
     if (!link || !isPlainClick(e)) return;
     e.preventDefault();
-    show(link.dataset.expand!);
+    show(link.dataset.expand!, link.closest("[data-card]") ?? link);
   });
   const onAris = useEffectEvent((e: Event) => {
     const { detail } = e as CustomEvent<string>;
@@ -112,10 +141,14 @@ export function StoryWindow() {
     if (linked) queueMicrotask(() => setOpen(linked));
     window.addEventListener("popstate", address);
     document.addEventListener("click", click);
+    // The chat is taking the visitor to a section, address and all.
+    const leave = () => setOpen(null);
+    window.addEventListener(LEAVE_STORY_EVENT, leave);
     window.addEventListener(OPEN_CASE_EVENT, aris);
     return () => {
       window.removeEventListener("popstate", address);
       document.removeEventListener("click", click);
+      window.removeEventListener(LEAVE_STORY_EVENT, leave);
       window.removeEventListener(OPEN_CASE_EVENT, aris);
     };
   }, []);
@@ -135,6 +168,7 @@ export function StoryWindow() {
           <div className="story-bar">
             <b aria-hidden>{storyTitle(shown)}</b>
             <nav aria-label="Parts of the story">
+              <i ref={pill} aria-hidden />
               {PARTS.map((name) => (
                 <button
                   key={name}
@@ -159,9 +193,11 @@ export function StoryWindow() {
             <span ref={line} className="story-progress" />
           </div>
           {/* Focusable, so the keyboard can scroll it. */}
-          <div ref={pane} className="story-pane" tabIndex={0} role="region" aria-labelledby="story-title" onScroll={onScroll}>
+          <div ref={pane} className="story-pane" data-story={shown} tabIndex={0} role="region" aria-labelledby="story-title" onScroll={onScroll}>
             <StoryOf id={shown} level={2} />
+            {shown === ARIS && <StoryGuide pane={pane} />}
           </div>
+          {shown !== ARIS && <StoryAris key={shown} id={shown} />}
         </>
       )}
     </Sheet>

@@ -7,8 +7,8 @@
    without JavaScript every word is simply there to scroll to. */
 
 :root {
-  --bar: #14161c;
-  --bar-raised: #2b303b;
+  --bar: var(--card);
+  --bar-raised: var(--raised);
   --aris: #ff9142;
   --aris-eye: #15110e;
   --gutter: clamp(24px, 6vw, 104px);
@@ -85,7 +85,7 @@
   height: 44px;
   padding: 0 15px;
   border-radius: 30px;
-  color: #c3cad8;
+  color: var(--soft);
   font-size: 16.5px;
   font-weight: 560;
   transition: background-color 0.2s, color 0.2s;
@@ -105,6 +105,23 @@
   color: #0b0e12;
   font-size: 16px;
   font-weight: 640;
+}
+.nav-sound {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  color: var(--soft);
+}
+.nav-sound:hover,
+.nav-sound[aria-pressed="true"] {
+  background: var(--bar-raised);
+  color: #fff;
+}
+.nav-sound svg {
+  width: 20px;
 }
 .nav-menu {
   display: none;
@@ -144,13 +161,71 @@
 .menu {
   width: 100%;
   height: 100dvh;
-  background: #0a1230;
-  color: #f2f4f8;
+  background: var(--ground);
+  color: var(--text);
 }
-/* It fades; it doesn't slide like the other sheets. */
+/* It opens out of the button that was pressed, and folds back into it. */
 .sheet.menu,
 .sheet.menu[open] {
   translate: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet.menu {
+    clip-path: circle(0 at calc(100% - 58px) 36px);
+    opacity: 1;
+    transition:
+      clip-path 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+      overlay 0.5s allow-discrete,
+      display 0.5s allow-discrete;
+  }
+  .sheet.menu[open] {
+    clip-path: circle(150vmax at calc(100% - 58px) 36px);
+    transition-duration: 0.95s;
+  }
+  @starting-style {
+    .sheet.menu[open] {
+      clip-path: circle(0 at calc(100% - 58px) 36px);
+    }
+  }
+  /* A line runs down the menu, lights a stop at each name, and the name
+     comes up out of it. The sound's notes fall on the same beats. */
+  .menu[open] nav::before {
+    animation: menu-line 0.62s 0.14s var(--soft-out) both;
+  }
+  .menu[open] nav a::before {
+    animation: menu-stop 0.5s calc(var(--i) * 55ms + 0.16s) var(--soft-out) both;
+  }
+  .menu[open] nav a span {
+    animation: menu-name 0.7s calc(var(--i) * 55ms + 0.18s) var(--soft-out) both;
+  }
+  .menu[open] .menu-foot {
+    animation: menu-foot 0.5s 0.6s both;
+  }
+  @keyframes menu-line {
+    from {
+      scale: 1 0;
+    }
+  }
+  @keyframes menu-stop {
+    from {
+      scale: 0.2;
+      opacity: 0;
+    }
+    60% {
+      scale: 1.5;
+    }
+  }
+  @keyframes menu-name {
+    from {
+      translate: 0 112%;
+      rotate: 5deg;
+    }
+  }
+  @keyframes menu-foot {
+    from {
+      opacity: 0;
+    }
+  }
 }
 .menu-body {
   display: flex;
@@ -182,7 +257,40 @@
   margin-block: auto;
   padding-block: 12px;
 }
+.menu nav {
+  position: relative;
+  padding-left: 40px;
+}
+.menu nav::before {
+  content: "";
+  position: absolute;
+  inset: clamp(34px, 7svh, 52px) auto clamp(34px, 7svh, 52px) 7px;
+  width: 2px;
+  background: var(--edge);
+  transform-origin: 50% 0;
+}
+.menu nav a::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.36em;
+  border: 3px solid var(--rule);
+  border-radius: 50%;
+  background: var(--ground);
+}
+.menu nav a[aria-current]::before {
+  border-color: var(--aris);
+  background: var(--aris);
+}
+.menu nav a span {
+  display: block;
+  transform-origin: 0 100%;
+}
 .menu nav a {
+  overflow: clip;
+  overflow-clip-margin: 0;
   padding-block: clamp(5px, 1.2svh, 12px);
   font-size: clamp(38px, 11vw, 52px);
   font-weight: 660;
@@ -202,7 +310,7 @@
   height: 44px;
   padding: 0;
   background: none;
-  color: #c9d4f3;
+  color: var(--soft);
   font-size: 17.5px;
   font-weight: 640;
 }
@@ -268,25 +376,58 @@
 html[data-step] {
   scroll-behavior: auto;
 }
+/* A section sticks to the screen while its track goes by: at its foot when it
+   is taller than the screen. The lengths come from step-scroll.ts. */
+[data-step] .track {
+  position: relative;
+  /* It lies over the section before, whose links still have to work. */
+  pointer-events: none;
+}
+.track > * {
+  pointer-events: auto;
+}
 [data-step] .page {
-  height: 100dvh;
+  position: sticky;
+  top: var(--top, 0px);
+  min-height: 100dvh;
   overflow: clip;
 }
-/* Safari on iPhones shows what is just above the page behind its clock, which
-   is the foot of the section before. At rest, this one's colour covers it. */
-[data-step] .page[data-rest] {
-  box-shadow: 0 -160px var(--here);
+/* In its place already, and uncovered there. */
+[data-step] .page[data-waiting] {
+  position: fixed;
+  inset: 0 0 auto;
+  will-change: clip-path;
+}
+[data-step] .page:has([data-panels]) {
+  height: 100dvh;
 }
 [data-step] .page-scroll {
+  min-height: 100dvh;
+}
+/* Until the script has measured the page, the ones that wait under others. */
+[data-step]:not([data-at]) .track[data-way] {
+  visibility: hidden;
+}
+/* Headings rise out of their own line. */
+.page h2 {
+  transition:
+    clip-path 0.7s var(--soft-out),
+    translate 0.7s var(--soft-out);
+}
+[data-step] .page h2 {
+  clip-path: inset(-10% -5% -20% -5%);
+}
+[data-step][data-at] .page:not([data-in]) h2 {
+  clip-path: inset(-10% -5% 105% -5%);
+  translate: 0 70%;
+}
+.finale {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  width: 100%;
   height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  /* The words run to the screen's edge, under the floating button and Aris.
-     Room for both, under the last line and under whatever Tab or find in page
-     brings up. */
-  padding-bottom: 128px;
-  scroll-padding: 96px 0 150px;
+  pointer-events: none;
 }
 .page-scroll:focus-visible {
   outline-offset: -6px;
@@ -294,8 +435,8 @@ html[data-step] {
 
 /* ---- First screen ---- */
 .hero {
-  background: #0a1230;
-  color: #f2f4f8;
+  background: var(--ground);
+  color: var(--text);
 }
 .hero-cells {
   position: absolute;
@@ -315,7 +456,7 @@ html[data-step] {
   height: 44px;
   border-radius: 50%;
   background: rgb(20 22 28 / 0.72);
-  color: #c3cad8;
+  color: var(--soft);
 }
 .hero-pause svg {
   width: 17px;
@@ -340,6 +481,7 @@ html[data-step] {
   white-space: nowrap;
 }
 .hero-line {
+  text-wrap: balance;
   margin-top: clamp(22px, 3.6vh, 40px);
   font-size: clamp(25px, 3vw, 48px);
   font-weight: 560;
@@ -349,7 +491,7 @@ html[data-step] {
 .hero .hero-facts {
   max-width: 31em;
   margin-top: clamp(12px, 2vh, 20px);
-  color: #d5def3;
+  color: var(--soft);
   font-size: clamp(17px, 1.35vw, 21px);
   line-height: 1.45;
 }
@@ -385,47 +527,18 @@ html[data-step] {
 .hero-contact .quick-open {
   padding: 0 24px;
   background: #fff;
-  color: #0a1230;
+  color: var(--ground);
   font-size: 16.5px;
   font-weight: 640;
 }
 .hero-contact .quick-open:hover {
-  background: #dfe6f8;
+  background: #dfe0e5;
 }
 .hero-foot {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 24px;
-}
-.hero-recent {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 410px;
-  max-width: 100%;
-  padding: 16px 20px 17px 24px;
-  border-radius: 26px;
-  background: #e9ecfb;
-  color: #101a3d;
-  font-size: 15.5px;
-  line-height: 1.35;
-}
-.hero-recent small {
-  display: block;
-  color: #4c5880;
-  font-size: 14.5px;
-}
-.hero-recent b {
-  display: block;
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.hero-recent svg {
-  flex: none;
-  width: 24px;
 }
 .hero-ask {
   position: relative;
@@ -443,7 +556,7 @@ html[data-step] {
 .ask-card {
   padding: 12px;
   border-radius: 30px;
-  background: #15171d;
+  background: var(--card);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 .ask-chips {
@@ -454,7 +567,7 @@ html[data-step] {
 .ask-chips button {
   height: 44px;
   padding: 0 15px;
-  border: 1px solid #465b82;
+  border: 1px solid var(--rule);
   border-radius: 30px;
   font-size: 15.5px;
   font-weight: 600;
@@ -469,9 +582,9 @@ html[data-step] {
   height: 52px;
   margin-top: 10px;
   padding: 0 4px 0 18px;
-  border: 1px solid #617497;
+  border: 1px solid var(--rule);
   border-radius: 30px;
-  background: #0a0b0e;
+  background: var(--ground);
 }
 .ask-card form:focus-within {
   border-color: var(--aris);
@@ -483,7 +596,7 @@ html[data-step] {
   font-size: 16.5px;
 }
 .ask-card input::placeholder {
-  color: #98a2b5;
+  color: var(--faint);
 }
 .ask-card form button {
   display: grid;
@@ -492,7 +605,7 @@ html[data-step] {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: #ff6a2b;
+  background: var(--point);
   color: #160702;
 }
 .ask-card form svg {
@@ -541,8 +654,7 @@ html[data-step] {
   }
   .hero-line {
     margin-top: 14px;
-    font-size: clamp(17px, 5.35vw, 30px);
-    white-space: nowrap;
+    font-size: clamp(19px, 5.6vw, 30px);
   }
   .hero .hero-facts {
     margin-top: 10px;
@@ -588,23 +700,6 @@ html[data-step] {
   .ask-chips {
     padding-right: 0;
   }
-  .hero-recent {
-    width: 100%;
-    padding: 8px 14px 8px 20px;
-  }
-  .hero-recent small {
-    color: inherit;
-    font-size: 16px;
-    font-weight: 640;
-  }
-  .hero-recent svg {
-    width: 36px;
-    height: 36px;
-    padding: 8px;
-    border-radius: 50%;
-    background: #101a3d;
-    color: #fff;
-  }
   .hero-pause {
     top: 76px;
     right: 14px;
@@ -623,90 +718,392 @@ html[data-step] {
   }
 }
 
-/* ---- The 30-second version ---- */
-.quick {
-  width: min(680px, calc(100% - 24px));
-  height: fit-content;
-  max-height: calc(100dvh - 24px);
+/* ---- The 30-second version ----
+   Five scenes, told like a story: a picture, and the words as they are said. */
+.reel {
+  width: min(1120px, calc(100% - 32px));
+  height: min(640px, calc(100dvh - 32px));
   margin: auto;
-  border-radius: 16px;
-  background: #fff;
-  color: #101a30;
+  border-radius: 32px;
+  background: var(--ground);
+  color: var(--text);
+  overflow: hidden;
 }
-.quick-body {
-  max-height: inherit;
-  overflow-y: auto;
-  padding: clamp(18px, 4vw, 34px);
-  font-size: 17px;
-  line-height: 1.5;
-}
-.quick-head {
+.reel[open] {
   display: flex;
+  flex-direction: column;
+  padding: 24px clamp(20px, 3.4vw, 46px) clamp(18px, 2.6vw, 34px);
+}
+.reel-bars {
+  display: flex;
+  gap: 6px;
+  margin-right: 60px;
+}
+.reel-bars button {
+  position: relative;
+  flex: 1;
+  height: 44px;
+}
+.reel-bars button::before,
+.reel-bars i {
+  content: "";
+  position: absolute;
+  inset: 20px 0;
+  border-radius: 4px;
+  background: var(--edge);
+}
+.reel-bars i {
+  background: #fff;
+  transform-origin: 0 50%;
+}
+.reel-close {
+  position: absolute;
+  top: 24px;
+  right: clamp(14px, 3vw, 40px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--raised);
+}
+.reel-close:hover {
+  background: var(--edge);
+}
+.reel-close svg {
+  width: 20px;
+}
+.reel-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.reel-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: clamp(28px, 4.6vw, 68px);
+  visibility: hidden;
+  transition: visibility 0s 0.45s;
+}
+.reel-scene[data-on] {
+  visibility: visible;
+  transition: visibility 0s;
+}
+.reel-scene > p {
+  font-size: clamp(25px, 2.75vw, 38px);
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: pretty;
+}
+.reel-scene > p span {
+  opacity: 0.26;
+  transition: opacity 0.35s;
+}
+.reel-scene > p [data-said] {
+  opacity: 1;
+}
+.reel-shows {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  height: min(100%, 420px);
+}
+.reel-photo {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 370px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  /* A ring, with a little room inside it. */
+  outline: 3px solid var(--point);
+  outline-offset: 9px;
+}
+.reel-photo img {
+  object-fit: cover;
+  object-position: 54% 62%;
+}
+.reel-shows b {
+  font-size: clamp(64px, 8.4vw, 118px);
+  font-weight: 740;
+  font-stretch: 114%;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.reel-voice b {
+  display: block;
   margin-bottom: 10px;
 }
-.quick-head h2 {
-  font-size: clamp(25px, 5vw, 34px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+.reel-shows span {
+  color: var(--soft);
+  font-size: clamp(16px, 1.3vw, 19px);
 }
-.quick-head button {
+.reel-voice > div {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
+  gap: clamp(3px, 0.5vw, 7px);
+  height: 130px;
+  margin-bottom: 22px;
+}
+.reel-voice i {
+  flex: 1;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--point);
+  scale: 1 0.06;
+}
+.reel-bug > div {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 26px;
+}
+.reel-bug i {
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: var(--raised);
+}
+.reel-bug p {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+.reel-bug p span {
+  width: 60px;
+}
+.reel-bug b {
+  font-size: clamp(40px, 5vw, 70px);
+}
+.reel-bug p:last-child b {
+  color: #7fe0a8;
+}
+.reel-clicks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 22px;
+  height: 100%;
+}
+.reel-clicks p {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  height: 100%;
+}
+.reel-clicks i {
+  flex: 0 1 15%;
+  margin-bottom: 14px;
+  border-radius: 10px 10px 0 0;
+  background: var(--rule);
+  transform-origin: 50% 100%;
+}
+.reel-clicks p + p i {
+  flex-basis: 60%;
+  background: var(--point);
+}
+.reel-clicks b {
+  font-size: clamp(48px, 5.6vw, 80px);
+}
+.reel-end {
+  display: grid;
+  gap: 10px;
+}
+.reel-end li {
+  width: fit-content;
+  padding: 12px 24px 14px;
+  border-radius: 40px;
+  background: var(--raised);
+  font-size: clamp(21px, 2.1vw, 30px);
+  font-weight: 640;
+  letter-spacing: -0.025em;
+}
+.reel-end li:last-child {
+  background: var(--point);
+  color: #1f0e05;
+}
+.reel-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+}
+.reel-foot > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 50px;
+  height: 50px;
+  border-radius: 30px;
+  background: var(--raised);
   font-size: 16px;
   font-weight: 640;
+  white-space: nowrap;
+  transition: background-color 0.2s, scale 0.14s;
 }
-.quick-head svg {
+.reel-foot > :active {
+  scale: 0.96;
+}
+.reel-foot > button:hover {
+  background: var(--edge);
+}
+.reel-foot svg {
+  flex: none;
   width: 19px;
 }
-.quick ul {
-  margin-block: 14px;
+.reel-foot .reel-voice-button {
+  padding: 0 20px 0 16px;
+  background: #fff;
+  color: var(--ground);
 }
-.quick li a {
-  display: block;
-  padding: 11px 0;
-  border-top: 1px solid #d9dfeb;
+.reel-foot .reel-voice-button:hover {
+  background: #dfe2e8;
 }
-.quick li a:hover b {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.reel-foot small {
+  color: #565c6b;
+  font-size: 14px;
+  font-weight: 500;
 }
-.quick li b {
-  display: block;
-  font-size: 18.5px;
-  font-weight: 680;
+.reel-foot > a {
+  margin-left: auto;
+  padding: 0 18px 0 22px;
 }
-.quick li span,
-.quick-tools {
-  color: #4a5670;
+.reel-foot > a:hover {
+  background: var(--edge);
 }
-.quick-tools {
-  padding-top: 12px;
-  border-top: 1px solid #d9dfeb;
+@media (width <= 920px) {
+  .reel {
+    height: min(740px, calc(100dvh - 20px));
+    width: calc(100% - 20px);
+    border-radius: 26px;
+  }
+  .reel[open] {
+    padding: 14px 18px 18px;
+  }
+  .reel-bars {
+    margin-right: 52px;
+  }
+  .reel-close {
+    top: 14px;
+    right: 12px;
+  }
+  .reel-scene {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    align-items: end;
+    gap: 22px;
+    padding-bottom: 8px;
+  }
+  .reel-scene > p {
+    /* The longest one's room, so the picture never jumps. */
+    min-height: 5em;
+    font-size: clamp(21px, 6vw, 27px);
+  }
+  .reel-shows {
+    height: 100%;
+    max-height: 340px;
+  }
+  .reel-photo {
+    width: min(100%, 300px, 38dvh);
+  }
+  .reel-voice > div {
+    height: 90px;
+  }
+  .reel-foot > a {
+    padding: 0 12px 0 16px;
+    font-size: 15px;
+  }
+  .reel-foot small {
+    display: none;
+  }
 }
-.quick-foot {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-}
-.quick-foot a {
-  display: flex;
-  align-items: center;
-  height: 48px;
-  padding: 0 22px;
-  border-radius: 30px;
-  background: #101a30;
-  color: #fff;
-  font-weight: 640;
-}
-.quick-foot a + a {
-  background: #e6ebf5;
-  color: #101a30;
+@media (prefers-reduced-motion: no-preference) {
+  .reel-shows > *,
+  .reel-scene > p {
+    transition:
+      opacity 0.4s,
+      scale 0.8s var(--soft-out);
+  }
+  .reel-scene:not([data-on]) :is(.reel-shows > *, p) {
+    opacity: 0;
+    scale: 0.96;
+  }
+  .reel-scene[data-on] .reel-photo img {
+    animation: reel-near 5s linear both;
+  }
+  @keyframes reel-near {
+    from {
+      scale: 1.16;
+    }
+  }
+  .reel-scene[data-on] .reel-voice i {
+    animation: reel-say 0.62s calc(var(--n) * -0.137s) infinite alternate ease-in-out;
+  }
+  .reel-voice i:nth-child(3n) {
+    animation-duration: 0.47s !important;
+  }
+  .reel-voice i:nth-child(5n + 2) {
+    animation-duration: 0.81s !important;
+  }
+  @keyframes reel-say {
+    from {
+      scale: 1 0.1;
+    }
+    to {
+      scale: 1 0.95;
+    }
+  }
+  /* Every try fails, one after another; then the fix, and they all clear. */
+  .reel-scene[data-on] .reel-bug i {
+    animation: reel-bug 6.4s calc(var(--n) * 45ms + 0.5s) both;
+  }
+  @keyframes reel-bug {
+    0% {
+      background: var(--raised);
+    }
+    4%,
+    62% {
+      background: var(--point);
+    }
+    68%,
+    100% {
+      background: #1f5a3c;
+    }
+  }
+  .reel-scene[data-on] .reel-bug p {
+    animation: reel-in 0.5s 1.4s both;
+  }
+  .reel-scene[data-on] .reel-bug p:last-child {
+    animation-delay: 5s;
+  }
+  .reel-scene[data-on] .reel-clicks i {
+    animation: reel-grow 1s 0.3s var(--soft-out) both;
+  }
+  .reel-scene[data-on] .reel-clicks p + p i {
+    animation: reel-grow 1.5s 1.5s var(--soft-out) both;
+  }
+  .reel-scene[data-on] .reel-clicks p + p :is(b, span) {
+    animation: reel-in 0.5s 2.2s both;
+  }
+  @keyframes reel-grow {
+    from {
+      scale: 1 0;
+    }
+  }
+  .reel-scene[data-on] .reel-end li {
+    animation: reel-in 0.5s calc(var(--n) * 1.3s + 0.2s) both;
+  }
+  @keyframes reel-in {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
 }
 
 /* ---- Contact ---- */
@@ -790,7 +1187,7 @@ html[data-step] {
   border-radius: 40px;
   background: var(--bar);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 6px rgb(0 0 0 / 0.3);
-  color: #f2f4f8;
+  color: var(--text);
   font-size: 16px;
   font-weight: 620;
   white-space: nowrap;
@@ -806,10 +1203,14 @@ html[data-step] {
 }
 .next-button svg {
   width: 18px;
-  transition: rotate 0.25s var(--soft-out);
 }
-.next-button[data-last] svg {
-  rotate: 180deg;
+[data-step] .next-button {
+  transition: opacity 0.3s, translate 0.45s var(--soft-out), visibility 0.45s;
+}
+:is([data-room] .next-button, [data-window] .next-button, [data-step] .next-button[data-gone]) {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 20px;
 }
 @media (width <= 920px) {
   /* The first screen's own card is there instead. */
@@ -853,12 +1254,79 @@ html[data-step] {
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 26px;
-  background: #141417;
+  background: var(--card);
   color: var(--ink);
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
 }
 .chat-window:focus {
   outline: none;
+}
+/* One box. On the first screen it is the ask box itself, growing up over the
+   page with Aris riding on its edge; nothing under it moves. In the corner it
+   rises out of him. It goes back the way it came. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-window {
+    --shut: inset(calc(100% - var(--box, 126px)) 0 0 round 30px);
+    clip-path: inset(0 round 26px);
+    transition:
+      clip-path 0.56s var(--grow),
+      opacity 0.2s,
+      translate 0.56s var(--grow),
+      width 0.45s var(--grow),
+      height 0.45s var(--grow),
+      display 0.56s allow-discrete;
+    --grow: cubic-bezier(0.3, 1.12, 0.4, 1);
+  }
+  .chat-window:not([data-hero]) {
+    --shut: inset(70% 0 0 45% round 40px);
+  }
+  .chat-window[hidden] {
+    clip-path: var(--shut);
+    transition-duration: 0.36s, 0.2s, 0.36s, 0s, 0s, 0.36s;
+    --grow: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .chat-window[hidden]:not([data-hero]) {
+    opacity: 0;
+    translate: 0 26px;
+  }
+  .chat-window[data-hero][hidden] {
+    opacity: 0;
+    transition-delay: 0s, 0.24s;
+  }
+  @starting-style {
+    .chat-window:not([hidden]) {
+      clip-path: var(--shut);
+    }
+    .chat-window:not([hidden], [data-hero]) {
+      opacity: 0;
+      translate: 0 26px;
+    }
+  }
+  .dock-rider,
+  #hero-cloud {
+    transition: translate 0.56s cubic-bezier(0.3, 1.12, 0.4, 1);
+  }
+  /* Bubbles pop out of the side they are said from. */
+  .chat-window [role="log"] > * {
+    transform-origin: 0 100%;
+    animation: bubble 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .chat-window [role="log"] > [data-asked] {
+    transform-origin: 100% 100%;
+  }
+  @keyframes bubble {
+    from {
+      opacity: 0;
+      scale: 0.72;
+      translate: 0 14px;
+    }
+  }
+}
+/* On a phone the first screen's own cloud is the one that rides. */
+@media (width < 48rem) {
+  #hero-cloud {
+    translate: 0 var(--ride, 0);
+  }
 }
 .chat-window[data-big] {
   width: min(620px, calc(100vw - 48px));
@@ -883,7 +1351,7 @@ html[data-step] {
 .chat-chip {
   min-height: 44px;
   padding: 8px 15px;
-  border: 1px solid #465b82;
+  border: 1px solid var(--rule);
   border-radius: 24px;
   font-size: 15px;
   font-weight: 560;
@@ -904,7 +1372,7 @@ html[data-step] {
   gap: 8px;
   width: fit-content;
   min-height: 32px;
-  color: #9db7e8;
+  color: var(--point-soft);
   font-weight: 560;
   list-style: none;
   cursor: pointer;
@@ -931,29 +1399,29 @@ html[data-step] {
   line-height: 1.45;
 }
 .how dt {
-  color: #a9b6d0;
+  color: var(--soft);
 }
 .how dd {
-  color: #e4e9f5;
+  color: var(--text);
 }
 .draft {
   width: 100%;
   padding: 12px 14px 14px;
   border-radius: 14px;
-  background: #fff;
-  color: #101a30;
+  background: var(--raised);
+  color: var(--text);
   font-size: 14.5px;
   line-height: 1.45;
 }
 .draft > p {
-  color: #4c5880;
+  color: var(--soft);
 }
 .draft textarea {
   display: block;
   width: 100%;
   margin: 8px 0;
   padding: 8px 10px;
-  border: 1px solid #7c88a8;
+  border: 1px solid var(--rule);
   border-radius: 8px;
   font-size: 16px;
   resize: vertical;
@@ -969,23 +1437,23 @@ html[data-step] {
   place-items: center;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid #7c88a8;
+  border: 1px solid var(--rule);
   border-radius: 24px;
   font-weight: 600;
 }
 .draft a {
-  border-color: #101a30;
-  background: #101a30;
-  color: #fff;
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--ground);
 }
 .draft a:hover {
-  background: #24345f;
+  background: #dfe0e5;
 }
 .draft button:hover {
-  background: #e9ecfb;
+  background: var(--edge);
 }
 .draft-gone {
-  color: #a9b6d0;
+  color: var(--soft);
   font-size: 14.5px;
 }
 .spot-ring {
@@ -1007,9 +1475,9 @@ body:has(.spot-ring) .dock-corner {
   padding: 18px 20px;
   overflow-y: auto;
   border-radius: 22px;
-  background: #15171d;
+  background: var(--card);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 16px 40px rgb(0 0 0 / 0.45);
-  color: #f2f4f8;
+  color: var(--text);
 }
 .spot-answer h2 {
   font-size: 18px;
@@ -1018,7 +1486,7 @@ body:has(.spot-ring) .dock-corner {
 }
 .spot-answer > p {
   margin: 8px 0 6px;
-  color: #dbe2f0;
+  color: var(--soft);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -1031,7 +1499,7 @@ body:has(.spot-ring) .dock-corner {
 .spot-answer > div button {
   min-height: 44px;
   padding: 0 17px;
-  border: 1px solid #465b82;
+  border: 1px solid var(--rule);
   border-radius: 24px;
   font-size: 15px;
   font-weight: 600;
@@ -1039,7 +1507,7 @@ body:has(.spot-ring) .dock-corner {
 .spot-answer > div button:first-child {
   border-color: #fff;
   background: #fff;
-  color: #101a30;
+  color: var(--ground);
 }
 @media (prefers-reduced-motion: no-preference) {
   .spot-ring,
@@ -1068,21 +1536,8 @@ body:has(.spot-ring) .dock-corner {
   padding: 0;
   border: 0;
   overflow: hidden;
+  background: none;
 }
-/* The line clips the name as it rises. Its box is taller than the letters,
-   so a "g" keeps its tail. */
-.page-cover p {
-  overflow: hidden;
-  padding: 0.08em 0.1em 0.22em;
-  font-size: clamp(52px, 13vw, 200px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-}
-.page-cover span {
-  display: block;
-}
-
 /* ---- The opening (see boot-script.ts) ---- */
 .opening {
   display: none;
@@ -1094,10 +1549,15 @@ body:has(.spot-ring) .dock-corner {
   display: block;
   overflow: hidden;
 }
-.opening-sheet {
+.opening-sheet,
+.opening-wash {
   position: absolute;
   inset: 0;
-  background: #ebeff6;
+  background: var(--ground);
+}
+.opening-wash {
+  visibility: hidden;
+  background: var(--aris);
 }
 .opening-aris {
   position: absolute;

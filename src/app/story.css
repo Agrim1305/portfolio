@@ -39,13 +39,13 @@ mark {
 
 /* ---- The story ---- */
 .story {
-  background: #fff;
-  color: #101a30;
+  background: var(--ground);
+  color: var(--text);
   font-size: 18px;
   line-height: 1.5;
 }
 .story :focus-visible {
-  outline-color: #23549f;
+  outline-color: var(--point-soft);
 }
 .story-wrap {
   width: 100%;
@@ -99,12 +99,12 @@ mark {
   margin-top: 36px;
 }
 .story section {
-  --hl: color-mix(in srgb, var(--accent-1) 60%, transparent);
+  --hl: color-mix(in srgb, var(--accent-1) 34%, transparent);
   position: relative;
   padding-top: clamp(64px, 10vh, 110px);
 }
 .story section .story-wrap > :is(h2, h3) {
-  color: #5a6880;
+  color: var(--soft);
   font-size: 17px;
   font-weight: 640;
 }
@@ -123,11 +123,11 @@ mark {
   width: 100%;
   height: auto;
   border-radius: 28px;
-  box-shadow: 0 0 0 1px #d5ddec;
+  box-shadow: 0 0 0 1px var(--edge);
 }
 .story figcaption {
   margin-top: 12px;
-  color: #5a6880;
+  color: var(--soft);
   font-size: 16px;
 }
 .story-steps {
@@ -138,7 +138,7 @@ mark {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 8px 56px;
   padding-block: 34px;
-  border-top: 1px solid #d6deeb;
+  border-top: 1px solid var(--edge);
 }
 .story-steps :is(h3, h4) {
   grid-row: 1 / 3;
@@ -149,7 +149,7 @@ mark {
   text-wrap: balance;
 }
 .story-steps li > p {
-  color: #24314a;
+  color: var(--soft);
   font-size: 20px;
   line-height: 1.45;
 }
@@ -158,7 +158,7 @@ mark {
   align-items: center;
   gap: 9px;
   min-height: 44px;
-  color: #23549f;
+  color: var(--point-soft);
   font-size: 16.5px;
   font-weight: 620;
   list-style: none;
@@ -182,7 +182,7 @@ mark {
 }
 .story details p {
   margin-block: 4px 12px;
-  color: #3a4861;
+  color: var(--soft);
   font-size: 17px;
   line-height: 1.6;
 }
@@ -191,7 +191,7 @@ mark {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  color: #23549f;
+  color: var(--point-soft);
   font-weight: 620;
   overflow-wrap: anywhere;
 }
@@ -213,8 +213,8 @@ mark {
   margin-block: 12px;
   padding: 20px 22px;
   border-radius: 22px;
-  background: #0f1a30;
-  color: #e6edf9;
+  background: var(--card);
+  color: var(--text);
   font-family: var(--font-jetbrains), monospace;
   font-size: 13.5px;
   line-height: 1.65;
@@ -232,14 +232,14 @@ mark {
   min-height: 138px;
   padding: 28px 22px;
   border-radius: 24px;
-  background: #eef2fa;
+  background: var(--card);
   font-size: 20px;
   font-weight: 640;
   line-height: 1.25;
 }
 .story-flow li:last-child {
-  background: #101a30;
-  color: #fff;
+  background: var(--text);
+  color: var(--ground);
 }
 .story-flow li:not(:last-child)::after {
   content: "";
@@ -248,7 +248,7 @@ mark {
   right: -26px;
   width: 14px;
   height: 14px;
-  border: solid #7f90b0;
+  border: solid var(--rule);
   border-width: 3px 3px 0 0;
   rotate: 45deg;
   translate: 0 -50%;
@@ -327,18 +327,18 @@ mark {
 }
 .story-more details {
   padding-block: 6px;
-  border-top: 1px solid #d6deeb;
+  border-top: 1px solid var(--edge);
 }
 .story-more summary {
-  color: #101a30;
+  color: var(--text);
   font-size: 18.5px;
 }
 .story-stack {
   padding-top: 18px;
-  color: #5a6880;
+  color: var(--soft);
 }
 details + .story-stack {
-  border-top: 1px solid #d6deeb;
+  border-top: 1px solid var(--edge);
 }
 /* Two columns of their own heights, so no picture is cropped to fit. */
 .story-pictures {
@@ -360,18 +360,18 @@ details + .story-stack {
   margin-top: 40px;
 }
 .story-foot .pill {
-  background: #e4eaf5;
+  background: var(--raised);
 }
 .story-foot .pill:hover {
-  background: #d3dcec;
+  background: var(--edge);
 }
 .story-foot .story-next {
   margin-left: auto;
-  background: #ff6a2b;
+  background: var(--point);
   color: #160702;
 }
 .story-foot .story-next:hover {
-  background: #ff8450;
+  background: var(--point-soft);
 }
 @media (width <= 920px) {
   .story-cover {
@@ -428,9 +428,56 @@ details + .story-stack {
   }
 }
 
+/* ---- What moves as it is read (story-motion.ts) ---- */
+.story-window .story-cover {
+  overflow: clip;
+}
+.story-window .story-cover .story-wrap {
+  translate: 0 var(--drift, 0);
+  opacity: var(--dim, 1);
+}
+.story-window [data-part="Task"] {
+  --gap: calc((1 - var(--open, 1)) * clamp(20px, 14vw, 230px));
+  isolation: isolate;
+  margin-top: clamp(64px, 10vh, 110px);
+  padding-block: clamp(70px, 17vh, 170px);
+  color: #fff;
+}
+.story-window [data-part="Task"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover);
+  clip-path: inset(calc((1 - var(--open, 1)) * 60px) var(--gap) round calc(60px - var(--open, 1) * 24px));
+}
+.story-window .story [data-part="Task"] .story-wrap > h3 {
+  color: var(--soft);
+}
+.story-window .story-steps li {
+  position: relative;
+  border-color: transparent;
+}
+.story-window .story-steps li::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--rule);
+  transform-origin: 0 0;
+  scale: var(--line, 1) 1;
+}
+.story-window .story-result {
+  border-radius: 50% 50% 0 0 / var(--curve, 60px) var(--curve, 60px) 0 0;
+}
+.story-window figure {
+  overflow: clip;
+  overflow-clip-margin: 2px;
+}
+
 /* ---- The window ---- */
-/* It rises from the foot of the screen like a curtain, and falls the same
-   way. A browser that can't animate a closing dialog just closes it. */
+/* It grows out of what was pressed (`--from`) and folds back into it. A
+   browser that can't animate a closing dialog just closes it. */
 .sheet.story-window {
   position: fixed;
   inset: 0;
@@ -439,38 +486,43 @@ details + .story-stack {
   z-index: 65;
   width: 100%;
   height: 100%;
-  opacity: 1;
+  opacity: 0;
   translate: none;
-  background: #fff;
-  color: #101a30;
-  clip-path: ellipse(85% 0% at 50% 100%);
+  background: var(--ground);
+  color: var(--text);
+  clip-path: inset(var(--from, 42% 30%) round 28px);
   transition:
-    clip-path 0.42s cubic-bezier(0.5, 0, 0.75, 0),
-    overlay 0.42s allow-discrete,
-    display 0.42s allow-discrete;
+    clip-path 0.5s cubic-bezier(0.7, 0, 0.2, 1),
+    opacity 0.16s 0.36s,
+    overlay 0.52s allow-discrete,
+    display 0.52s allow-discrete;
 }
 .sheet.story-window[open] {
   display: flex;
   flex-direction: column;
-  clip-path: ellipse(150% 150% at 50% 100%);
+  opacity: 1;
+  clip-path: inset(0% 0% 0% 0% round 0px);
   transition:
-    clip-path 0.8s var(--soft-out),
-    overlay 0.8s allow-discrete,
-    display 0.8s allow-discrete;
+    clip-path 0.85s cubic-bezier(0.8, 0, 0.1, 1),
+    opacity 0.14s,
+    overlay 0.85s allow-discrete,
+    display 0.85s allow-discrete;
 }
+/* One story hands over to the next through the middle of the screen. */
 .sheet.story-window[open][data-folded] {
-  clip-path: ellipse(85% 0% at 50% 100%);
-  transition: clip-path 0.34s cubic-bezier(0.5, 0, 0.75, 0);
+  clip-path: inset(46% 30% round 60px);
+  opacity: 0;
+  transition: clip-path 0.34s cubic-bezier(0.7, 0, 0.4, 1), opacity 0.12s 0.24s;
 }
 @starting-style {
   .sheet.story-window[open] {
-    opacity: 1;
+    opacity: 0;
     translate: none;
-    clip-path: ellipse(85% 0% at 50% 100%);
+    clip-path: inset(var(--from, 42% 30%) round 28px);
   }
 }
 .story-window :focus-visible {
-  outline-color: #23549f;
+  outline-color: var(--point-soft);
 }
 .story-bar {
   position: relative;
@@ -480,7 +532,7 @@ details + .story-stack {
   gap: 20px;
   height: 64px;
   padding: 0 12px 0 clamp(20px, 3vw, 40px);
-  border-bottom: 1px solid #dde3ee;
+  border-bottom: 1px solid var(--edge);
   font-size: 16px;
   font-weight: 600;
 }
@@ -490,21 +542,38 @@ details + .story-stack {
   white-space: nowrap;
 }
 .story-bar nav {
+  position: relative;
   display: flex;
   gap: 2px;
+}
+.story-bar nav i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 44px;
+  border-radius: 30px;
+  background: var(--text);
+  opacity: 0;
+  transition: translate 0.55s cubic-bezier(0.3, 1.15, 0.4, 1), width 0.55s cubic-bezier(0.3, 1.15, 0.4, 1), opacity 0.3s;
+}
+.story-bar nav button {
+  position: relative;
+  transition: color 0.3s;
 }
 .story-bar nav button {
   height: 44px;
   padding: 0 13px;
   border-radius: 30px;
-  color: #4a5870;
+  color: var(--soft);
   font-size: 15.5px;
   font-weight: 560;
 }
-.story-bar button:hover,
+.story-bar button:not([aria-current]):hover {
+  background: var(--raised);
+  color: var(--text);
+}
 .story-bar nav [aria-current] {
-  background: #e8edf7;
-  color: #101a30;
+  color: var(--ground);
 }
 .story-bar-links {
   display: flex;
@@ -519,7 +588,7 @@ details + .story-stack {
   white-space: nowrap;
 }
 .story-bar-links a:hover {
-  color: #b8430f;
+  color: var(--point-soft);
 }
 .story-bar-links svg {
   width: 16px;
@@ -536,7 +605,7 @@ details + .story-stack {
   position: absolute;
   inset: auto 0 -2px;
   height: 3px;
-  background: #ff6a2b;
+  background: var(--point);
   transform-origin: 0 0;
   scale: 0 1;
 }
@@ -599,7 +668,7 @@ details + .story-stack {
   overflow: visible;
   padding: clamp(14px, 2.4vw, 30px);
   border-radius: 28px;
-  background: #f1f5fd;
+  background: var(--card);
 }
 .story-facts {
   display: grid;
@@ -613,13 +682,13 @@ details + .story-stack {
   justify-content: flex-end;
 }
 .story-facts dt {
-  color: #36445e;
+  color: var(--soft);
   font-size: 16.5px;
   line-height: 1.38;
 }
 .story-facts dd {
   margin-bottom: 8px;
-  color: #12316f;
+  color: var(--point-soft);
   font-size: clamp(34px, 3.6vw, 54px);
   font-weight: 700;
   line-height: 1;
@@ -634,7 +703,7 @@ details + .story-stack {
 }
 .story-next-job + p {
   max-width: 36em;
-  color: #24314a;
+  color: var(--soft);
   font-size: 20px;
   line-height: 1.5;
 }
@@ -662,4 +731,119 @@ details + .story-stack {
   .story-chart g:nth-of-type(3) text + text {
     translate: 9px;
   }
+}
+
+/* ---- Aris, in the corner of a case study ---- */
+.story-aris {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  z-index: 4;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  pointer-events: none;
+}
+.story-aris > * {
+  pointer-events: auto;
+}
+.story-aris > button {
+  width: 72px;
+}
+.story-aris-says {
+  display: grid;
+  gap: 8px;
+  width: min(300px, calc(100vw - 48px));
+  padding: 14px;
+  border-radius: 20px 20px 6px 20px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  color: var(--ground);
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+.story-aris-says button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: #eceded;
+  font-weight: 600;
+  text-align: left;
+}
+.story-aris-says button:hover {
+  background: #dfe0e5;
+}
+@media (width <= 920px) {
+  .story-aris {
+    right: 14px;
+    bottom: 14px;
+  }
+  .story-aris > button {
+    width: 58px;
+  }
+}
+
+/* Aris in his own story: he sits in what is being read, and moves with it. */
+.story-pane {
+  position: relative;
+}
+.story-guide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 84px;
+  visibility: hidden;
+}
+.story-guide > button {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 100%;
+}
+/* An edge of white, or he is lost on his own colour. */
+.story-guide > button svg path {
+  stroke: #fff;
+  stroke-width: 18;
+  paint-order: stroke;
+}
+.story-guide > button svg {
+  overflow: visible;
+}
+.story-guide > p {
+  position: absolute;
+  bottom: 40%;
+  left: calc(100% + 14px);
+  width: max-content;
+  max-width: min(330px, calc(100vw - 150px));
+  padding: 12px 18px 13px;
+  border-radius: 20px 20px 20px 5px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(11 16 48 / 0.1), 0 10px 26px -10px rgb(0 0 0 / 0.45);
+  color: var(--ground);
+  font-size: 16.5px;
+  font-weight: 560;
+  line-height: 1.35;
+  opacity: 0;
+  scale: 0.8;
+  transform-origin: 0 100%;
+  transition: opacity 0.16s, scale 0.16s;
+}
+.story-guide > [data-on] {
+  opacity: 1;
+  scale: 1;
+  transition: opacity 0.2s, scale 0.45s var(--soft-out);
+}
+@media (width <= 920px) {
+  .story-guide {
+    width: 62px;
+  }
+  .story-guide > p {
+    max-width: calc(100vw - 210px);
+    padding: 9px 13px 10px;
+    font-size: 14.5px;
+  }
+}
+/* There is nobody in the corner of his own story, so his chat has it. */
+.story-window:has(.story-guide) .chat-window {
+  --bottom: 24px;
 }

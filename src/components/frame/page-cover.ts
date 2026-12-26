@@ -1,60 +1,72 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { navLinks, sectionFor, type Section } from "@/lib/sections";
+import { squares } from "@/lib/cells";
+import { rooms, sectionFor, type Section } from "@/lib/sections";
+import { play as sound } from "@/lib/sound";
 import { jumpTo } from "@/lib/step-scroll";
 
-/* The page change: a plain sheet in the colour of the section it leads to,
-   with its name, comes up; the page jumps underneath; the sheet fades into
-   the section. About 1.3 seconds. */
-const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+/* The page change: the first screen's squares spread from what was pressed
+   until they fill the screen in the next section's colour; the page jumps
+   underneath; they leave in the same order. About 1.6 seconds. */
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let pressed = { x: 0, y: 0 };
+if (typeof window !== "undefined") {
+  window.addEventListener("click", (e) => {
+    // A key press has no place of its own: the middle of what it pressed.
+    const box = e.target instanceof Element ? e.target.getBoundingClientRect() : null;
+    pressed = e.detail || !box ? { x: e.clientX, y: e.clientY } : { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }, { capture: true });
+}
+
+const play = (ms: number, draw: (t: number) => void) =>
+  new Promise<void>((done) => {
+    let start = 0;
+    const tick = (now: number) => {
+      start ||= now;
+      const t = Math.min(1, (now - start) / ms);
+      draw(t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+      if (t < 1) requestAnimationFrame(tick);
+      else done();
+    };
+    requestAnimationFrame(tick);
+  });
 
 async function cover(section: Section, jump: () => void | Promise<void>) {
   const root = document.documentElement;
   if ("cover" in root.dataset) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return jump();
   root.dataset.cover = "";
-
-  const sheet = document.createElement("div");
+  const sheet = document.createElement("canvas");
   sheet.className = "page-cover";
   sheet.ariaHidden = "true";
-  sheet.style.background = section.background;
-  sheet.style.color = section.ink;
-  const line = document.createElement("p");
-  const name = document.createElement("span");
-  name.textContent = navLinks.find((l) => l.id === section.nav)?.label ?? "Agrim Sharma";
-  line.append(name);
-  sheet.append(line);
   document.body.append(sheet);
   // Above an open <dialog>, which no z-index reaches.
   sheet.popover = "manual";
   sheet.showPopover?.();
-
+  const cells = squares(sheet, pressed, section.background);
   try {
-    sheet.animate({ transform: ["translateY(100%)", "none"] }, { duration: 460, easing: EASE });
-    name.animate(
-      { transform: ["translateY(110%)", "none"] },
-      { duration: 420, delay: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
-    );
-    await wait(500);
+    sound("squares");
+    await play(760, (t) => cells.draw(t));
     await jump();
-    await wait(300);
-    name.animate({ transform: ["none", "translateY(-110%)"] }, { duration: 260, easing: "ease-in", fill: "forwards" });
-    await wait(220);
-    sheet.animate({ opacity: [1, 0] }, { duration: 280, easing: "ease-out", fill: "forwards" });
-    await wait(280);
+    await wait(60);
+    sound("squares", -1);
+    await play(780, (t) => cells.draw(t, true));
   } finally {
     sheet.remove();
     delete root.dataset.cover;
   }
 }
 
+/* A room is not in the page until it is opened; the wall it opens from is. */
+const onPage = (id: string) => document.getElementById(rooms.some((r) => r.id === id) ? "work" : id);
+
 /* Resolves once the home page has the section, after a move from another
    page. A page that never arrives must not keep the sheet up. */
 async function arrived(id: string) {
   const until = performance.now() + 4000;
-  while (!document.getElementById(id) && performance.now() < until) await wait(30);
+  while (!onPage(id) && performance.now() < until) await wait(30);
 }
 
 /* Goes to a section of the home page through the page change, from anywhere
@@ -69,7 +81,7 @@ export function useGoTo() {
     const hash = `#${id}`;
     return cover(section, async () => {
       before?.();
-      if (document.getElementById(section.id)) {
+      if (onPage(section.id)) {
         const same = window.location.hash === hash || (id === "top" && !window.location.hash);
         const url = id === "top" ? window.location.pathname : hash;
         if (replace || same) window.history.replaceState(null, "", url);

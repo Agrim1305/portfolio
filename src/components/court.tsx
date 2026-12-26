@@ -1,9 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { marked } from "@/components/story";
-import { PACE } from "@/lib/pace";
 import { turn, useView } from "@/lib/step-scroll";
 import { awardPhoto, clubPhotos, coachingPhoto, mergerPhoto, COACHING_PHOTO_CONSENT } from "@/lib/stories";
 
@@ -112,6 +111,9 @@ const CHAPTERS: {
   },
 ];
 
+/* The title, then its chapters. */
+export const COURT_PANELS = CHAPTERS.length + 1;
+
 /* The club's mark: a sunflower of dots, the first ten seeds in orange. */
 function ClubMark() {
   return (
@@ -135,48 +137,8 @@ function ClubMark() {
 
 const stepping = () => "step" in document.documentElement.dataset;
 
-/* The title holds for a moment, then the court turns to its first chapter by
-   itself: once each time the section comes up, and only if the visitor does
-   nothing. Time counts only while the title is really on screen. */
-function useFirstChapter(here: boolean, panel: number) {
-  const tried = useRef(false);
-  useEffect(() => {
-    if (!here) {
-      tried.current = false;
-      return;
-    }
-    if (tried.current) return;
-    tried.current = true;
-    if (panel !== 0) return;
-    let frame = 0;
-    let last = 0;
-    let shown = 0;
-    const tick = (now: number) => {
-      const seen =
-        document.getElementById("court")!.hasAttribute("data-rest") &&
-        !("cover" in document.documentElement.dataset) &&
-        !document.querySelector("dialog[open]");
-      // A hidden tab's first frame back can be minutes long.
-      if (seen && last) shown += Math.min(now - last, 100);
-      last = now;
-      if (shown >= PACE.court.title) turn(1);
-      else frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    // A scroll turns the page by itself, which ends this too; the tail of the
-    // one that arrived here must not.
-    const stop = () => cancelAnimationFrame(frame);
-    const events = ["pointerdown", "touchstart", "keydown"];
-    events.forEach((e) => window.addEventListener(e, stop, { capture: true, passive: true }));
-    return () => {
-      stop();
-      events.forEach((e) => window.removeEventListener(e, stop, { capture: true }));
-    };
-  }, [here, panel]);
-}
-
 function show(i: number, button: HTMLElement) {
-  if (stepping()) turn(i);
+  if (stepping()) turn("court", i);
   else button.closest("section")!.querySelectorAll(".chapter")[i - 1].scrollIntoView();
 }
 
@@ -186,7 +148,6 @@ export function Court() {
   // Kept while the next section is on its way, so nothing jumps back.
   const [at, setAt] = useState(0);
   if (here && panel !== at) setAt(panel);
-  useFirstChapter(here, panel);
   // A row's hidden panels load no lazy photo until they are on screen.
   const loading = here || id === "mentorship" ? "eager" : "lazy";
   return (
@@ -194,7 +155,7 @@ export function Court() {
       <div className="court-scene">
         <Image src="/images/court/arena.webp" alt="" fill sizes="(min-aspect-ratio: 8/5) 100vw, 160vh" loading={loading} />
       </div>
-      <div data-panels data-in-place className="court-panels">
+      <div data-panels className="court-panels">
         <div className="court-title">
           <h2 id="court-title">Built on court</h2>
           <p>Fifteen years of tennis taught me how to lead, compete and explain.</p>

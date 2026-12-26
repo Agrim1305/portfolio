@@ -1,13 +1,14 @@
 import Image from "next/image";
 import { ClicksChart } from "@/components/clicks-chart";
 import { Demo } from "@/components/demo";
+import { Engineering } from "@/components/engineering";
 import { GithubIcon } from "@/components/social-links";
 import { marked, Out, shortTitle, THEMES } from "@/components/story";
 import { Typed } from "@/components/typed";
 import { caseStudyPath, type Growth, type Project, type ProjectMedia } from "@/lib/projects";
-import { FIRST_PROJECT, sections } from "@/lib/sections";
+import { sections } from "@/lib/sections";
 
-const SCENES: Record<string, string> = {
+export const SCENES: Record<string, string> = {
   "decision-guard": "/images/scenes/jira.svg",
   metaplay: "/images/scenes/shelf.svg",
   pathfinder: "/images/scenes/city.webp",
@@ -101,9 +102,8 @@ export function ProjectSection({ project }: { project: Project }) {
         { background, color: ink, "--cover": background, "--accent-1": accent, "--on-accent": onAccent } as React.CSSProperties
       }
     >
-      {id === FIRST_PROJECT && <span id="work" />}
       {/* Hidden as well as unnamed: Safari reads out the words inside an SVG. */}
-      <Image src={SCENES[project.slug]} alt="" aria-hidden fill sizes="100vw" className="project-scene" />
+      <Image src={SCENES[project.slug]} alt="" aria-hidden fill sizes="100vw" loading="eager" className="project-scene" />
       <div className="page-scroll" role="group" aria-labelledby={`${id}-title`}>
         <div className="project-in">
           <div className="project-text">
@@ -137,6 +137,7 @@ export function ProjectSection({ project }: { project: Project }) {
             )}
           </div>
         </div>
+        {project.slug === "metaplay" && <Engineering />}
       </div>
     </section>
   );
