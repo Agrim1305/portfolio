@@ -510,6 +510,9 @@ export function Dock({
         <div
           ref={bubbleRef}
           id="dock-question"
+          // Safari never focuses a clicked button, so a press here would take
+          // focus off the cloud and hide the bubble before the click lands.
+          onMouseDown={(e) => e.preventDefault()}
           // Padding, not a margin, under the bubble, so the pointer can cross
           // from the cloud to the bubble without leaving the corner.
           className={`absolute bottom-full right-0 w-[200px] pb-2.5 transition-[opacity,translate,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${

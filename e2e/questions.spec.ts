@@ -225,7 +225,9 @@ test.describe("a question and its answer", () => {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(REST);
     await cloud(page).hover();
-    await bubble(page).getByRole("button", { name: "Dismiss this question" }).click();
+    // Held as long as a person holds it. Safari takes focus off Aris on the way
+    // down, which must not put the bubble away before the button comes up.
+    await bubble(page).getByRole("button", { name: "Dismiss this question" }).click({ delay: 120 });
     await expect(bubble(page)).toHaveCount(0);
     await expect(cloud(page)).toBeFocused();
     await page.waitForTimeout(REST);
