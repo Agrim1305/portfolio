@@ -183,7 +183,7 @@ function update() {
     // The colour first, then the words on it; and again on the next visit.
     if (t >= (s.way === "squares" ? 0.93 : s.way ? 0.6 : 0.5)) s.page.dataset.in = "";
     else if (t <= 0) delete s.page.dataset.in;
-    if (i) arrive(s, stops[i - 1], t, s.tail ? clamp((y - s.done) / s.tail) : 0);
+    if (i) arrive(s, stops[i - 1], t, s.tail ? clamp(((y - s.done) / s.tail) * 1.002 - 0.002) : 0);
   });
   here = at;
   const s = stops[here];
