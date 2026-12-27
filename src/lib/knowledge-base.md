@@ -159,7 +159,7 @@ Pathfinder has two maps, and each has its own results:
   runs five checks on it. The visitor can replay it, change it, or sign it on a
   fake website, and see which check stops it. "See the proof" shows the results
   of Agrim's 1,200 simulated attacks, and links to the code.
-  "What broke, and how I fixed it", also in MetaPlay's room: pick one of five
+  "What broke, and how I fixed it", in MetaPlay's case study: pick one of five
   problems, watch it happen, then press "Fix it". It also opens "Security, AI
   and data", which lists the risks Agrim has handled and marks the ones he has
   only partly covered.

@@ -246,7 +246,7 @@ function Proof() {
         ))}
       </div>
       <p className="demo-note">
-        It only covers the attacks I wrote. They also found a real hole, which I fixed. That story is further down this page.
+        It only covers the attacks I wrote. They also found a real hole, which I fixed. That story is in “How I built it”.
       </p>
     </>
   );
