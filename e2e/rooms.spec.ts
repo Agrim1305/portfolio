@@ -170,9 +170,11 @@ for (const id of STORIES) {
     const faint = await pane.evaluate(async (pane) => {
       const missed: string[] = [];
       for (const [el, best] of (pane as unknown as { best: Map<Element, number> }).best) {
-        const enough = el.closest(".story-cover") ? 0.6 : 0.8;
+        const cover = el.closest(".story-cover");
+        const enough = cover ? 0.6 : 0.8;
         let seen = best;
-        if (seen < enough) el.scrollIntoView({ block: "center", behavior: "instant" });
+        // The cover dims as it leaves, so its words are brightest as they show.
+        if (seen < enough) el.scrollIntoView({ block: cover ? "end" : "center", behavior: "instant" });
         for (let wait = 0; wait < 30 && seen < enough; wait++) {
           await new Promise((r) => setTimeout(r, 100));
           seen = 1;

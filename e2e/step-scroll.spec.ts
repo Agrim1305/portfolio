@@ -259,8 +259,8 @@ test.describe("wheel and trackpad", () => {
     for (const dir of [1, -1] as const) {
       await push(page, dir, false);
       await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(y);
-      await expectRest(page, "certs");
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+      await expectRest(page, "certs");
     }
   });
 
