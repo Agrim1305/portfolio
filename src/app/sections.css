@@ -58,6 +58,8 @@ mark {
   mask: url("/images/patterns/talk.svg") 50% 50% / 1200px;
   opacity: 0.055;
   pointer-events: none;
+  /* Kept once drawn: Safari drew it again for every frame of any scroll. */
+  will-change: transform;
 }
 
 
