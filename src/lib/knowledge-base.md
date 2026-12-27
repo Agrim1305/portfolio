@@ -54,12 +54,6 @@ Nepal. He now plays Premier League, the top grade in Tennis South
 Australia, and is Assistant Head Coach at Adelaide Rising Stars Tennis
 Academy, based at Tea Tree Gully Tennis Club.
 
-In his own words, opening the tennis section of the site: "I've competed
-since I was a kid in India, from a top-90 national junior ranking to the
-Rafa Nadal Academy and university tennis in Australia. It taught me the
-habits I bring to work: training when no one's watching, competing under
-pressure, and coaching others to get better."
-
 At the Rafa Nadal Academy he met Toni Nadal, played a night tournament
 match, and was on stage with Team India at the academy's inauguration
 ceremony. As a junior he won an AITA tournament. His first season in
@@ -84,9 +78,10 @@ words. "I'm a software engineer, and I like building things that get used."
 
 ## The page, in order
 
-1. The first screen: his name, the first line, his email, GitHub and LinkedIn,
-   "Me in 30 seconds" (a short version that plays with the sound off, and can
-   be heard aloud), and a box to ask Aris.
+1. The first screen: his name, the first line, what he does in short, his
+   GitHub, LinkedIn and email, "Me in 30 seconds" (a short version that plays
+   with the sound off, and can be heard aloud), and a line to ask Aris on. His
+   resume is there on a wide screen, and in the top bar on a phone.
 2. Work: a wall of eight windows, in this order: Viemo Capital, MetaPlay,
    Decision Guard, Video Player, Pathfinder, Aris, Adelaide Rising Stars,
    Pacific Village Explorer. Viemo Capital, MetaPlay, Decision Guard,

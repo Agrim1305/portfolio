@@ -14,10 +14,11 @@ content are my own.
 - **Tailwind CSS v4**
 - **Aris**, a streaming AI assistant backed by the Anthropic API, who answers
   only from my notes (`src/lib/knowledge-base.md` and the project data)
-- A home page of 14 full screens, each with its own colours, set in IBM Plex
-  Sans. One scroll moves one screen where motion is allowed and the window is
-  tall enough. Everywhere else it is an ordinary page, and every animation has
-  a `prefers-reduced-motion` path
+- A home page of 9 sections set in IBM Plex Sans, with a wall of work whose
+  five main projects open over the whole screen. Where motion is allowed and
+  the window is tall enough, the first screen opens into the wall as you
+  scroll, and after that one scroll is one step. Everywhere else it is an
+  ordinary page, and every animation has a `prefers-reduced-motion` path
 - Demos a visitor can try, running the real code of Decision Guard and
   Pathfinder in the browser
 - Case study pages for every project (`/projects/[slug]`), generated from a
