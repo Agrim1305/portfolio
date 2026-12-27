@@ -1,7 +1,6 @@
 "use client";
 
-import { play } from "@/lib/sound";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowUp, Maximize2, Minimize2, Minus } from "lucide-react";
@@ -118,6 +117,7 @@ const INTRO_MESSAGE: Message = {
     "Hi, I'm Aris. Ask me anything about Agrim's work.",
 };
 
+const never = () => () => {};
 const OPEN_EVENT = "ask:open";
 const TOGGLE_EVENT = "ask:toggle";
 
@@ -155,10 +155,13 @@ export function HeroCloud() {
   );
 }
 
-/* The hero's chat box, with Aris on its top edge. A chip or a typed question
-   opens the chat window and goes there. */
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
+/* The hero's line to Aris, with him at the start of it. A chip or a typed
+   question opens the chat window, which grows out of the line. */
 export function AskCard() {
   const [text, setText] = useState("");
+  const mac = useSyncExternalStore(never, isMac, () => true);
   const from = useRef(0);
 
   // A phone's keyboard would cover this box, and the page can't scroll to it.
@@ -173,13 +176,6 @@ export function AskCard() {
 
   return (
     <div className="ask-card">
-      <div className="ask-chips">
-        {OPENERS.map((opener) => (
-          <button key={opener.q} type="button" onClick={() => openAsk(opener)}>
-            {opener.q}
-          </button>
-        ))}
-      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -195,15 +191,23 @@ export function AskCard() {
             from.current = e.touches[0].clientY;
           }}
           onTouchEnd={typeInChat}
-          placeholder="Ask about Agrim"
+          placeholder="Ask Aris about my work"
           aria-label="Ask about Agrim"
           maxLength={500}
           className="chat-input"
         />
+        <kbd aria-hidden>{mac ? "⌘ K" : "Ctrl K"}</kbd>
         <button type="submit" aria-label="Send message">
           <ArrowUp aria-hidden />
         </button>
       </form>
+      <div className="ask-chips">
+        {OPENERS.map((opener) => (
+          <button key={opener.q} type="button" onClick={() => openAsk(opener)}>
+            {opener.q}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -265,7 +269,6 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
     windowRef.current?.toggleAttribute("data-hero", Boolean(box && window.scrollY < DOCK_PX / 2));
     if (box) windowRef.current?.style.setProperty("--box", `${box.offsetHeight}px`);
     setOpen(true);
-    play("aris");
   }
 
   const focusChat = () => (isTouch() ? windowRef : inputRef).current?.focus({ preventScroll: true });
@@ -281,7 +284,6 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
   function close() {
     if (!openRef.current) return;
     setOpen(false);
-    play("aris", -1);
     // A frame later, once the window has gone, so focus lands on the page.
     requestAnimationFrame(() => returnTo.current?.focus());
   }
@@ -346,12 +348,14 @@ export function AskAgrim({ heroId }: { heroId?: string }) {
       win.toggleAttribute("data-hero", Boolean(inHero));
       if (inHero) {
         const { offsetHeight } = box;
-        const { bottom } = box.parentElement!.getBoundingClientRect();
+        const { bottom, right, width } = box.parentElement!.getBoundingClientRect();
+        win.style.setProperty("--side", `${document.documentElement.clientWidth - right}px`);
+        win.style.setProperty("--wide", `${width}px`);
         win.style.setProperty("--above", `${Math.max(12, window.innerHeight - bottom)}px`);
         win.style.setProperty("--box", `${offsetHeight}px`);
         document.documentElement.style.setProperty("--ride", `${offsetHeight - win.offsetHeight}px`);
       } else {
-        win.style.setProperty("--above", "");
+        for (const name of ["--above", "--side", "--wide"]) win.style.setProperty(name, "");
         document.documentElement.style.removeProperty("--ride");
       }
       if (!seen) return;

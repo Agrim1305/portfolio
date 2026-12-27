@@ -106,23 +106,6 @@
   font-size: 16px;
   font-weight: 640;
 }
-.nav-sound {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-right: -10px;
-  border-radius: 50%;
-  color: var(--soft);
-}
-.nav-sound:hover,
-.nav-sound[aria-pressed="true"] {
-  background: var(--bar-raised);
-  color: #fff;
-}
-.nav-sound svg {
-  width: 20px;
-}
 .nav-menu {
   display: none;
 }
@@ -388,6 +371,11 @@ html[data-step] {
   min-height: 100dvh;
   overflow: clip;
 }
+/* The first screen again, behind Work's window as it shuts. */
+[data-step] .page[data-behind] {
+  position: fixed;
+  inset: 0;
+}
 /* In its place already, and uncovered there. */
 [data-step] .page[data-waiting] {
   position: fixed;
@@ -441,282 +429,404 @@ html[data-step] {
   width: 100%;
   height: 100%;
 }
-.hero-pause {
-  position: absolute;
-  top: 96px;
-  right: 28px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgb(20 22 28 / 0.72);
-  color: var(--soft);
-}
-.hero-pause svg {
-  width: 17px;
-  fill: currentColor;
-}
 .hero .page-scroll {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  column-gap: clamp(36px, 5vw, 90px);
+  row-gap: clamp(14px, 2.6vh, 30px);
+  align-items: center;
   min-height: 100svh;
-  padding-top: 40px;
-  padding-bottom: 28px;
+  padding-top: 96px;
+  padding-bottom: clamp(18px, 3.4vh, 34px);
 }
-.hero-words {
-  position: relative;
-  margin-block: auto;
-}
+/* Three steps down in size and weight: who, what, and the detail. */
 .hero h1 {
   width: fit-content;
-  margin-left: -0.045em;
-  font-size: clamp(64px, 11.4vw, 196px);
+  font-size: clamp(68px, min(10.2vw, 18.6vh), 180px);
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.028em;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
   white-space: nowrap;
 }
 .hero-line {
+  margin-top: clamp(12px, 2.4vh, 24px);
+  font-size: clamp(29px, min(3.4vw, 5.9vh), 60px);
+  font-weight: 480;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
   text-wrap: balance;
-  margin-top: clamp(22px, 3.6vh, 40px);
-  font-size: clamp(25px, 3vw, 48px);
-  font-weight: 560;
-  line-height: 1.15;
-  letter-spacing: -0.028em;
 }
 .hero .hero-facts {
-  max-width: 31em;
-  margin-top: clamp(12px, 2vh, 20px);
+  max-width: 41em;
+  margin-top: clamp(12px, 2.4vh, 24px);
   color: var(--soft);
-  font-size: clamp(17px, 1.35vw, 21px);
-  line-height: 1.45;
+  font-size: clamp(18px, min(1.52vw, 2.95vh), 26px);
+  line-height: 1.5;
+  text-wrap: pretty;
 }
-.hero-contact {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: clamp(26px, 4.4vh, 48px);
+
+/* The 30-second version, and the links. */
+.hero-reach {
+  position: relative;
 }
-.hero-contact > a,
 .quick-open {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 54px;
-  height: 54px;
-  border-radius: 40px;
-  background: rgb(255 255 255 / 0.14);
-  font-weight: 600;
+  gap: 12px;
+  font-size: 16.5px;
+  font-weight: 640;
+  transition: scale 0.16s var(--soft-out);
+}
+.quick-open:active,
+.hero-ring a:active {
+  scale: 0.96;
+}
+.quick-photo {
+  position: relative;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+}
+/* Its edge shows: the picture was taken at night. */
+.quick-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 50%;
+}
+.quick-photo img {
+  object-fit: cover;
+  transform: scale(1.3);
+  transform-origin: 50% 42%;
+}
+.quick-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 30px;
+  background: #fff;
+  color: var(--ground);
+  white-space: nowrap;
   transition: background-color 0.2s;
 }
-.hero-contact > .hero-email {
-  padding: 0 24px 0 20px;
+.quick-name svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
 }
-.hero-contact > a:hover {
-  background: rgb(255 255 255 / 0.28);
+.hero-ring a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--dot, 58px);
+  height: var(--dot, 58px);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 50%;
+  background: var(--card);
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    scale 0.16s var(--soft-out);
 }
-.hero-contact svg {
+.hero-ring svg {
   width: 22px;
   height: 22px;
 }
-.hero-contact .quick-open {
-  padding: 0 24px;
+/* The name of the one under the pointer, or in focus. */
+.hero-ring span {
+  position: absolute;
+  z-index: 1;
+  padding: 6px 11px;
+  border-radius: 9px;
   background: #fff;
   color: var(--ground);
-  font-size: 16.5px;
+  font-size: 14.5px;
   font-weight: 640;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.14s,
+    translate 0.18s var(--soft-out);
 }
-.hero-contact .quick-open:hover {
-  background: #dfe0e5;
+.hero-ring a:focus-visible span {
+  opacity: 1;
+  translate: 0 0 !important;
 }
-.hero-foot {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 24px;
+@media (hover: hover) and (pointer: fine) {
+  .hero-ring a:hover {
+    background: var(--point);
+    color: #160702;
+  }
+  .hero-ring a:hover span {
+    opacity: 1;
+    translate: 0 0 !important;
+  }
+  .quick-open:hover .quick-name {
+    background: #dfe0e5;
+  }
 }
+/* The line to Aris, across the foot of the screen. */
 .hero-ask {
   position: relative;
-  width: 400px;
-  max-width: 100%;
-  margin-right: calc(28px - var(--gutter));
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 620px);
 }
 #hero-cloud {
   position: absolute;
-  top: -66px;
-  right: 26px;
+  top: 9px;
+  left: 14px;
   z-index: 1;
-  width: 96px;
+  width: 48px;
 }
 .ask-card {
-  padding: 12px;
-  border-radius: 30px;
-  background: var(--card);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
-}
-.ask-chips {
   display: flex;
-  gap: 8px;
-  padding-right: 96px;
+  align-items: center;
+  gap: 6px;
+  height: 66px;
+  padding: 0 8px 0 74px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 33px;
+  background: var(--card);
+  transition: border-color 0.16s;
 }
-.ask-chips button {
-  height: 44px;
-  padding: 0 15px;
-  border: 1px solid var(--rule);
-  border-radius: 30px;
-  font-size: 15.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ask-chips button:hover {
-  background: var(--bar-raised);
+.ask-card:focus-within {
+  border-color: var(--aris);
 }
 .ask-card form {
   display: flex;
+  flex: 1;
   align-items: center;
-  height: 52px;
-  margin-top: 10px;
-  padding: 0 4px 0 18px;
-  border: 1px solid var(--rule);
-  border-radius: 30px;
-  background: var(--ground);
-}
-.ask-card form:focus-within {
-  border-color: var(--aris);
+  gap: 8px;
+  min-width: 0;
 }
 .ask-card input {
   flex: 1;
   min-width: 0;
+  height: 48px;
   background: none;
-  font-size: 16.5px;
+  font-size: 17px;
+  caret-color: var(--aris);
+}
+.ask-card input:focus-visible {
+  outline: none;
 }
 .ask-card input::placeholder {
-  color: var(--faint);
+  color: var(--soft);
+}
+.ask-card kbd {
+  flex: none;
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  color: var(--soft);
+  font: 500 13px/1.3 var(--font-jetbrains), monospace;
 }
 .ask-card form button {
+  order: 1;
   display: grid;
   place-items: center;
   flex: none;
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: var(--point);
   color: #160702;
+  transition: scale 0.14s;
+}
+.ask-card form button:active,
+.ask-chips button:active {
+  scale: 0.96;
 }
 .ask-card form svg {
   width: 21px;
 }
-@media (width > 920px) and (height <= 760px) {
+/* Two ways to start, resting on the line. */
+.ask-chips {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 74px;
+  display: none;
+  gap: 8px;
+}
+.ask-chips button {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 30px;
+  background: var(--raised);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Wide screens: everything on one centre line, the links down the side. */
+@media (width > 920px) {
   .hero .page-scroll {
-    padding-bottom: 20px;
+    grid-template: minmax(0, 1fr) auto auto minmax(0, 0.7fr) auto / minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
   }
-  .hero h1 {
-    font-size: min(11.4vw, 23vh);
+  .hero .hero-words {
+    grid-row: 2;
   }
-  .hero-line {
-    margin-top: 16px;
+  .hero :is(h1, .hero-line, .hero-facts) {
+    margin-inline: auto;
   }
-  .hero-contact {
-    margin-top: 18px;
+  .hero .hero-line {
+    max-width: 24em;
+  }
+  .hero .hero-reach {
+    grid-row: 3;
+    position: static;
+  }
+  .hero .hero-ask {
+    grid-row: 5;
+  }
+  .hero .quick-photo {
+    width: 52px;
+    height: 52px;
+  }
+  .hero .hero-ring {
+    position: absolute;
+    top: 50%;
+    right: clamp(20px, 2.6vw, 44px);
+    display: grid;
+    gap: 12px;
+    translate: 0 -50%;
+  }
+  .hero .hero-ring span {
+    right: calc(100% + 10px);
+    translate: 6px 0;
   }
 }
-/* No slack left above the name, so the room for the top bar is spelt out,
-   and the name gives some back to keep the chat box on screen. */
-@media (width > 920px) and (height <= 680px) {
-  .hero .page-scroll {
-    padding-top: 84px;
-  }
-  .hero h1 {
-    font-size: min(11.4vw, 20vh);
-  }
+
+.hero-list {
+  display: none;
 }
-/* Shorter still, the chat box stands beside the buttons, not under them. */
-@media (width >= 1100px) and (height <= 600px) {
-  .hero-ask {
-    margin-top: -84px;
-  }
-}
+/* A phone: the same page, folded to fit a hand. The links keep to the right
+   side, by the name; the paragraph is four lines; and what there is to press
+   is at the foot, under the thumb. */
 @media (width <= 920px) {
-  /* Everything sits together at the foot of the screen, under the thumb. */
   .hero .page-scroll {
-    justify-content: flex-start;
-    padding: 72px 12px 16px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 96px 12px 12px;
   }
   .hero-words {
-    /* Not flex-end on the parent: on a screen too short for it all, that
-       pushes the name up where no scrolling can reach it. */
-    margin-block: auto 0;
-    padding-inline: 12px;
+    --head: clamp(58px, min(20.5vw, 11.6svh), 156px);
+    position: relative;
+    /* Beside the links, whatever the height; the room left over goes below. */
+    margin-bottom: auto;
+    padding-inline: 10px;
   }
   .hero h1 {
     width: min-content;
-    font-size: clamp(56px, min(20.5vw, 11.5svh), 140px);
+    font-size: var(--head);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
     white-space: normal;
   }
   .hero-line {
-    margin-top: 14px;
-    font-size: clamp(19px, 5.6vw, 30px);
+    max-width: 13em;
+    margin-top: clamp(12px, 2.2svh, 24px);
+    font-size: clamp(23px, min(6.9vw, 4.1svh), 44px);
+    line-height: 1.16;
   }
   .hero .hero-facts {
-    margin-top: 10px;
-    font-size: 16.5px;
+    display: none;
   }
-  .hero-contact {
-    flex-wrap: nowrap;
-    gap: 8px;
-    margin-top: 20px;
-    /* Aris stands on the box at the right. */
-    padding-right: 78px;
+  .hero-list {
+    display: grid;
+    gap: clamp(7px, 1.35svh, 14px);
+    margin-top: clamp(14px, 2.8svh, 30px);
+    font-size: clamp(16px, 4.25vw, 21px);
+    font-weight: 480;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
   }
-  .hero-contact > a,
-  .hero-contact > .hero-email {
+  .hero-list li {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+  }
+  .hero-list svg {
     flex: none;
-    width: 46px;
-    min-width: 0;
-    padding: 0;
-    height: 46px;
-    background: rgb(255 255 255 / 0.16);
+    width: 22px;
+    height: 22px;
   }
-  .hero-contact .quick-open {
-    height: 46px;
-    padding: 0 16px;
-    font-size: 15px;
-    white-space: nowrap;
+  .hero-reach {
+    position: static;
+    margin-top: clamp(12px, 2.4svh, 26px);
   }
-  .hero-foot {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 9px;
-    margin-top: 22px;
+  /* One wide button, his face at the start of it. */
+  .quick-open {
+    width: 100%;
+    height: 62px;
+    gap: 0;
+    padding: 5px;
+    border-radius: 33px;
+    background: #fff;
+    color: var(--ground);
+    font-size: 17px;
+  }
+  .quick-photo {
+    width: 52px;
+    height: 52px;
+  }
+  .quick-name {
+    flex: 1;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    height: auto;
+    padding: 0 18px 0 14px;
+    background: none;
+  }
+  .quick-name svg {
+    width: 19px;
+    height: 19px;
+  }
+  .hero-ring {
+    --dot: 50px;
+    position: absolute;
+    top: 100px;
+    right: 14px;
+    display: grid;
+    gap: 10px;
+  }
+  /* The top bar has it already. */
+  .hero-ring li:last-child {
+    display: none;
   }
   .hero-ask {
     width: 100%;
-    margin: 0;
+    margin-top: 10px;
   }
-  #hero-cloud {
-    top: -58px;
-    right: 14px;
-    width: 72px;
-  }
-  .ask-chips {
-    padding-right: 0;
-  }
-  .hero-pause {
-    top: 76px;
-    right: 14px;
+  .ask-card kbd {
+    display: none;
   }
 }
-@media (width <= 360px) {
-  .hero-contact {
-    gap: 6px;
-    padding-right: 70px;
+@media (width <= 920px) and (height <= 700px) {
+  .hero .page-scroll {
+    padding-top: 82px;
   }
-  .hero-contact > a {
-    width: 44px;
+  .hero-ring {
+    --dot: 46px;
+    top: 88px;
+    gap: 8px;
   }
-  .hero-contact .quick-open {
-    padding: 0 10px;
+  .quick-open {
+    height: 56px;
+  }
+  .quick-photo {
+    width: 46px;
+    height: 46px;
   }
 }
 
@@ -1171,57 +1281,6 @@ html[data-step] {
   }
 }
 
-/* ---- The "next" button ---- */
-.next-button {
-  display: none;
-}
-[data-step] .next-button {
-  position: fixed;
-  inset: auto 0 18px;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: fit-content;
-  height: 50px;
-  margin-inline: auto;
-  padding: 0 8px 0 22px;
-  border-radius: 40px;
-  background: var(--bar);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 6px rgb(0 0 0 / 0.3);
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 620;
-  white-space: nowrap;
-}
-.next-button span {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #fff;
-  color: #14161c;
-}
-.next-button svg {
-  width: 18px;
-}
-[data-step] .next-button {
-  transition: opacity 0.3s, translate 0.45s var(--soft-out), visibility 0.45s;
-}
-:is([data-room] .next-button, [data-window] .next-button, [data-step] .next-button[data-gone]) {
-  visibility: hidden;
-  opacity: 0;
-  translate: 0 20px;
-}
-@media (width <= 920px) {
-  /* The first screen's own card is there instead. */
-  [data-step][data-at="top"] .next-button,
-  [data-step]:not([data-at]) .next-button {
-    display: none;
-  }
-}
-
 /* ---- Aris ---- */
 .cloud-body {
   fill: var(--aris);
@@ -1248,10 +1307,10 @@ html[data-step] {
 .chat-window {
   --bottom: var(--above, 96px);
   position: fixed;
-  right: 24px;
+  right: var(--side, 24px);
   bottom: var(--bottom);
   z-index: 50;
-  width: 400px;
+  width: var(--wide, 400px);
   height: min(540px, calc(100dvh - var(--bottom) - 12px));
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.14);
@@ -1304,8 +1363,7 @@ html[data-step] {
       translate: 0 26px;
     }
   }
-  .dock-rider,
-  #hero-cloud {
+  .dock-rider {
     transition: translate 0.56s cubic-bezier(0.3, 1.12, 0.4, 1);
   }
   /* Bubbles pop out of the side they are said from. */
@@ -1324,10 +1382,14 @@ html[data-step] {
     }
   }
 }
-/* On a phone the first screen's own cloud is the one that rides. */
-@media (width < 48rem) {
-  #hero-cloud {
-    translate: 0 var(--ride, 0);
+/* On the first screen the panel grows into the chat, and he keeps his seat at
+   the top of it. On a phone the chat covers him, and has his name instead. */
+@media (width > 920px) {
+  .chat-window[data-hero] > :first-child > :first-child {
+    padding-left: 74px;
+  }
+  html:has(.chat-window[data-hero]:not([hidden])) .dock-corner {
+    z-index: 51;
   }
 }
 .chat-window[data-big] {
@@ -1596,6 +1658,96 @@ body:has(.spot-ring) .dock-corner {
   visibility: hidden !important;
 }
 /* A control's own transition would drag behind the opening. */
-[data-boot] :is([data-enter], .nav, .next-button) {
+
+/* ---- The pointer ----
+   With a mouse only (frame/pointer.tsx): a dot, and a ring that follows it and
+   inverts what it passes. A disc over things to press, a bar over things to
+   type in. */
+.pointing,
+.pointing * {
+  cursor: none !important;
+}
+.pointer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 99;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #14161a;
+  overflow: visible;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+.pointer:popover-open {
+  display: block;
+}
+.pointer > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.pointer :is(i, b)::before {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  transition:
+    background-color 0.25s,
+    opacity 0.25s;
+}
+.pointer i::before {
+  inset: -5px auto auto -5px;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+}
+.pointer b::before {
+  inset: -22px auto auto -22px;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #fff;
+}
+.pointer span {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  translate: -50% -50%;
+  transition: opacity 0.2s;
+}
+.pointer:is([data-on="press"], [data-on="say"]) b::before {
+  background: #fff;
+}
+.pointer:not([data-on=""], [data-on="type"]) i::before,
+.pointer[data-on="type"] b::before {
+  opacity: 0;
+}
+.pointer[data-on="say"] {
+  mix-blend-mode: normal;
+}
+.pointer[data-on="say"] span {
+  opacity: 1;
+}
+.pointer[data-on="type"] i::before {
+  inset: -13px auto auto -1px;
+  width: 3px;
+  height: 26px;
+  border-radius: 2px;
+}
+@media (forced-colors: active) {
+  .pointer {
+    display: none;
+  }
+  .pointing,
+  .pointing * {
+    cursor: revert !important;
+  }
+}
+
+[data-boot] :is([data-enter], .nav) {
   transition: none;
 }

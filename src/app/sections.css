@@ -30,6 +30,19 @@ mark {
     translate 0.75s var(--soft-out),
     filter 0.45s;
 }
+/* One after another, top to bottom. */
+[data-step][data-at] .page[data-in]:not(#top, #work) > :is(.page-scroll, .skills-in, .court-panels) > * {
+  transition-delay: calc(var(--late, 0) * 75ms);
+}
+:is(.page-scroll, .skills-in) > :nth-child(2) {
+  --late: 1;
+}
+:is(.page-scroll, .skills-in) > :nth-child(3) {
+  --late: 2;
+}
+:is(.page-scroll, .skills-in) > :nth-child(n + 4) {
+  --late: 3;
+}
 [data-step][data-at] .page:not(#top, #work, [data-in]) > :is(.page-scroll, .skills-in, .court-panels) > * {
   opacity: 0;
   translate: 0 46px;
@@ -102,6 +115,10 @@ mark {
 :root:not([data-step]) .wall-sign {
   display: none;
 }
+/* Nothing in it can be pressed until it is open. */
+:root[data-window] #work :is(.ring-list > li, .ring-turn a) {
+  pointer-events: none;
+}
 /* Small, it is a window in the first screen, so it is lit like one. */
 [data-step] .wall::before {
   content: "";
@@ -120,6 +137,7 @@ mark {
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  opacity: calc(var(--open, 1) * 5 - 4);
 }
 .wall .page-scroll {
   position: relative;
@@ -327,23 +345,8 @@ mark {
   background: var(--aris);
   color: #1f0e05;
 }
-.ring-turn button:disabled {
-  opacity: 0.35;
-}
-.ring-turn button:not(:disabled):hover {
-  background: var(--edge);
-}
 .ring-turn > *:active {
   scale: 0.95;
-}
-.ring-turn svg {
-  width: 20px;
-}
-.ring-turn .ring-count {
-  min-width: 62px;
-  background: none;
-  color: var(--soft);
-  font: 500 15px var(--font-jetbrains), monospace;
 }
 @media (width > 920px) and (height <= 760px) {
   .ring-say > [data-long] {
@@ -411,6 +414,10 @@ mark {
     bottom: 24px;
     left: var(--gutter);
   }
+  /* Sideways it turns; up and down is the page's. */
+  [data-drawn].wall {
+    touch-action: pan-y;
+  }
   .ring-field {
     top: var(--sill, 310px);
   }
@@ -425,21 +432,11 @@ mark {
   .ring-turn a {
     padding: 0 18px;
   }
-  .ring-turn .ring-count {
-    min-width: 42px;
-    font-size: 13.5px;
-    letter-spacing: -0.06em;
-  }
   .ring-say > [data-long] {
     font-size: clamp(44px, 13.4vw, 66px);
   }
 }
 
-@media (width <= 370px) {
-  .ring-turn .ring-count {
-    display: none;
-  }
-}
 @media (width <= 920px) and (height <= 660px) {
   .ring-say {
     gap: 6px;
@@ -507,13 +504,10 @@ mark {
   white-space: nowrap;
   transition: background-color 0.2s, scale 0.14s;
 }
-.room-bar button:nth-child(2) {
+.room-bar button {
   padding: 0 14px 0 18px;
   background: #fff;
   color: var(--ground);
-}
-.room-bar button:not(:nth-child(2)):hover {
-  background: var(--bar-raised);
 }
 .room-bar button:active {
   scale: 0.96;
@@ -3436,12 +3430,19 @@ mark {
   [data-step] .skills-lines {
     grid-row: 3;
   }
-  [data-step] .skills-lines ul,
-  [data-step] .skills-lines .skills-proof {
-    display: none;
-  }
   [data-step] .skills-lines h3 {
     font-size: clamp(25px, 7.4vw, 44px);
+  }
+  .skills-lines ul {
+    gap: 4px 14px;
+    padding-block: 7px 0;
+    font-size: 15px;
+  }
+  .skills-lines p {
+    font-size: 16px;
+  }
+  .skills-lines .skills-proof {
+    font-size: 15px;
   }
   .skill-top {
     min-height: 52px;
@@ -3666,29 +3667,39 @@ mark {
   font-size: clamp(18px, 1.5vw, 22px);
   line-height: 1.4;
 }
-.bento {
+/* One grid for all of it: the same gap and the same corner everywhere. */
+.bento,
+.mentor-facts {
+  --corner: 24px;
   display: grid;
   gap: 14px;
+}
+.bento {
   margin-top: clamp(26px, 5vh, 52px);
 }
-.bento > * {
+.bento > *,
+.mentor-facts > div {
   position: relative;
-  border-radius: 36px;
+  border-radius: var(--corner);
   overflow: hidden;
 }
 .bento img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+}
+.bento > :last-child img {
+  object-position: 60% 62%;
 }
 .bento figcaption {
   position: absolute;
-  bottom: 16px;
-  left: 16px;
-  padding: 9px 17px;
-  border-radius: 30px;
-  background: #e8eaed;
-  color: #202124;
+  bottom: 14px;
+  left: 14px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  background: rgb(32 33 36 / 0.86);
+  color: #e8eaed;
   font-size: 15.5px;
   font-weight: 520;
   line-height: 1.3;
@@ -3696,8 +3707,9 @@ mark {
 .bento > div {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: clamp(18px, 1.9vw, 30px);
+  justify-content: space-between;
+  gap: 18px;
+  padding: clamp(20px, 1.9vw, 30px);
   background: #0f3d73;
   color: #d3e3fd;
 }
@@ -3710,77 +3722,81 @@ mark {
   color: #c4eed0;
 }
 .bento h3 {
-  font-size: clamp(20px, 1.9vw, 30px);
+  font-size: clamp(23px, 2.1vw, 34px);
   font-weight: 560;
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 .bento p {
-  margin-top: 6px;
-  font-size: 16.5px;
+  max-width: 24em;
+  font-size: clamp(16.5px, 1.2vw, 19px);
   line-height: 1.35;
 }
 .mentor-facts {
-  display: grid;
-  gap: 22px 36px;
-  margin-top: clamp(30px, 5vh, 54px);
+  margin-top: 14px;
 }
-/* The photos and cards open out as they come on screen. */
-[data-step][data-at] .bento > * {
-  clip-path: inset(0 round 36px);
-  transition: clip-path 1s cubic-bezier(0.3, 0.1, 0.1, 1), opacity 0.4s;
-}
-[data-step][data-at] .bento img {
-  transition: scale 1.4s cubic-bezier(0.3, 0.1, 0.1, 1);
-}
-.bento > :nth-child(2) {
-  transition-delay: 0.12s !important;
-}
-.bento > :nth-child(3) {
-  transition-delay: 0.2s !important;
-}
-.bento > :nth-child(4) {
-  transition-delay: 0.28s !important;
-}
-.bento > :nth-child(5) {
-  transition-delay: 0.36s !important;
-}
-[data-step][data-at] .bento:not([data-seen]) > * {
-  clip-path: inset(24% 30% round 60px);
-  opacity: 0;
-}
-[data-step][data-at] .bento:not([data-seen]) img {
-  scale: 1.25;
+.mentor-facts > div {
+  padding: clamp(18px, 1.7vw, 26px);
+  background: #202124;
 }
 .mentor-facts dt {
-  font-size: clamp(20px, 1.6vw, 25px);
+  font-size: clamp(19px, 1.5vw, 23px);
   font-weight: 560;
   letter-spacing: -0.02em;
 }
 .mentor-facts dd {
   margin-top: 6px;
   color: #bdc1c6;
-  font-size: 17px;
-  line-height: 1.45;
-}
-.mentor-end > span {
-  max-width: 34em;
+  font-size: 16.5px;
+  line-height: 1.42;
 }
 #mentorship .mentor-end {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 14px 28px;
   max-width: none;
-  margin-top: 26px;
-  font-size: clamp(19px, 1.6vw, 24px);
-  font-weight: 520;
+  margin-top: 24px;
+  font-size: clamp(18px, 1.4vw, 22px);
+  font-weight: 500;
+}
+.mentor-end > span {
+  max-width: 36em;
 }
 .mentor-end .pill {
   background: #3c4043;
 }
 .mentor-end .pill:hover {
   background: #5f6368;
+}
+/* The photos and cards open out as they come on screen. */
+[data-step][data-at] .bento > * {
+  clip-path: inset(0 round var(--corner));
+  transition: clip-path 1s cubic-bezier(0.3, 0.1, 0.1, 1), opacity 0.4s;
+}
+[data-step][data-at] .bento img {
+  transition: scale 1.4s cubic-bezier(0.3, 0.1, 0.1, 1);
+}
+.bento > :nth-child(2) {
+  transition-delay: 0.1s !important;
+}
+.bento > :nth-child(3) {
+  transition-delay: 0.18s !important;
+}
+.bento > :nth-child(4) {
+  transition-delay: 0.26s !important;
+}
+.bento > :nth-child(5) {
+  transition-delay: 0.34s !important;
+}
+[data-step][data-at] .bento:not([data-seen]) > * {
+  clip-path: inset(14% 18% round 48px);
+  opacity: 0;
+}
+[data-step][data-at] .bento:not([data-seen]) img {
+  scale: 1.2;
 }
 @media (width > 920px) {
   #mentorship .page-body {
@@ -3791,16 +3807,24 @@ mark {
   #mentorship .page-body > :not(h2, .mentor-intro) {
     grid-column: 1 / -1;
   }
+  /* The seams step across, so it is not a table. */
   .bento {
-    grid-template: repeat(2, clamp(210px, 27vh, 290px)) / 1.5fr 1fr 1fr;
+    grid-template: repeat(2, clamp(200px, 27vh, 280px)) / repeat(12, minmax(0, 1fr));
   }
-  .bento > :first-child {
-    grid-row: span 2;
+  .bento > :nth-child(1) {
+    grid-area: 1 / 1 / 3 / 6;
   }
-  .bento img {
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 28%;
+  .bento > :nth-child(2) {
+    grid-area: 1 / 6 / 2 / 10;
+  }
+  .bento > :nth-child(3) {
+    grid-area: 1 / 10 / 2 / 13;
+  }
+  .bento > :nth-child(4) {
+    grid-area: 2 / 6 / 3 / 9;
+  }
+  .bento > :nth-child(5) {
+    grid-area: 2 / 9 / 3 / 13;
   }
   .mentor-facts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3813,24 +3837,22 @@ mark {
     aspect-ratio: 1600 / 600;
     margin-top: 76px;
   }
-  .bento {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+  .bento,
+  .mentor-facts {
+    --corner: 20px;
+    gap: 10px;
   }
-  .bento > * {
-    border-radius: 28px;
+  .bento > figure {
+    aspect-ratio: 1.5;
+  }
+  .bento > :last-child {
+    aspect-ratio: 1.9;
   }
   .bento > div {
-    min-height: 140px;
+    gap: 6px;
   }
-  .bento > :is(figure, :nth-child(4)) {
-    grid-column: 1 / -1;
-  }
-  .bento > :nth-child(4) {
-    min-height: 0;
-  }
-  .bento p {
-    font-size: 15.5px;
+  .mentor-facts {
+    margin-top: 10px;
   }
 }
 
@@ -4060,9 +4082,6 @@ mark {
   width: clamp(48px, 5vw, 76px);
   margin-bottom: 8px;
 }
-.court-nav {
-  display: none;
-}
 @media (width > 920px) {
   .chapter {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
@@ -4129,29 +4148,6 @@ mark {
   align-content: safe center;
   padding-block: 88px 150px;
   scroll-padding: 96px 0 150px;
-}
-[data-step] .court-nav {
-  position: absolute;
-  bottom: 88px;
-  left: var(--gutter);
-  display: flex;
-  gap: 8px;
-  /* Only its buttons are pressed: the photos show between them. */
-  pointer-events: none;
-  transition: opacity 0.5s, visibility 0.5s;
-}
-.court-nav button {
-  pointer-events: auto;
-  min-height: 44px;
-  padding-inline: 15px;
-  border-radius: 30px;
-  background: rgb(5 14 30 / 0.7);
-  font-size: 16px;
-  font-weight: 640;
-}
-.court-nav [aria-current] {
-  background: #d8ee4c;
-  color: #061222;
 }
 /* Clipped, so a column on its way in never counts as more to read. */
 [data-step] .chapter-columns {
@@ -4224,8 +4220,8 @@ mark {
     height: 100dvh;
     padding-bottom: 88px;
   }
-  /* The photos take the height that is left, so every card ends above the
-     buttons, however short the screen. */
+  /* The photos take the height that is left, so every card ends above
+     Aris, however short the screen. */
   [data-step] .chapter-columns {
     flex: 1;
     min-height: 0;
@@ -4247,17 +4243,6 @@ mark {
   .chapter-role {
     margin-bottom: 8px;
   }
-  [data-step] .court-nav {
-    /* In a row with Aris. */
-    bottom: 22px;
-    left: 10px;
-    gap: 2px;
-  }
-  .court-nav button {
-    padding-inline: 9px;
-    background: var(--card);
-    font-size: 13.5px;
-  }
 }
 /* Too short for three rows: the last photo of each column goes, so the others
    keep their shape. */
@@ -4267,8 +4252,8 @@ mark {
     display: none;
   }
 }
-/* The shortest phones: no room for a photo between two numbers. */
-@media (width <= 920px) and (height <= 655px) {
+/* Shorter phones: a photo between two numbers would be a strip, heads cut off. */
+@media (width <= 920px) and (height <= 720px) {
   [data-step] .chapter .tile-fact + figure:has(+ .tile-fact) {
     display: none;
   }
@@ -4860,7 +4845,7 @@ mark {
 }
 @media (width <= 920px) {
   #how .page-scroll {
-    padding-block: 80px 84px;
+    padding-block: 80px 26px;
   }
   [data-step] .how-steps > li {
     align-content: start;
@@ -4878,8 +4863,8 @@ mark {
     margin-top: 12px;
   }
   .how-proof > div {
-    min-height: min(30vh, 260px);
-    padding: 18px;
+    min-height: min(26vh, 260px);
+    padding: 16px 18px;
   }
   .how-proof figcaption {
     padding: 11px 18px;
@@ -4917,9 +4902,17 @@ mark {
     line-height: 1.35;
   }
 }
-@media (width <= 920px) and (height <= 740px) {
-  .how-words .pill,
+/* The evidence is what matters, so its heading goes before any of it does. */
+@media (width <= 920px) and (height <= 800px) {
   .how-proof figcaption {
+    display: none;
+  }
+  .how-proof > div {
+    min-height: 0;
+  }
+}
+@media (width <= 920px) and (height <= 740px) {
+  .how-words .pill {
     display: none;
   }
   .how-proof > div {
@@ -4948,15 +4941,29 @@ mark {
   }
 }
 
-/* A small phone: the chart and its point, without the card's title or the
-   engineer's line. */
-@media (width <= 920px) and (height <= 740px) {
+/* A phone: the chart and its point, without the card's title or the engineer's
+   line, so the words and the tools under it have their room. */
+@media (width <= 920px) and (height <= 800px) {
   [data-step] :is(.skill-top, .skill-try .plot-how, .plot > :nth-child(4)) {
     display: none;
   }
   [data-step] .skill-try {
     gap: 9px;
     padding: 12px;
+  }
+  /* Of the notes, only the one that answers. */
+  [data-step] .try-buttons ~ .plot > :not([data-point], :has([data-point])) {
+    display: none;
+  }
+}
+@media (width <= 920px) and (height <= 655px) {
+  [data-step] .skill-card .plot > :nth-child(3):not([data-point]) {
+    display: none;
+  }
+}
+@media (width <= 920px) and (height <= 700px) {
+  [data-step] .plot-range ~ .plot > :nth-child(3) {
+    display: none;
   }
 }
 @media (width <= 920px) {

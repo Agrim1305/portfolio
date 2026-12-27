@@ -225,8 +225,13 @@ export function QuickRead() {
   return (
     <>
       <button type="button" className="quick-open" onClick={() => setOpen(true)}>
-        <span className="wide-only">Me in 30 seconds</span>
-        <span className="phone-only">30 seconds</span>
+        <span className="quick-photo">
+          <Image src="/images/agrim-adelaide.webp" alt="" fill sizes="240px" loading="eager" />
+        </span>
+        <span className="quick-name">
+          <Play aria-hidden />
+          Me in 30 seconds
+        </span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} labelledBy="quick-title" className="reel">
         {open && <Reel onGo={(id) => goTo(id, { before: () => setOpen(false) })} />}

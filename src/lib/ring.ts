@@ -1,7 +1,7 @@
 /* The windows of Work, drawn in WebGL: a curved wall with a window for every
    project. Each window has a frame with real thickness, a scene some way
-   behind it, and one thing standing out in front, so all three move apart as
-   the wall turns or the pointer does. No library: one program, a grid. */
+   behind it, and one thing standing out in front, so they move a little
+   apart as the wall turns. Nothing follows the pointer. No library: one program, a grid. */
 
 export type Pane = {
   /** Paints what is behind the window. `t` in seconds. */
@@ -15,7 +15,7 @@ export type Pane = {
 };
 
 /* The wall bends a little round the visitor, who stands this far from it. */
-const BEND = 0.3;
+const BEND = 0.11;
 const FAR = 2.1;
 
 const VERTEX = `
@@ -80,18 +80,18 @@ void main(){
   }
   vec2 half_ = size.xy * .5;
   float r = round_;
-  float edge = .026;
+  float edge = .017;
   float outer = box(p, half_, r);
   float hole = box(p, half_ - edge, r - edge);
   vec2 slip = ray.xy / max(ray.z, .2);
   // Inside the frame: its own thickness, then the scene further back.
-  vec2 deep = p - slip * .1;
+  vec2 deep = p - slip * .05;
   float wall = box(deep, half_ - edge, r - edge);
-  vec2 far = p - slip * .62;
+  vec2 far = p - slip * .24;
   vec2 uv = vec2(.5) + far / (size.xy * 1.42) * vec2(1.,-1.);
   vec3 scene = texture2D(pic, clamp(uv, .002, .998)).rgb;
   // The thing in front throws a soft shadow on it.
-  vec2 s = p - slip * .3 - stand.xy - vec2(-.02, -.05);
+  vec2 s = p - slip * .1 - stand.xy - vec2(-.02, -.05);
   scene *= 1. - .42 * open * (1. - smoothstep(-.1, .16, box(s, size.zw, .05)));
   scene *= 1. - .5 * smoothstep(-.09, 0., wall);
   vec3 side = rim * mix(.42, .72, smoothstep(-half_.y, half_.y, -p.y));
@@ -157,7 +157,6 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
 
   let wide = 1;
   let high = 1;
-  const look = { x: 0, y: 0 };
   let near = 0;
 
   const shape = () => (wide > high * 0.95 ? { w: 1.72, h: 1 } : { w: 0.84, h: 1 });
@@ -167,12 +166,12 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
     if (aspect < 0.95) {
       // On a phone the window takes what the words under it leave.
       const top = 118;
-      const px = Math.max(150, Math.min(high - top - (high < 740 ? 262 : 330), (wide * 0.78) / w));
+      const px = Math.max(150, Math.min(high - top - (high < 740 ? 262 : 330), (wide * 0.72) / w));
       const y = (2 * far * px) / high;
       return { x: y / aspect, y, shift: 1 - (2 * top + px) / high };
     }
     // How much of the wall the screen shows, at the middle window.
-    const tall = Math.max(h / 0.6, w / (0.74 * aspect));
+    const tall = Math.max(h / 0.53, w / (0.66 * aspect));
     const y = (2 * far) / tall;
     return { x: y / aspect, y, shift: 0.13 };
   }
@@ -215,18 +214,15 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
       const top = Math.min(...ys);
       return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
     },
-    draw(q: number, open: number, into: boolean, pointer: { x: number; y: number }, t: number) {
-      look.x += (pointer.x - look.x) * 0.07;
-      look.y += (pointer.y - look.y) * 0.07;
+    draw(q: number, open: number, into: boolean, t: number) {
       near += ((into ? 1 : 0) - near) * 0.09;
       const { w, h } = shape();
       const flat = lens(FAR);
       const back = 1 + (1 - open) * 0.9 - near * 0.62;
-      const eye = [look.x * 0.18, look.y * 0.12, FAR * back];
+      const eye = FAR * back;
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      set("eye", eye[0], eye[1], eye[2]);
-      // The middle window stays put as the eye moves: the wall swings round it.
+      set("eye", 0, 0, eye);
       set("lens", flat.x, flat.y, flat.shift * (1 - near), 1);
       set("open", Math.min(1, open * 1.4));
       set("rim", ...(colours.rim as [number, number, number]));
@@ -248,7 +244,7 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
         const d = i - q;
         const due = s.painted < 0 || (pane.live && Math.abs(d) < 0.8 && t - s.painted > 0.04);
         const size = small ? 900 : 1500;
-        const thing = Math.min(w * (w > 1 ? 0.5 : 0.84), h * (w > 1 ? 0.74 : 0.62) * pane.shape);
+        const thing = Math.min(w * (w > 1 ? 0.56 : 0.86), h * (w > 1 ? 0.8 : 0.66) * pane.shape);
         const tall = thing / pane.shape;
         if (due) {
           const first = s.painted < 0;
@@ -258,12 +254,12 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
           s.painted = t;
         }
         const x = w > 1 ? w * 0.13 : 0;
-        const y = -h * (w > 1 ? 0.03 : 0.04) + Math.sin(t * 0.7 + i) * 0.006;
+        const y = -h * (w > 1 ? 0.03 : 0.04);
         const grown = Math.max(0.001, Math.min(1, open * 1.5 - 0.5)) * Math.max(0.001, 1 - Math.max(0, Math.abs(d) * 0.3, (Math.abs(d) - 1.2) * 4));
         set("size", w, h, (thing / 2) * grown, (tall / 2) * grown);
         set("wall", BEND, d * step);
-        set("stand", x, y, 0.12, 0);
-        set("lean", look.x * 0.12 - d * 0.1, look.y * 0.1);
+        set("stand", x, y, 0.045, 0);
+        set("lean", -d * 0.03, 0);
         set("dim", 1 - 0.45 * Math.min(1, Math.abs(d)));
         gl.bindTexture(gl.TEXTURE_2D, s.back);
         set("mode", 1);

@@ -4,8 +4,8 @@ import { About } from "@/components/about";
 import { Certifications } from "@/components/certifications";
 import { Court, COURT_PANELS } from "@/components/court";
 import { Contact } from "@/components/contact";
-import { NextButton } from "@/components/frame/next-button";
 import { Opening } from "@/components/frame/opening";
+import { Pointer } from "@/components/frame/pointer";
 import { Rooms } from "@/components/frame/rooms";
 import { Track } from "@/components/frame/track";
 import { StepScroll } from "@/components/frame/step-scroll";
@@ -83,10 +83,10 @@ export default function Home() {
         </Track>
       </main>
       <Rooms pages={ROOMS} />
-      <NextButton />
       <AskAgrim heroId="top" />
       <StoryWindow />
       <StepScroll />
+      <Pointer />
     </>
   );
 }

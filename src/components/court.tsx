@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { marked } from "@/components/story";
-import { turn, useView } from "@/lib/step-scroll";
+import { useView } from "@/lib/step-scroll";
 import { awardPhoto, clubPhotos, coachingPhoto, mergerPhoto, COACHING_PHOTO_CONSENT } from "@/lib/stories";
 
 type Picture = {
@@ -135,13 +135,6 @@ function ClubMark() {
   );
 }
 
-const stepping = () => "step" in document.documentElement.dataset;
-
-function show(i: number, button: HTMLElement) {
-  if (stepping()) turn("court", i);
-  else button.closest("section")!.querySelectorAll(".chapter")[i - 1].scrollIntoView();
-}
-
 export function Court() {
   const { id, panel } = useView();
   const here = id === "court";
@@ -204,13 +197,6 @@ export function Court() {
               ))}
             </div>
           </div>
-        ))}
-      </div>
-      <div role="group" aria-label="Chapters" className="court-nav">
-        {CHAPTERS.map((c, i) => (
-          <button key={c.name} type="button" aria-current={at === i + 1 || undefined} onClick={(e) => show(i + 1, e.currentTarget)}>
-            {c.name}
-          </button>
         ))}
       </div>
     </section>

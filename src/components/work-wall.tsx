@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SCENES } from "@/components/project-section";
 import { shortTitle } from "@/components/story";
 import { paneFor } from "@/lib/panes";
 import { caseStudyPath } from "@/lib/projects";
 import { startRing } from "@/lib/ring";
 import { leadProjects, moreProjects, sections, VIEMO_PATH } from "@/lib/sections";
-import { nudge, setTurns, turn, turned, useView } from "@/lib/step-scroll";
+import { nudge, setTurns, sideways, turn, turned, useView } from "@/lib/step-scroll";
 
 const MORE_SCENES: Record<string, string> = {
   "portfolio-ai-assistant": "/images/scenes/pages.svg",
@@ -92,7 +91,7 @@ export const WINDOWS = CARDS.length;
 const link = (c: Card) => ({ href: c.href, "data-opens": c.room, "data-expand": c.expand });
 
 /* Everything I built, through a wall of windows. The page's own scroll turns
-   it, and so does a drag, the arrows or the keyboard. The windows are drawn
+   it, and so does a drag or the keyboard; on a phone a swipe sideways does. The windows are drawn
    (lib/ring.ts); the links over them are real, and are all there is without
    JavaScript, WebGL or motion. */
 export function WorkWall() {
@@ -126,7 +125,7 @@ export function WorkWall() {
     let ring: ReturnType<typeof startRing> = null;
     let raf = 0;
     let shown = 0;
-    const pointer = { x: 0, y: 0 };
+    let swayed = 0;
 
     const begin = () => {
       const panes = CARDS.map(({ id }, i) =>
@@ -158,9 +157,14 @@ export function WorkWall() {
       }
       if (!near) return;
       const to = turned("work");
-      shown += (to - shown) * (Math.abs(to - shown) > 3 ? 1 : 0.2);
+      shown += (to - shown) * (Math.abs(to - shown) > 3 ? 1 : from || !phone() ? 0.2 : 0.13);
+      // The first time on a phone, a small sway says it goes sideways.
+      if (phone() && !swayed && page.style.getPropertyValue("--open") === "1.000") {
+        swayed = now;
+      }
+      const sway = phone() && swayed && !from ? Math.sin(Math.min(1, Math.max(0, now - swayed - 500) / 900) * Math.PI) * 0.16 : 0;
       const open = Number(page.style.getPropertyValue("--open") || 1);
-      if (!covered()) ring!.draw(shown, open, root.hasAttribute("data-room"), pointer, now / 1000);
+      if (!covered()) ring!.draw(shown + sway, open, root.hasAttribute("data-room"), now / 1000);
       const { top: lintel, bottom: sill } = ring!.edges();
       page.style.setProperty("--plate", `${lintel.toFixed(1)}px`);
       page.style.setProperty("--sill", `${sill.toFixed(1)}px`);
@@ -183,18 +187,15 @@ export function WorkWall() {
 
     // Dragged sideways, it turns with the hand. A click that was a drag is
     // stopped before it can open anything.
-    let from: { x: number; y: number; sure?: boolean } | null = null;
+    let from: { x: number; y: number; sure?: boolean; at: number; far: number } | null = null;
+    const phone = sideways;
     let far = 0;
     const down = (e: PointerEvent) => {
-      if (e.button || !(e.target as Element).closest(".ring-stage")) return;
-      from = { x: e.clientX, y: e.clientY };
+      if (e.button || !(e.target as Element).closest(phone() ? "#work" : ".ring-stage")) return;
+      from = { x: e.clientX, y: e.clientY, at: Math.round(turned("work")), far: 0 };
       far = 0;
     };
     const move = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") {
-        pointer.x = e.clientX / window.innerWidth - 0.5;
-        pointer.y = 0.5 - e.clientY / window.innerHeight;
-      }
       if (!from) return;
       const by = e.clientX - from.x;
       // Up or down is the page's own, on a phone.
@@ -203,30 +204,39 @@ export function WorkWall() {
         from.sure = true;
       }
       far += Math.abs(by);
+      from.far += by;
       if (far < 6) return;
       from.x = e.clientX;
       box.toggleAttribute("data-held", true);
       nudge("work", (-by / (window.innerWidth * (window.innerWidth > 920 ? 0.5 : 0.7))));
     };
+    const swallow = () => {
+      const stop = (click: Event) => {
+        click.preventDefault();
+        click.stopPropagation();
+      };
+      window.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", stop, true), 60);
+    };
     const up = (e: PointerEvent) => {
       if (!from) return;
+      const { at, far: gone } = from;
       from = null;
       box.removeAttribute("data-held");
       if (far >= 6) {
-        const stop = (click: Event) => {
-          click.preventDefault();
-          click.stopPropagation();
-        };
-        window.addEventListener("click", stop, { capture: true, once: true });
-        setTimeout(() => window.removeEventListener("click", stop, true), 60);
-        return;
+        // One swipe, one window, however far or fast; the scroll settles itself.
+        if (phone()) turn("work", at - (Math.abs(gone) > 36 ? Math.sign(gone) : 0));
+        return swallow();
       }
       // A press on a window at the side turns to it.
       const hit = [...list.current!.children].findIndex((li) => {
         const r = li.getBoundingClientRect();
         return (li as HTMLElement).style.visibility !== "hidden" && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
       });
-      if (hit >= 0 && hit !== Math.round(shown)) turn("work", hit);
+      if (hit < 0 || hit === Math.round(shown)) return;
+      // Turned to, and not opened by the same press.
+      swallow();
+      turn("work", hit);
     };
     const resize = new ResizeObserver(() => ring?.resize());
     resize.observe(el);
@@ -264,7 +274,7 @@ export function WorkWall() {
             {CARDS.map((card, i) => (
               <li key={card.id} data-card={card.id} data-now={i === at || undefined}>
                 {card.scene && <Image src={card.scene} alt="" aria-hidden fill sizes="80vw" loading="lazy" />}
-                <a {...link(card)} draggable={false} onFocus={() => drawn && turn("work", i)}>
+                <a {...link(card)} data-cursor="Open" draggable={false} onFocus={() => drawn && turn("work", i)}>
                   <h3>{card.name}</h3>
                   <p>{card.field}</p>
                   <p>
@@ -294,18 +304,9 @@ export function WorkWall() {
               {c.field}
             </p>
             <div className="ring-turn">
-              <button type="button" aria-label="The project before" disabled={!at} onClick={() => turn("work", at - 1)}>
-                <ArrowLeft aria-hidden />
-              </button>
               <a {...link(c)} data-window={c.id}>
                 Step inside<span className="sr-only">: {c.name}</span>
               </a>
-              <span className="ring-count" aria-hidden>
-                {at + 1} / {WINDOWS}
-              </span>
-              <button type="button" aria-label="The project after" disabled={at === WINDOWS - 1} onClick={() => turn("work", at + 1)}>
-                <ArrowRight aria-hidden />
-              </button>
             </div>
           </>
         )}

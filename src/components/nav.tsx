@@ -1,12 +1,10 @@
 "use client";
 
-import { SoundSwitch } from "@/components/frame/sound-switch";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { isPlainClick, useGoTo } from "@/components/frame/page-cover";
 import { Sheet } from "@/components/sheet";
 import { navLinks, sectionFor } from "@/lib/sections";
-import { play } from "@/lib/sound";
 import { OPENING_EVENT } from "@/lib/step-mode";
 import { useView } from "@/lib/step-scroll";
 
@@ -32,7 +30,6 @@ export function Nav() {
     ringed.current = menuButton.current?.matches(":focus-visible") ?? false;
     window.history.pushState(null, "");
     setOpen(true);
-    play("menu");
   }
   const closeMenu = () => window.history.back();
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -42,7 +39,6 @@ export function Nav() {
   const onPopState = useEffectEvent(() => {
     if (!open) return;
     setOpen(false);
-    play("menu", -1);
     // Closing hands focus back to the button, but going back to an address
     // with a section in it can make the browser drop it a moment later.
     setTimeout(() => {
@@ -96,7 +92,6 @@ export function Nav() {
       <nav aria-label="Sections" className="nav-links">
         {links(false)}
       </nav>
-      <SoundSwitch />
       <Resume />
       <button
         ref={menuButton}

@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
 import { squares } from "@/lib/cells";
 import { rooms, sectionFor, type Section } from "@/lib/sections";
-import { play as sound } from "@/lib/sound";
 import { jumpTo } from "@/lib/step-scroll";
 
 /* The page change: the first screen's squares spread from what was pressed
@@ -48,11 +47,9 @@ async function cover(section: Section, jump: () => void | Promise<void>) {
   sheet.showPopover?.();
   const cells = squares(sheet, pressed, section.background);
   try {
-    sound("squares");
     await play(760, (t) => cells.draw(t));
     await jump();
     await wait(60);
-    sound("squares", -1);
     await play(780, (t) => cells.draw(t, true));
   } finally {
     sheet.remove();

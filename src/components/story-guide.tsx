@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { toggleAsk } from "@/components/ask-agrim";
 import { Cloud, type Mood } from "@/components/cloud";
-import { play } from "@/lib/sound";
 
 /* In his own story Aris is not in the corner. He jumps up onto his name, and
    from there from part to part, saying what each one was like from the inside.
@@ -86,7 +85,6 @@ export function StoryGuide({ pane }: { pane: React.RefObject<HTMLDivElement | nu
       .timeline()
       .call(() => setTalking(false), [], 0)
       .to(body.current, { scaleY: 0.78, scaleX: 1.16, duration: 0.14, ease: "power2.out" }, 0)
-      .call(() => play("aris"), [], 0.12)
       .to(body.current, { scaleY: 1.14, scaleX: 0.9, duration: 0.2 }, 0.14)
       .to(mine, { x: to.x, duration: time, ease: "sine.inOut" }, 0.14)
       .to(mine, { y: top, duration: time * up, ease: "power2.out" }, 0.14)

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { marked } from "@/components/story";
 import { newWheelState, readWheel } from "@/lib/gesture";
-import { play } from "@/lib/sound";
 import { useView } from "@/lib/step-scroll";
 
 /* How loud a voice is at time `t`: syllables inside words inside a phrase. */
@@ -260,12 +259,11 @@ export function StoryLine() {
     let move = { from: 0, at: 0, ms: 1 };
     // While the room is being put where the part is, its scroll says nothing.
     let quiet = 0;
-    const go = (to: number, sound = true) => {
+    const go = (to: number) => {
       const next = Math.max(0, Math.min(last, to));
       quiet = performance.now() + 120;
       room.scrollTo({ top: next * far(), behavior: "instant" });
       if (next === goal) return;
-      if (sound) play("step", next - goal);
       move = { from: p, at: performance.now(), ms: 820 + 160 * Math.min(3, Math.abs(next - p)) };
       goal = next;
     };
@@ -310,7 +308,7 @@ export function StoryLine() {
     };
     // A scrollbar, or focus moving into another part.
     const onScroll = () => {
-      if (performance.now() > quiet && !moving()) go(Math.round(room.scrollTop / far()), false);
+      if (performance.now() > quiet && !moving()) go(Math.round(room.scrollTop / far()));
     };
     room.addEventListener("wheel", onWheel, { passive: false });
     room.addEventListener("scroll", onScroll, { passive: true });

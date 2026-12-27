@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 import { newWheelState, readWheel } from "./gesture.ts";
-import { play } from "./sound.ts";
 import { squares } from "./cells.ts";
 import { ROLE_STORY, rooms, sectionFor, sections } from "./sections.ts";
 import { STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
@@ -72,10 +71,15 @@ type Stop = {
   /** Where it has the screen to itself, and where its last word is on screen. */
   start: number;
   end: number;
-  /** How many panels the scroll turns through, and where the last one is. The
-      next section begins to come right after it. */
+  /** How many panels it has, how many of them the scroll turns through, and
+      where the last one is. */
+  panels: number;
   turns: number;
   done: number;
+  /** Where a hand has turned it to, when the scroll does not (Work, on a phone). */
+  swiped: number;
+  /** What it does before the next section begins to come: Work's window shuts. */
+  tail: number;
 };
 let stops: Stop[] = [];
 let high = 0;
@@ -85,7 +89,12 @@ let finale: { canvas: HTMLCanvasElement; cells: ReturnType<typeof squares> } | n
 const TURN = 0.52;
 // How far the page scrolls while Work arrives, in screens. For the first of
 // them the first screen simply scrolls away; then the window opens.
-const PILL = 2.6;
+const PILL = 3.6;
+// And how far while it closes again, after the last of it.
+const SHUT = 1.9;
+/* Under a finger Work is turned sideways, not by the scroll. A mouse or a
+   trackpad scrolls through it, however narrow the window. */
+export const sideways = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 function measure() {
   high = window.innerHeight;
@@ -94,6 +103,8 @@ function measure() {
   stops.forEach((s, i) => {
     const after = stops[i + 1];
     const tall = Math.max(high, s.page.offsetHeight);
+    s.turns = s.way === "pill" && sideways() ? 1 : s.panels;
+    s.tail = s.way === "pill" ? Math.round(SHUT * high) : 0;
     s.lead = i ? Math.round((s.way === "pill" ? PILL : 1) * high) : 0;
     s.start = from;
     s.end = from + tall - high;
@@ -102,10 +113,10 @@ function measure() {
     const next = after ? Math.round((after.way === "pill" ? PILL : 1) * high) : 0;
     // The first screen has nothing to finish reading before it can move.
     s.done = Math.round(s.end + (s.turns - 1) * TURN * high);
-    s.track.style.height = `${s.done - s.start + next + high}px`;
+    s.track.style.height = `${s.done - s.start + s.tail + next + high}px`;
     s.track.style.marginTop = i ? `${-high}px` : "";
     s.track.style.setProperty("--top", `${high - tall}px`);
-    from = s.done + next;
+    from = s.done + s.tail + next;
   });
   if (finale) {
     const corner = document.querySelector(".dock-corner")?.getBoundingClientRect();
@@ -139,7 +150,7 @@ function frame(now: number, dt: number) {
     }
   } else if (glide !== null) {
     const left = glide - window.scrollY;
-    put(Math.abs(left) < 0.6 ? glide : window.scrollY + left * (1 - Math.exp(-dt * 13)));
+    put(Math.abs(left) < 0.6 ? glide : window.scrollY + left * (1 - Math.exp(-dt * 8.5)));
     if (Math.abs(left) < 0.6) glide = null;
   }
   const y = window.scrollY;
@@ -169,7 +180,7 @@ function update() {
     // The colour first, then the words on it; and again on the next visit.
     if (t >= (s.way === "squares" ? 0.93 : s.way ? 0.6 : 0.5)) s.page.dataset.in = "";
     else if (t <= 0) delete s.page.dataset.in;
-    if (i) arrive(s, stops[i - 1], t);
+    if (i) arrive(s, stops[i - 1], t, s.tail ? clamp((y - s.done) / s.tail) : 0);
   });
   here = at;
   const s = stops[here];
@@ -181,8 +192,10 @@ function update() {
 const turnsAt = (s: Stop, y: number) => (s.turns > 1 ? clamp((y - s.end) / (TURN * high), 0, s.turns - 1) : 0);
 export function turned(id: string) {
   const s = stops.find((stop) => stop.page.id === id);
-  return s ? turnsAt(s, window.scrollY) : 0;
+  if (!s) return 0;
+  return byHand(s) ? s.swiped : turnsAt(s, window.scrollY);
 }
+const byHand = (s: Stop) => s.way === "pill" && s.turns === 1 && s.panels > 1;
 
 function panelOf(s: Stop) {
   if (s.turns > 1 && stepped()) {
@@ -196,23 +209,26 @@ function panelOf(s: Stop) {
     }
     return panel;
   }
-  return 0;
+  return byHand(s) ? clamp(Math.round(s.swiped), 0, s.panels - 1) : 0;
 }
 
 const NOTHING = "inset(50%)";
-/* How a section comes over the one before it. It rises, with round shoulders,
-   as the last one steps back into the dark. Work opens from a small window,
+/* How a section comes over the one before it. It rises as a card that
+   widens into the page, as the last one steps back into the dark. Work opens from a small window,
    and the last section is uncovered square by square. */
-function arrive(s: Stop, before: Stop, t: number) {
+function arrive(s: Stop, before: Stop, t: number, shut: number) {
   const { style } = s.page;
   const coming = t > 0 && t < 1;
   const back = before.inner.style;
   if (s.way !== "pill") {
-    back.opacity = coming ? `${1 - 0.8 * t}` : "";
-    back.transform = coming && !s.way ? `translate3d(0,${(-0.1 * high * t).toFixed(1)}px,0) scale(${(1 - 0.07 * t).toFixed(4)})` : "";
+    back.opacity = coming ? `${1 - 0.86 * t}` : "";
+    back.transform = coming && !s.way ? `translate3d(0,${(-0.16 * high * t).toFixed(1)}px,0) scale(${(1 - 0.1 * t).toFixed(4)})` : "";
   }
   if (!s.way) {
-    style.borderRadius = coming ? `${44 * (1 - t)}px ${44 * (1 - t)}px 0 0` : "";
+    // A card that widens into the page, and what is on it catching up.
+    const left = 1 - t;
+    style.clipPath = coming ? `inset(0 ${(left * wide * 0.055).toFixed(1)}px 0 round ${(56 * left).toFixed(1)}px ${(56 * left).toFixed(1)}px 0 0)` : "";
+    s.inner.style.transform = coming ? `translate3d(0,${(left * high * 0.14).toFixed(1)}px,0)` : "";
     return;
   }
   // In place from the start: out of the page's flow until it is its turn.
@@ -226,46 +242,59 @@ function arrive(s: Stop, before: Stop, t: number) {
   // Out of sight, but still there for a keyboard to reach.
   if (t <= 0) {
     style.clipPath = NOTHING;
-    for (const el of before.page.children) (el as HTMLElement).style.transform = "";
+    scrollAway(before, 0);
     return void delete root().dataset.window;
   }
-  pill(s, before, t);
+  pill(s, before, t, shut);
+}
+
+/* The first screen's words go up, and leave its squares where they are. */
+function scrollAway({ page }: Stop, gone: number) {
+  page.style.setProperty("--bare", gone.toFixed(3));
+  for (const el of page.children) if (!el.matches(".hero-cells")) (el as HTMLElement).style.transform = gone ? `translate3d(0,${(-high * gone).toFixed(1)}px,0)` : "";
 }
 
 /* Work. The first screen scrolls away like any page, until there is nothing
-   left but its colour; then a window opens in the middle of it, and grows until
-   it is the page. */
-function pill(s: Stop, before: Stop, t: number) {
+   left but its squares; then a window opens in the middle of them, and grows
+   until it is the page. After the last of it, it shuts the same way, on the
+   same squares. */
+function pill(s: Stop, before: Stop, t: number, shut: number) {
   const gone = clamp(t * PILL);
   const left = clamp((t * PILL - 1) / (PILL - 1));
-  // The whole window, then its word, a letter at a time, a moment to read it,
+  // The whole window, then its word, a letter at a time, time to read it,
   // and only then does it open.
-  const up = part(left, 0.01, 0.3);
-  const word = clamp((left - 0.24) / 0.26);
-  const open = part(left, 0.6, 1);
+  const up = part(left, 0.01, 0.22);
+  const word = clamp((left - 0.17) / 0.2);
+  const open = part(left, 0.66, 1) * (1 - part(shut, 0, 0.56));
   const small = { w: Math.min(wide * 0.56, high * 0.36), h: Math.min(high * 0.74, 640) };
   const w = small.w * up + (wide - small.w) * open;
   const h = small.h * up + (high - small.h) * open;
   const top = (high - h) / 2;
   s.page.style.clipPath =
-    t < 1 ? (up ? `inset(${top}px ${(wide - w) / 2}px ${s.page.offsetHeight - top - h}px round ${(Math.min(w, h) / 2) * (1 - open)}px)` : NOTHING) : "";
+    open < 1 ? (up ? `inset(${top}px ${(wide - w) / 2}px ${s.page.offsetHeight - top - h}px round ${(Math.min(w, h) / 2) * (1 - open)}px)` : NOTHING) : "";
   s.page.style.setProperty("--up", up.toFixed(3));
   s.page.style.setProperty("--word", word.toFixed(3));
   s.page.style.setProperty("--open", open.toFixed(3));
-  root().toggleAttribute("data-window", gone > 0.05 && t < 1);
-  for (const el of before.page.children) (el as HTMLElement).style.transform = `translate3d(0,${(-high * gone).toFixed(1)}px,0)`;
+  s.page.style.setProperty("--pane", `${small.w}px`);
+  s.page.style.setProperty("--pane-high", `${small.h}px`);
+  root().toggleAttribute("data-window", gone > 0.05 && open < 1);
+  before.page.toggleAttribute("data-behind", shut > 0 && window.scrollY < s.done + s.tail + high);
+  scrollAway(before, gone);
 }
 
 /* ---- Where the page rests ----
-   Every section, every panel. A tall section is a stretch, not a point. */
+   Every section, every panel. A tall section is a stretch, not a point, and so
+   is the way from the first screen to Work: the window opens as far as it is
+   scrolled, and waits there. */
 type Rest = { from: number; to: number };
 const rests = (): Rest[] =>
-  stops.flatMap((s) => [
-    { from: s.start, to: s.end },
+  stops.flatMap((s, i) => [
+    { from: s.start, to: stops[i + 1]?.way === "pill" ? stops[i + 1].start : s.end },
     ...Array.from({ length: s.turns - 1 }, (_, i) => {
       const y = s.end + (i + 1) * TURN * high;
       return { from: y, to: y };
     }),
+    ...(s.tail ? [{ from: s.done, to: s.done + s.tail }] : []),
   ]);
 /* The tall section `y` is in, if there is more of it that way. */
 const roomIn = (y: number, by: number) => rests().find((r) => r.to - r.from > 4 && (by > 0 ? y >= r.from - 2 && y < r.to - 2 : y > r.from + 2 && y <= r.to + 2));
@@ -293,10 +322,6 @@ const out = (t: number) => 1 - (1 - t) ** 3.6;
 /* Off quickly, so it answers the hand, and a long way coming to rest. */
 const across = (t: number) => (t < 0.3 ? 0.5 * (t / 0.3) ** 1.9 : 1 - 0.5 * ((1 - t) / 0.7) ** 3.4);
 
-/* Work's window is a small film, so it is played at an even pace. */
-const WINDOW = 3;
-const steady = (t: number) => 0.45 * t + 0.55 * smooth(t);
-
 /* `seconds`, or 0 to be there at once. */
 function goTo(y: number, seconds: number, ease = out) {
   glide = edge = null;
@@ -306,19 +331,6 @@ function goTo(y: number, seconds: number, ease = out) {
 }
 const startOf = (s: Stop) => (stepped() ? s.start : s.page.offsetTop);
 
-/* A panel, a section, Work's window, the court, or the squares the last one comes in by. */
-function hear(y: number, to: number) {
-  const by = to - y;
-  const s = stops.find((stop) => to >= stop.start - 2 && to <= stop.done + 2);
-  if (Math.max(y, to) >= stops.at(-1)!.start - 2) return play("squares", by);
-  if (s?.way === "pill" && y < s.start - 2) return play("window");
-  if (s?.page.id === "court" && Math.abs(by) < high * 0.9) {
-    // Down from the stands to the court, or back up; then the stands clap each chapter.
-    return play(Math.min(y, to) < s.end + 2 ? "zoom" : "crowd", by);
-  }
-  play(Math.abs(by) < high * 0.9 ? "step" : "section", by);
-}
-
 /* One step on, or back. */
 function step(by: number) {
   const y = tween?.to ?? glide ?? window.scrollY;
@@ -326,9 +338,7 @@ function step(by: number) {
   const to = by > 0 ? all.find((r) => r.from > y + 2)?.from : all.findLast((r) => r.to < y - 2)?.to;
   if (to === undefined) return;
   const far = Math.abs(to - y) / high;
-  if (far > 1.5) goTo(to, by > 0 ? WINDOW : WINDOW * 0.72, steady);
-  else goTo(to, far < 0.9 ? 0.72 : 1.05, far < 0.9 ? out : across);
-  hear(y, to);
+  goTo(to, far < 0.9 ? 0.8 : 1.2, far < 0.9 ? out : across);
 }
 
 /* ---- The hand on the page ---- */
@@ -419,9 +429,7 @@ function onTouch(e: TouchEvent) {
   const to = by > 0 ? all.find((r) => r.from > from + 2)?.from : all.findLast((r) => r.to < from - 2)?.to;
   if (to === undefined) return goTo(from, 0.4);
   const far = Math.abs(to - at) / high;
-  hear(from, to);
-  if (far > 1.5) goTo(to, by > 0 ? WINDOW * 0.9 : WINDOW * 0.65, steady);
-  else goTo(to, far < 0.9 ? 0.55 : 0.8);
+  goTo(to, far < 0.9 ? 0.55 : 0.8);
 }
 
 function onKey(e: KeyboardEvent) {
@@ -452,9 +460,13 @@ function onKey(e: KeyboardEvent) {
    on screen, and at once. */
 export function turn(id: string, panel: number, quiet = false) {
   const s = stops.find((stop) => stop.page.id === id);
-  if (!s || s.turns < 2 || !stepped() || (quiet && under.id !== id)) return;
+  if (!s || !stepped() || (quiet && under.id !== id)) return;
+  if (byHand(s)) {
+    s.swiped = clamp(panel, 0, s.panels - 1);
+    return update();
+  }
+  if (s.turns < 2) return;
   const to = s.end + clamp(panel, 0, s.turns - 1) * TURN * high;
-  if (!quiet && Math.abs(to - window.scrollY) > 2) hear(window.scrollY, to);
   goTo(to, quiet ? 0 : 0.8);
 }
 
@@ -462,8 +474,9 @@ export function turn(id: string, panel: number, quiet = false) {
    and the page is measured again. */
 export function setTurns(id: string, turns: number) {
   const s = stops.find((stop) => stop.page.id === id);
-  if (!s || s.turns === turns) return;
-  s.turns = turns;
+  if (!s || s.panels === turns) return;
+  s.panels = turns;
+  s.swiped = 0;
   if (!stepped()) return;
   measure();
   goTo(s.start, 0);
@@ -475,14 +488,12 @@ export function nudge(id: string, by: number) {
   const s = stops.find((stop) => stop.page.id === id);
   if (!s || !stepped()) return;
   pushed = moved = performance.now();
-  goTo(clamp(window.scrollY + by * TURN * high, s.end, s.done), 0);
-}
-
-export function next() {
-  if (stops[1]) {
-    play("window");
-    goTo(startOf(stops[1]), WINDOW, steady);
+  if (byHand(s)) {
+    // It gives a little past its first and its last, and springs back.
+    s.swiped = clamp(s.swiped + by, -0.22, s.panels - 0.78);
+    return update();
   }
+  goTo(clamp(window.scrollY + by * TURN * high, s.end, s.done), 0);
 }
 
 /* Focus goes to the section a link leads to, so a keyboard or a screen
@@ -591,7 +602,7 @@ export function startStepScroll() {
       const track = page.parentElement!;
       const inner = page.querySelector<HTMLElement>(".page-scroll, .skills-in, .court-panels")!;
       const row = page.querySelector<HTMLElement>("[data-panels]");
-      return { page, inner, track, row, way: track.dataset.way as Way, lead: 0, start: 0, end: 0, turns: Number(track.dataset.turns ?? 1), done: 0 };
+      return { page, inner, track, row, way: track.dataset.way as Way, lead: 0, start: 0, end: 0, panels: Number(track.dataset.turns ?? 1), turns: 1, done: 0, swiped: 0, tail: 0 };
     });
   const mq = window.matchMedia(STEP_QUERY);
   const canvas = document.createElement("canvas");
@@ -622,7 +633,7 @@ export function startStepScroll() {
     } else {
       canvas.hidden = true;
       for (const s of stops) for (const el of [s.track, s.page, s.inner]) el.style.cssText = el === s.page ? el.dataset.style! : "";
-      for (const s of stops) s.page.removeAttribute("data-waiting");
+      for (const s of stops) for (const mark of ["data-waiting", "data-behind"]) s.page.removeAttribute(mark);
     }
     resize();
   };

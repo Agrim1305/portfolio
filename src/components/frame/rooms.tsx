@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import gsap from "gsap";
 import { isPlainClick } from "@/components/frame/page-cover";
 import { rooms, sectionFor } from "@/lib/sections";
-import { play } from "@/lib/sound";
 import { focusOn, ROOM_EVENT, setRoom } from "@/lib/step-scroll";
 
 const isRoom = (id: string) => rooms.some((r) => r.id === id);
@@ -47,7 +46,6 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
       return;
     }
     busy.current = true;
-    play("room");
     const r = source.getBoundingClientRect();
     const radius = parseFloat(getComputedStyle(source).borderRadius) || 0;
     // The card's own face, over the room, going as the room comes.
@@ -113,7 +111,6 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
     };
     if (!card || !r || still() || r.bottom < 0 || r.top > window.innerHeight) return done();
     busy.current = true;
-    play("room", -1);
     const clip = { t: 0, r: 0, b: 0, l: 0, c: 0 };
     gsap
       .timeline()
@@ -130,15 +127,6 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
       .to(el, { opacity: 0, duration: 0.24 }, 0.4)
       .call(done, [], 0.65)
       .fromTo(card, { scale: 1.05 }, { scale: 1, duration: 0.8, ease: "elastic.out(1, 0.5)", clearProps: "scale" }, 0.5);
-  }
-
-  const at = rooms.findIndex((r) => r.id === open);
-  const beside = (by: number) => rooms[(at + by + rooms.length) % rooms.length];
-  function go(id: string, source: Element) {
-    // Still opening: the address must not go on without the room.
-    if (busy.current) return;
-    window.history.replaceState(null, "", `#${id}`);
-    show(id, source);
   }
 
   const onAsk = useEffectEvent((e: Event) => {
@@ -199,14 +187,8 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
         {pages[open]}
       </div>
       <nav className="room-bar" aria-label="Look around">
-        <button type="button" aria-label={`Before this: ${beside(-1).label}`} onClick={(e) => go(beside(-1).id, e.currentTarget)}>
-          <ArrowLeft aria-hidden />
-        </button>
         <button type="button" onClick={close}>
           All work <X aria-hidden />
-        </button>
-        <button type="button" aria-label={`Next: ${beside(1).label}`} onClick={(e) => go(beside(1).id, e.currentTarget)}>
-          <ArrowRight aria-hidden />
         </button>
       </nav>
     </>
