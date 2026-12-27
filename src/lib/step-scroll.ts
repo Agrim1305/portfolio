@@ -268,6 +268,9 @@ const rests = (): Rest[] =>
 /* The tall section `y` is in, if there is more of it that way. */
 const roomIn = (y: number, by: number) => rests().find((r) => r.to - r.from > 4 && (by > 0 ? y >= r.from - 2 && y < r.to - 2 : y > r.from + 2 && y <= r.to + 2));
 
+/* Inside a section taller than the screen, its ends included. */
+const inTall = (y: number) => rests().some((r) => r.to - r.from > 4 && y >= r.from - 2 && y <= r.to + 2);
+
 /* Never with half of one section and half of the next. A scrollbar or a
    screen reader can still leave it there; it goes on to the nearer rest. */
 function settle(y: number, now: number) {
@@ -318,6 +321,8 @@ function travel(y: number, to: number) {
 }
 /* The squares are on their way: another push the same way changes nothing. */
 const playing = (by: number) => !!tween?.portal && Math.sign(tween.to - tween.from) === Math.sign(by) && performance.now() - tween.at < tween.ms * 0.85;
+/* A push against them turns them back, and takes no more than a touch. */
+const turningBack = (by: number) => !!tween?.portal && Math.sign(tween.to - tween.from) !== Math.sign(by);
 
 const nextRest = (y: number, by: number) => (by > 0 ? rests().find((r) => r.from > y + 2)?.from : rests().findLast((r) => r.to < y - 2)?.to);
 /* The section `y` is in, if a step from there would leave it. */
@@ -357,7 +362,7 @@ function onWheel(e: WheelEvent) {
   const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? high : 1);
   const y = tween?.to ?? glide ?? window.scrollY;
   const tall = roomIn(y, delta);
-  const going = tween ? null : leaving(y, delta);
+  const going = turningBack(delta) ? null : leaving(y, delta);
   const act = readWheel(wheel, e.timeStamp, delta, {
     busy: spent || (tween !== null && (tween.portal ? playing(delta) || now - tween.at < 400 : now - tween.at < tween.ms * 0.72)),
     sinceLanding: tween ? null : now - landed,
@@ -365,7 +370,7 @@ function onWheel(e: WheelEvent) {
     resist: going ? (going.end - going.start > 4 ? RESIST_TALL : RESIST) : 0,
   });
   // It gives a little, to say there is more, and goes back if left at that.
-  if (act === "lean" && going) glide = (delta > 0 ? going.done : going.start) + Math.sign(delta) * Math.min(high * 0.09, wheel.pull * 0.2);
+  if (act === "lean" && going && !tween) glide = (delta > 0 ? going.done : going.start) + Math.sign(delta) * Math.min(high * 0.09, wheel.pull * 0.2);
   else if (act === "step") step(Math.sign(delta));
   else if (act === "inner" && tall) glide = clamp(y + delta, tall.from, tall.to);
 }
@@ -380,6 +385,8 @@ function onTouch(e: TouchEvent) {
   const [one] = e.touches;
   if (e.type === "touchstart") {
     const slides = e.target instanceof Element && e.target.closest("input, canvas:not(.ring-stage canvas, .hero-cells)");
+    // A finger stops a tall section that is still gliding, as it would any page.
+    if (tween && inTall(tween.to) && inTall(window.scrollY)) tween = null;
     hand = e.touches.length > 1 || busy(e) || slides ? null : { x: one.clientX, y: one.clientY, from: window.scrollY, blind: !!tween, trail: [] };
     if (hand) glide = null;
     return;
@@ -418,7 +425,8 @@ function onTouch(e: TouchEvent) {
     return goTo(from, 0), void step(by);
   }
   const far = Math.abs(gone);
-  const light = !blind && leaving(from, by) ? far < high * RESIST_TOUCH && (far < 50 || Math.abs(speed) < 0.6) : far < 34 && Math.abs(speed) < 0.35;
+  const heading = tween?.to ?? (blind ? window.scrollY : from);
+  const light = !turningBack(by) && leaving(heading, by) ? far < high * RESIST_TOUCH && (far < 50 || Math.abs(speed) < 0.6) : far < 34 && Math.abs(speed) < 0.35;
   if (light) return blind ? undefined : goTo(from, 0.4);
   if (blind) return void step(by);
   // From where the finger left it, not from where it started.
