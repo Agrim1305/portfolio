@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { GENERAL } from "../src/lib/written-answers";
-import { drag, expectRest, home, open, press, returning, settled, toWork } from "./visit";
+import { drag, expectRest, home, leave, open, press, returning, settled, toWork } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -608,7 +608,7 @@ test.describe("ask Agrim", () => {
     if (!isMobile) await page.mouse.move(40, 300);
     await expect(async () => {
       if (isMobile) await drag(page, [40, box.y - 6], [40, 4]);
-      else await page.mouse.wheel(0, 800);
+      else await leave(page, 1, false);
       await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 }).toBeGreaterThan(from + (isMobile ? 100 : 200));
     }).toPass({ timeout: 12_000 });
     if (!isMobile) {

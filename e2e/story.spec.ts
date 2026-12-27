@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { projects } from "../src/lib/projects";
 import { mergerStory } from "../src/lib/stories";
-import { home, open, press, returning, settled, tabKey } from "./visit";
+import { home, open, openStory, press, returning, settled, STORIES, tabKey } from "./visit";
 
 /* "How I built it" opens a story in a window over the page. Each button is a
    link to the same story as a page of its own. */
@@ -32,7 +33,7 @@ test("a story opens in place, with the page's own address, and closes back to it
   for (const part of ["Situation", "Task", "Action", "Result", "How it works", "For engineers"]) {
     await expect(story.getByRole("heading", { level: 3, name: part, exact: true })).toBeAttached();
   }
-  await expect(story).toContainText("MetaPlay started as a five-person university project");
+  await expect(story).toContainText("It is one place to discover games, build a collection and review them");
   await story.getByRole("button", { name: "Close the story" }).click();
   await expect(story).toBeHidden();
   await expect(page).toHaveURL(/#p-metaplay$/);
@@ -169,9 +170,82 @@ test("the merger is told in full under the short story", async ({ page }) => {
   await page.goto("/#story-president");
   const story = windowOf(page, "One tennis club");
   for (const { label, text } of mergerStory) {
-    await story.locator("summary", { hasText: label }).click();
-    await expect(story.getByText(text)).toBeVisible();
+    const beat = story.locator(".story-notes > li").filter({ hasText: text });
+    await expect(beat.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    await expect(beat.getByText(text)).toBeVisible();
   }
+});
+
+/* Whatever a story keeps from a reader: a part folded away, or words that are
+   there but don't show. */
+const hidden = (story: Locator) =>
+  story.evaluate((el) => {
+    // Its own window, still closed, and what is only drawn, don't count.
+    const inIt = (what: string) => [...el.querySelectorAll<HTMLElement>(what)].filter((e) => !e.closest("dialog:not([open]), [aria-hidden], .lab-picture"));
+    const folded = inIt("details, summary, [aria-expanded]").map((e) => `${e.textContent} is folded`);
+    const unseen = inIt("h1, h2, h3, h4, p, li, dt, dd, figcaption, pre")
+      .filter((e) => !e.getBoundingClientRect().height || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+      .map((e) => `${e.textContent} is hidden`);
+    return [...folded, ...unseen];
+  });
+
+test.describe("nothing in a story is folded away", () => {
+  test("every project's page has all of it to read, with no plus signs and nothing to click", async ({ page }) => {
+    test.setTimeout(60_000);
+    for (const p of projects) {
+      await page.goto(`/projects/${p.slug}`);
+      const story = page.locator("main .story");
+      await expect.poll(() => hidden(story), p.slug).toEqual([]);
+      const { steps, repeats = [], situation, situationMore, task, taskMore } = p.telling;
+      // A point told in full elsewhere on the page is left out here.
+      const details = p.actions.filter((_, i) => !repeats.includes(i) || steps.some((s) => s.action === i)).map((a) => a.detail);
+      const said = (await story.innerText()).replace(/\s+/g, " ");
+      for (const words of [situation, situationMore, task, taskMore, ...steps.map((s) => s.line), ...details, p.result, ...(p.deepDive?.body ?? [])])
+        if (words) expect(said, p.slug).toContain(words.replace(/\s+/g, " "));
+    }
+  });
+
+  test("nor in the window, under reduced motion", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const id of STORIES) {
+      await page.goto("about:blank");
+      const story = (await openStory(page, id)).locator(".story");
+      await expect.poll(() => hidden(story), id).toEqual([]);
+    }
+  });
+
+  test.describe("with JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+    test("nor on a page of its own", async ({ page }) => {
+      for (const path of ["/projects/metaplay", "/projects/pathfinder", "/experience/viemo-capital"]) {
+        await page.goto(path);
+        await expect.poll(() => hidden(page.locator("main .story")), path).toEqual([]);
+      }
+      await page.goto("/projects/metaplay");
+      await expect(page.getByRole("heading", { name: "What broke, and how I fixed it" })).toBeVisible();
+    });
+  });
+});
+
+test("the name of each part stays beside it while it is read, on a wide window", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no room beside it");
+  const { story } = await openMetaplay(page);
+  const part = story.locator('[data-part="Action"]');
+  const places = await part.evaluate(async (part) => {
+    const pane = part.closest(".story-pane")!;
+    const name = part.querySelector("h3")!;
+    const at = pane.scrollTop + part.getBoundingClientRect().top;
+    const out: number[] = [];
+    for (const by of [150, 300, 450]) {
+      pane.scrollTo({ top: at + by, behavior: "instant" });
+      await new Promise((r) => setTimeout(r, 900));
+      out.push(name.getBoundingClientRect().top);
+    }
+    return out;
+  });
+  for (const top of places) expect(top).toBeCloseTo(places[0], -1);
+  await expect(part.locator("h3")).toBeInViewport({ ratio: 1 });
 });
 
 test("a story closed at once and another opened from the next address both close", async ({ page, browserName }) => {
@@ -215,7 +289,12 @@ test("with a modifier key held, the button is an ordinary link", async ({ page, 
 });
 
 test("the window and the page of its own tell the same story", async ({ page }) => {
-  const told = (el: Element) => el.textContent!.replace(/All projects|Try it/g, "");
+  const told = (el: Element) => {
+    const copy = el.cloneNode(true) as Element;
+    // The drawing counts as it runs, so it is never at the same number twice.
+    copy.querySelectorAll(".lab-picture").forEach((drawing) => drawing.remove());
+    return copy.textContent!.replace(/All projects|Try it/g, "");
+  };
   for (const slug of ["metaplay", "adelaide-rising-stars"]) {
     await page.goto(`/projects/${slug}`);
     const own = page.locator("main .story");

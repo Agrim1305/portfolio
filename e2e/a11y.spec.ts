@@ -101,7 +101,7 @@ for (const id of STORIES) {
 }
 
 test("the Security, AI and data window passes axe on every tab", async ({ page }) => {
-  await open(page, "p-metaplay");
+  await openStory(page, "metaplay");
   await page.getByRole("button", { name: "Security, AI and data" }).click();
   const sheet = page.getByRole("dialog", { name: "What I check" });
   for (const tab of ["Principles", "Security", "AI", "Data"]) {

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { drag, expectRest, home, open, push, readToEnd, returning } from "./visit";
+import { drag, expectRest, home, leave, open, push, returning } from "./visit";
 
-/* The wall of work, turned the two ways it can be: by the page's own scroll
-   with a mouse, and by a finger sideways. What its windows open is in
+/* The wall of work, turned the two ways it can be: by the page's own scroll,
+   with a wheel or a finger, and by a finger sideways. What its windows open is in
    rooms.spec.ts. */
 
 test.beforeEach(({ page }) => returning(page));
@@ -23,24 +23,22 @@ const wall = async (page: Page) => {
   await page.locator("#work[data-drawn]").waitFor();
   await expectRest(page, "work", 0);
 };
-/* How far the window onto Work is open, 0 to 1. */
+/* How far the squares over Work are open, 0 to 1. */
 const opened = (page: Page) => page.locator("#work").evaluate((el) => Number(el.style.getPropertyValue("--open")));
 
-test("with a mouse in a narrow window, scrolling goes through all eight projects and on", async ({ page, isMobile }) => {
-  test.skip(isMobile, "a mouse");
+test("scrolling goes through all eight projects, and only the last one leaves Work", async ({ page, isMobile }) => {
   test.setTimeout(90_000);
-  await page.setViewportSize({ width: 600, height: 800 });
+  // A mouse in a narrow window scrolls through them too.
+  if (!isMobile) await page.setViewportSize({ width: 600, height: 800 });
   await home(page);
-  await readToEnd(page, "top");
+  await leave(page, 1, isMobile);
   await page.locator("#work[data-drawn]").waitFor();
   for (const [i, id] of WALL.entries()) {
     await expectRest(page, "work", i);
     await expect(now(page)).toHaveAttribute("data-card", id);
-    if (i < WALL.length - 1) await push(page, 1, false);
+    expect(await opened(page)).toBe(1);
+    await (i < WALL.length - 1 ? push : leave)(page, 1, isMobile);
   }
-  await readToEnd(page, "work");
-  await expectRest(page, "work", "shut");
-  await push(page, 1, false);
   await expectRest(page, "skills");
 });
 
@@ -73,7 +71,6 @@ test.describe("under a finger", () => {
     await wall(page);
     const { width, height } = page.viewportSize()!;
     const y = height * 0.35;
-    const before = await page.evaluate(() => window.scrollY);
     await drag(page, [width * 0.7, y], [width * 0.4, y]);
     await expectRest(page, "work", 1);
     await drag(page, [width * 0.95, y], [width * 0.05, y], 90);
@@ -81,7 +78,6 @@ test.describe("under a finger", () => {
     await expect(now(page)).toHaveAttribute("data-card", WALL[2]);
     await drag(page, [width * 0.3, y], [width * 0.6, y]);
     await expectRest(page, "work", 1);
-    expect(await page.evaluate(() => window.scrollY)).toBe(before);
     await nothingOpened(page);
   });
 
@@ -98,71 +94,59 @@ test.describe("under a finger", () => {
     await expect(page.locator(".room")).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/#${WALL[1]}$`));
   });
-
-  test("swiping up leaves it for the next section, from any project", async ({ page }) => {
-    await wall(page);
-    const { width, height } = page.viewportSize()!;
-    await drag(page, [width * 0.7, height * 0.35], [width * 0.3, height * 0.35]);
-    await expectRest(page, "work", 1);
-    for (let i = 0; i < 12 && (await page.locator('html[data-at="work"]').count()); i++) {
-      await drag(page, [width / 2, height * 0.75], [width / 2, height * 0.25]);
-      await page.waitForTimeout(900);
-    }
-    await expectRest(page, "skills");
-  });
 });
 
-test("after the last project it closes back to its window, and opens again scrolled back", async ({ page, isMobile }) => {
-  test.setTimeout(90_000);
+test("after the last project the squares close over it and go on, and open on it again scrolled back", async ({ page, isMobile }) => {
   await wall(page);
-  if (!isMobile) {
-    for (let i = 1; i < WALL.length; i++) {
-      await push(page, 1, false);
-      await expectRest(page, "work", i);
-    }
-  }
-  const last = isMobile ? 0 : WALL.length - 1;
+  const last = WALL.length - 1;
+  for (let i = 1; i <= last; i++) await page.keyboard.press("ArrowDown").then(() => expectRest(page, "work", i));
   expect(await opened(page)).toBe(1);
   await expect(page.locator("#work")).toHaveCSS("clip-path", "none");
-  /* How big the window is, from how its page is cut. */
-  const size = () =>
-    page.locator("#work").evaluate((el) => {
-      const [top, side] = el.style.clipPath.match(/-?[\d.]+(?=px)/g)!.map(Number);
-      return { high: innerHeight - 2 * top, wide: innerWidth - 2 * side };
-    });
 
-  await push(page, 1, isMobile);
-  await expect.poll(() => opened(page), "it begins to close").toBeLessThan(1);
-  await expect(page.locator("html")).toHaveAttribute("data-window", "");
-  /* That push is still gliding, for seconds where there is no graphics card. A
-     finger's holds the page for 0.75s, even once it has stopped moving it. */
-  await expect(async () => {
-    const at = await page.evaluate(() => window.scrollY);
-    await page.waitForTimeout(900);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    expect(await page.evaluate(() => window.scrollY)).toBe(at);
-  }).toPass();
-  await readToEnd(page, "work");
-  await expectRest(page, "work", "shut");
+  await leave(page, 1, isMobile);
+  await expect.poll(() => opened(page), "they begin to close").toBeLessThan(1);
+  // Nothing more is pushed.
+  await expectRest(page, "skills");
   expect(await opened(page)).toBe(0);
-  // The same window it opened from, on the first screen's own squares.
-  const { width, height } = page.viewportSize()!;
-  const { wide, high } = await size();
-  expect(wide).toBeCloseTo(Math.min(width * 0.56, height * 0.36), -1);
-  expect(high).toBeCloseTo(Math.min(height * 0.74, 640), -1);
-  await expect(page.locator("#top")).toHaveAttribute("data-behind", "");
-  await expect(page.locator("#top .hero-cells")).toBeVisible();
-  await expect(page.locator("#work .wall-sign")).toBeInViewport();
-  // Nothing in it can be pressed by accident while it is only a window.
-  const middle = () =>
-    page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest("a, button")?.textContent ?? null);
-  expect(await middle()).toBeNull();
+  await expect(page.locator("#top")).not.toHaveAttribute("data-behind");
 
-  await readToEnd(page, "work", -1);
-  await expect.poll(() => opened(page)).toBe(1);
+  await leave(page, -1, isMobile);
   await expectRest(page, "work", last);
+  expect(await opened(page)).toBe(1);
   await expect(now(page)).toHaveAttribute("data-card", WALL[last]);
   await expect(page.locator("html")).not.toHaveAttribute("data-window");
+});
+
+test("nothing in Work can be pressed while the squares are still over it", async ({ page }) => {
+  await wall(page);
+  /* What a press in the middle would reach with the page there, and how far
+     they are open. Read at once, before the page settles. */
+  const middle = (screens: number) =>
+    page.evaluate(async (screens) => {
+      const work = document.getElementById("work")!;
+      const start = work.closest(".track")!.getBoundingClientRect().top + scrollY;
+      scrollTo({ top: start + screens * innerHeight, behavior: "instant" });
+      await new Promise((r) => requestAnimationFrame(r));
+      const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      return { link: hit?.closest("a, button")?.textContent ?? null, open: Number(work.style.getPropertyValue("--open")) };
+    }, screens);
+  // Opening, then closing after the last window.
+  for (const screens of [-0.9, 7 * 0.52 + 0.6]) {
+    const { link, open } = await middle(screens);
+    expect(open).toBeGreaterThan(0.1);
+    expect(open).toBeLessThan(0.95);
+    expect(link).toBeNull();
+    await expect(page.locator("#top .hero-cells")).toBeVisible();
+  }
+  const whole = await middle(0);
+  expect(whole.open).toBe(1);
+  expect(whole.link).not.toBeNull();
+});
+
+test("the word behind the windows is a picture, and the heading is still there to be read out", async ({ page }) => {
+  await wall(page);
+  await expect(page.locator("#work .wall-back")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.getByRole("heading", { level: 2, name: "Work", exact: true })).toHaveCount(1);
 });
 
 test("moving the mouse over the wall moves nothing on it", async ({ page, isMobile }) => {

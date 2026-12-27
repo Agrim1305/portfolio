@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { AI, PRINCIPLES, SECURITY } from "../src/lib/checks";
 import { METAPLAY, PROBLEMS } from "../src/lib/engineering";
-import { open as openRoom, press, returning, tabKey } from "./visit";
+import { open as openRoom, openStory, press, returning, tabKey } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
-/* It is further down MetaPlay's room, under the project itself. */
+/* It is in MetaPlay's case study, after what I did. */
 const open = async (page: Page) => {
-  const lab = (await openRoom(page, "p-metaplay")).locator(".lab");
+  const lab = (await openStory(page, "metaplay")).locator(".lab");
   await lab.scrollIntoViewIfNeeded();
   await expect(lab.locator("canvas")).toBeVisible();
   return lab;
@@ -64,7 +64,7 @@ test("the drawing pauses, and rests while it is off screen", async ({ page }) =>
   expect(await moves(page)).toBe(false);
   await lab.getByRole("button", { name: "Play the drawing" }).click();
   await expect.poll(() => moves(page)).toBe(true);
-  await page.locator(".room").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+  await page.locator(".story-pane").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForTimeout(300);
   expect(await moves(page)).toBe(false);
 });
@@ -141,22 +141,56 @@ test("asking Aris from the window closes it and sends the question", async ({ pa
   await expect.poll(() => asked).toBe("Did Agrim win a Nobel Prize?");
 });
 
-test("the window closes by button and Escape, and gives focus back", async ({ page }) => {
+test("the window closes by button and Escape, and leaves the case study open with focus where it was", async ({ page }) => {
   const sheet = await openWindow(page);
-  await sheet.getByRole("button", { name: "Close" }).click();
-  await expect(sheet).toBeHidden();
+  const story = page.locator("dialog.story-window[open]").and(page.getByRole("dialog", { name: "MetaPlay" }));
   const opener = page.getByRole("button", { name: "Security, AI and data" });
-  await expect(opener).toBeFocused();
-  await opener.press("Enter");
-  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  for (let i = 0; i < 2; i++) {
+    await expect(sheet).toBeHidden();
+    await expect(story).toBeVisible();
+    await expect(opener).toBeFocused();
+    await expect(page).toHaveURL(/\/projects\/metaplay$/);
+    if (i) break;
+    await opener.press("Enter");
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  // The next Escape is the case study's.
   await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
+  await expect(story).toBeHidden();
+  await expect(page).toHaveURL(/#p-metaplay$/);
 });
 
-test("MetaPlay's proof tab says the story is further down, and it is", async ({ page }) => {
+test("a wheel over the window scrolls it, and not the case study behind it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "no wheel on touch");
+  await page.setViewportSize({ width: 1280, height: 640 });
+  const sheet = await openWindow(page);
+  const pane = page.locator(".story-pane");
+  const before = await pane.evaluate((el) => el.scrollTop);
+  /* How far down anything in the window is. */
+  const down = () => sheet.evaluate((el) => Math.max(...[el, ...el.querySelectorAll("*")].map((e) => e.scrollTop)));
+  await page.mouse.move(640, 420);
+  await expect(async () => {
+    await page.mouse.wheel(0, 200);
+    await expect.poll(down, { timeout: 1000 }).toBeGreaterThan(20);
+  }).toPass();
+  expect(await pane.evaluate((el) => el.scrollTop)).toBe(before);
+});
+
+test("it is in MetaPlay's case study and on its page, not on its screen, which says where", async ({ page }) => {
+  // An old link, from when it was a section of its own.
+  await page.goto("/#checks");
+  await expect(page.locator("html")).toHaveAttribute("data-at", "p-metaplay");
   const room = await openRoom(page, "p-metaplay");
+  await expect(room.locator(".lab")).toHaveCount(0);
   await room.getByRole("button", { name: "See the proof" }).click();
-  const note = room.getByText("That story is further down this page.");
-  await expect(note).toBeVisible();
-  expect((await room.locator(".lab").boundingBox())!.y).toBeGreaterThan((await note.boundingBox())!.y);
+  await expect(room.getByText("That story is in “How I built it”.")).toBeVisible();
+  await room.getByRole("link", { name: /^How I built it/ }).click();
+  const name = "What broke, and how I fixed it";
+  await expect(page.locator("dialog[open]").getByRole("heading", { level: 3, name })).toBeAttached();
+  await page.goto("/projects/metaplay");
+  await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  await page.getByRole("button", { name: "Fix it" }).click();
+  await expect(page.locator(".lab").getByRole("status")).toContainText("0.017");
 });

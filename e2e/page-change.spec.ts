@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { reactReady } from "./react-ready";
 import { press, returning, tabKey } from "./visit";
 
-/* The top bar, the phone menu, and the sheet that comes up between
-   sections. */
+/* The top bar, the phone menu, and the squares that close and open on the way
+   to a section. */
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -36,7 +36,7 @@ test.describe("the top bar", () => {
     }
   });
 
-  test("a link fills the screen with squares in its section's colour, and is done in about 1.6 seconds", async ({ page }) => {
+  test("a link closes the squares over the page, jumps under them, and is done in about two seconds", async ({ page }) => {
     await page.goto("/");
     const link = bar(page).getByRole("link", { name: "Skills" });
     await reactReady(link);
@@ -53,12 +53,10 @@ test.describe("the top bar", () => {
         w.log.jumped.push(window.scrollY);
         const sheet = document.querySelector<HTMLCanvasElement>(".page-cover");
         if (!sheet || w.log.bare >= 0) return;
-        // Not one bare spot as the page jumps under it: #0b0c0f everywhere.
+        // Not one bare spot as the page jumps under it: solid everywhere.
         const { data } = sheet.getContext("2d")!.getImageData(0, 0, sheet.width, sheet.height);
         w.log.bare = 0;
-        for (let i = 0; i < data.length; i += 4 * 97) {
-          if (data[i] !== 11 || data[i + 1] !== 12 || data[i + 2] !== 15 || data[i + 3] !== 255) w.log.bare++;
-        }
+        for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) w.log.bare++;
       });
     });
     await link.click();
@@ -68,8 +66,8 @@ test.describe("the top bar", () => {
       () => (window as unknown as { log: { came: number; gone: number; bare: number; jumped: number[] } }).log,
     );
     expect(log.bare).toBe(0);
-    expect(log.gone - log.came).toBeGreaterThan(1400);
-    expect(log.gone - log.came).toBeLessThan(2300);
+    expect(log.gone - log.came).toBeGreaterThan(1800);
+    expect(log.gone - log.came).toBeLessThan(2700);
     // One jump under the squares, no long scroll.
     expect(new Set(log.jumped).size).toBe(1);
     await expect(at(page)).toHaveAttribute("data-at", "skills");
