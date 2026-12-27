@@ -123,6 +123,11 @@ test("nothing in Work can be pressed while the squares are still over it", async
      they are open. Read at once, before the page settles. */
   const middle = (screens: number) =>
     page.evaluate(async (screens) => {
+      // A page left between two places goes on to one by itself: after that.
+      for (let y = scrollY, since = performance.now(); performance.now() - since < 500; ) {
+        await new Promise((r) => requestAnimationFrame(r));
+        if (scrollY !== y) [y, since] = [scrollY, performance.now()];
+      }
       const work = document.getElementById("work")!;
       const start = work.closest(".track")!.getBoundingClientRect().top + scrollY;
       scrollTo({ top: start + screens * innerHeight, behavior: "instant" });
