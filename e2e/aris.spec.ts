@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { drag, expectRest, home, open, tabKey } from "./visit";
+import { drag, expectRest, home, open, openStory, tabKey } from "./visit";
 
 const cloud = (page: Page) => page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" });
 const pill = (page: Page) => page.locator("#dock-pill");
@@ -401,8 +401,9 @@ test.describe("he reacts from where he is", () => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test(`he is startled when something breaks and smiles when it is fixed (motion: ${reducedMotion})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
-      await go(page, "p-metaplay");
-      await page.getByRole("group", { name: "Problems" }).getByRole("button").nth(1).click();
+      const story = await openStory(page, "metaplay");
+      await expect(mood(page)).toBeInViewport();
+      await story.getByRole("group", { name: "Problems" }).getByRole("button").nth(1).click();
       await expect(mood(page)).toHaveAttribute("data-mood", "surprised");
       const moving = await mood(page).evaluate((el) => el.getAnimations().length);
       expect(moving).toBe(reducedMotion === "reduce" ? 0 : 1);
