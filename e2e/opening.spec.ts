@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { drag, swipe } from "./visit";
+import { drag, swipe, toWork } from "./visit";
 
 /* The opening: once a visit, three seconds, never in the way. */
 
@@ -125,8 +125,7 @@ for (const [name, act] of [
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     // The next one works as usual, once the page is live.
     await expect(page.locator("html[data-at]")).toHaveCount(1);
-    await page.keyboard.press("ArrowDown");
-    await expect(page.locator("html")).toHaveAttribute("data-at", "work");
+    await toWork(page);
   });
 }
 

@@ -277,8 +277,8 @@ test.describe("clicking Aris", () => {
   const pressInHero = (page: Page) => expect(() => cloud(page).click({ timeout: 2000 })).toPass();
 
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    test(`opens the chat above him in the hero, and closes it again (motion: ${reducedMotion})`, async ({ page }) => {
-      const under = reducedMotion === "reduce" || page.viewportSize()!.height < 660;
+    test(`opens the chat above him in the hero, and closes it again (motion: ${reducedMotion})`, async ({ page, isMobile }) => {
+      const under = isMobile || reducedMotion === "reduce" || page.viewportSize()!.height < 660;
       await page.emulateMedia({ reducedMotion });
       await home(page);
       await expect(cloud(page)).toHaveCount(1);
@@ -293,7 +293,7 @@ test.describe("clicking Aris", () => {
             return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
           });
           // Standing still he is part of the page, and the chat lies over him;
-          // on the smallest phones there is no room above him either.
+          // on a phone the chat covers him, and has his name instead.
           return (pressed || under) && box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
         })
         .toBe(true);

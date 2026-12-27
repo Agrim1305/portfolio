@@ -10,12 +10,13 @@ const ids = sections.filter((s) => !s.room).map((s) => s.id);
 test.beforeEach(({ page }) => returning(page));
 
 const at = (page: Page) => page.evaluate(() => document.documentElement.dataset.at);
-/* How many panels a section turns through. Work's wall is one page until its
-   windows are drawn, and stays one where they can't be. */
+/* How many panels the scroll turns a section through. Work's wall is one page
+   until its windows are drawn, stays one where they can't be, and is one under
+   a finger, which turns it sideways instead. */
 async function turnsOf(page: Page, id: string) {
   if (id === "work") await page.locator("#work[data-drawn]").waitFor({ timeout: 4000 }).catch(() => {});
   return page.locator(`#${id}`).evaluate((el) => {
-    if (el.id === "work" && !el.hasAttribute("data-drawn")) return 1;
+    if (el.id === "work" && (!el.hasAttribute("data-drawn") || window.matchMedia("(hover: none) and (pointer: coarse)").matches)) return 1;
     return Number(el.closest<HTMLElement>(".track")!.dataset.turns ?? 1);
   });
 }
@@ -50,16 +51,21 @@ test.describe("one push is one step", () => {
     test.setTimeout(150_000);
     await home(page);
     const seen: string[] = [];
-    for (const [i, id] of ids.entries()) {
+    for (const id of ids) {
       const turns = await turnsOf(page, id);
       for (let panel = 0; panel < turns; panel++) {
         await expectRest(page, id, panel);
         seen.push(`${id} ${panel}`);
-        if (!panel) await readToEnd(page, id);
-        if (i < ids.length - 1) await push(page, 1, isMobile);
+        // The first screen's stretch ends where Work begins.
+        if (id === "top" || (id !== "work" && !panel)) await readToEnd(page, id);
+        if (id === "work" && panel === turns - 1) await readToEnd(page, id);
+        if (id !== "top" && id !== "contact") await push(page, 1, isMobile);
       }
     }
-    expect(seen.length).toBeGreaterThanOrEqual(20);
+    // Skills and How I work have five, Built on court four, and only a mouse turns Work's eight.
+    const drawn = await page.locator("#work[data-drawn]").count();
+    const panels: Record<string, number> = { work: drawn && !isMobile ? 8 : 1, skills: 5, court: 4, how: 5 };
+    expect(seen).toEqual(ids.flatMap((id) => Array.from({ length: panels[id] ?? 1 }, (_, panel) => `${id} ${panel}`)));
     await push(page, 1, isMobile);
     await page.waitForTimeout(500);
     expect(await at(page)).toBe("contact");
@@ -70,11 +76,17 @@ test.describe("one push is one step", () => {
     await open(page, "contact");
     for (const id of ids.toReversed()) {
       await expect(page.locator("html")).toHaveAttribute("data-at", id, { timeout: 8000 });
+      if (id === "work") {
+        await expectRest(page, id, "shut");
+        await readToEnd(page, id, -1);
+      }
       const turns = await turnsOf(page, id);
       for (let panel = turns - 1; panel >= 0; panel--) {
         await expectRest(page, id, panel);
-        if (!panel) await readToEnd(page, id, -1);
-        if (id !== "top") await push(page, -1, isMobile);
+        if (!panel && id !== "work") await readToEnd(page, id, -1);
+        // From Work's first window, back over the first screen's own stretch.
+        if (id === "work" && !panel) await readToEnd(page, "top", -1);
+        else if (id !== "top") await push(page, -1, isMobile);
       }
     }
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -361,19 +373,6 @@ test.describe("keys and the browser's own ways to move", () => {
       else await expectRest(page, now);
     });
   }
-
-  test("See my work is on the first screen only, and leads to the wall", async ({ page, isMobile }) => {
-    test.skip(isMobile, "phones show no button");
-    await home(page);
-    const button = page.getByRole("button", { name: "See my work" });
-    await expect(button).toBeInViewport({ ratio: 1 });
-    await button.click();
-    await expectRest(page, "work");
-    await expect(button).toBeHidden();
-    await page.keyboard.press("Home");
-    await expectRest(page, "top");
-    await expect(button).toBeVisible();
-  });
 });
 
 /* Every word on the page, whatever is hidden or cut off counted as missing. */
@@ -382,6 +381,10 @@ async function expectOrdinary(page: Page) {
     const out: string[] = [];
     document.querySelectorAll<HTMLElement>(".track > .page :is(h1, h2, h3, p, li, a)").forEach((el) => {
       if (getComputedStyle(el).display === "none" || el.closest("dialog, [aria-hidden]")) return;
+      // The first screen has its facts twice, for a wide screen and a phone,
+      // and its resume link is in a phone's top bar (first-screen.spec.ts).
+      const other = el.closest(".hero-list, .hero-ring li");
+      if (other && getComputedStyle(other).display === "none") return;
       const r = el.getBoundingClientRect();
       if (!r.height || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) out.push(`${el.textContent} is hidden`);
     });

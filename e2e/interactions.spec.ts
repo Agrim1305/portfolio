@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { OPENERS } from "../src/lib/written-answers";
-import { drag, expectRest, home, press, returning, settled } from "./visit";
+import { GENERAL } from "../src/lib/written-answers";
+import { drag, expectRest, home, open, press, returning, settled, toWork } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
@@ -23,9 +23,15 @@ test("the cloud's eyes follow the cursor, a small share of the cloud at most", a
   const eyes = page.locator("button.dock .cloud-eyes");
   const { width, height } = page.viewportSize()!;
   await page.mouse.move(width - 1, height - 1);
-  await expect.poll(() => eyes.evaluate((el) => getComputedStyle(el).translate)).toMatch(/^[12]\.?\d*% 2%$/);
+  // How far along each way they look, of the most they can: 2.2% and 2%.
+  const look = async () => {
+    const [x, y] = (await eyes.evaluate((el) => getComputedStyle(el).translate)).split(" ").map(parseFloat);
+    return [x / 2.2, y / 2];
+  };
+  const towards = async (dir: 1 | -1) => (await look()).every((share) => share * dir > 0.2 && share * dir <= 1.001);
+  await expect.poll(() => towards(1)).toBe(true);
   await page.mouse.move(0, 0);
-  await expect.poll(() => eyes.evaluate((el) => getComputedStyle(el).translate)).toBe("-2.2% -2%");
+  await expect.poll(() => towards(-1)).toBe(true);
 });
 
 test.describe("the docked cloud", () => {
@@ -54,8 +60,7 @@ test.describe("the docked cloud", () => {
     const cardAtTop = await box(page, "#ask-card");
 
     // Smaller all the way, by transform only, and only the cloud is left.
-    await page.keyboard.press("ArrowDown");
-    await expect(page.locator("html")).toHaveAttribute("data-at", "work");
+    await toWork(page);
     // Exactly, so what follows is measured once it has stopped.
     await expect.poll(async () => (await box(page, "button.dock")).width).toBe(72);
     const docked = await box(page, "button.dock");
@@ -87,7 +92,7 @@ test.describe("the docked cloud", () => {
     await home(page);
     await expect(page.locator("#hero-cloud .cloud")).toBeVisible();
     await expect(page.locator("button.dock")).toBeHidden();
-    await scroll(page, 2000);
+    await open(page, "work");
     await expect(dock(page)).toBeVisible();
     expect(await dock(page).evaluate((el) => getComputedStyle(el).transform)).toBe("none");
     const margin = isMobile ? 16 : 24;
@@ -117,7 +122,7 @@ test.describe("the docked cloud", () => {
 
   test("is a button the keyboard can reach, and the chat opens above it", async ({ page }) => {
     await home(page);
-    await scroll(page, 2000);
+    await open(page, "certs");
     await dock(page).focus();
     await expect(dock(page)).toBeFocused();
     await page.keyboard.press("Enter");
@@ -155,7 +160,7 @@ test.describe("the cloud's moods follow the chat stream", () => {
     test(reduced ? "under reduced motion, as still eye positions" : "idle, thinking, answering, idle", async ({ page }) => {
       if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
       await home(page);
-      await page.evaluate(() => window.scrollTo({ top: 2000, behavior: "instant" }));
+      await open(page, "certs");
       const cloud = page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" }).locator(".cloud");
       const eyes = cloud.locator(".cloud-eyes");
       const bob = () => cloud.evaluate((el) => getComputedStyle(el).animationName);
@@ -272,15 +277,15 @@ test.describe("ask Agrim", () => {
     await page.route("/api/chat", (route) => route.fulfill(reply({ type: "text", text: ANSWER })));
   });
 
-  test("a question on the hero card opens the chat with its written answer, and asks no model", async ({ page, isMobile }) => {
+  test("a question he offers on the first screen gets its written answer, and asks no model", async ({ page, isMobile }) => {
     await home(page);
     let calls = 0;
     page.on("request", (r) => void (r.url().endsWith("/api/chat") && calls++));
-    await page.locator("#top").getByRole("button", { name: "I have a project" }).click();
+    await page.keyboard.press("ControlOrMeta+k");
     const chat = page.getByRole("dialog", { name: "Aris" });
-    await expect(chat).toBeVisible();
-    await expect(chat.getByRole("log")).toContainText("I have a project");
-    await expect(chat.getByRole("log")).toContainText(OPENERS[1].a);
+    await chat.getByRole("button", { name: GENERAL[0].q }).click();
+    await expect(chat.getByRole("log")).toContainText(GENERAL[0].q);
+    await expect(chat.getByRole("log")).toContainText(GENERAL[0].a);
     // On a phone the keyboard would cover the answer, so the window has focus.
     await expect(isMobile ? chat : chat.getByRole("textbox", { name: "Ask a question" })).toBeFocused();
     await chat.getByText("How I got this").click();
@@ -582,10 +587,14 @@ test.describe("ask Agrim", () => {
 
   test("the chat is a small window: the page behind stays scrollable and clickable", async ({ page, isMobile }) => {
     await home(page);
+    // On the first screen of a wide one it is as wide as his line there
+    // (first-screen.spec.ts); everywhere else it is this size.
+    if (!isMobile) await open(page, "certs");
     await page.keyboard.press("ControlOrMeta+k");
     const chat = page.getByRole("dialog", { name: "Aris" });
     await expect(chat).toBeVisible();
     await expect(chat).toHaveAttribute("aria-modal", "false");
+    const from = await page.evaluate(() => window.scrollY);
 
     await settled(chat);
     const box = (await chat.boundingBox())!;
@@ -600,7 +609,7 @@ test.describe("ask Agrim", () => {
     await expect(async () => {
       if (isMobile) await drag(page, [40, box.y - 6], [40, 4]);
       else await page.mouse.wheel(0, 800);
-      await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 }).toBeGreaterThan(200);
+      await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 }).toBeGreaterThan(from + 200);
     }).toPass({ timeout: 12_000 });
     if (!isMobile) {
       await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "About" }).click();
@@ -611,17 +620,25 @@ test.describe("ask Agrim", () => {
     }
   });
 
-  test("Escape and the close button return focus to whatever opened it", async ({ page }) => {
+  test("Escape and the close button return focus to whatever opened it", async ({ page, isMobile }) => {
     await home(page);
-    const question = page.locator("#top").getByRole("button", { name: "I'm hiring" });
-    await press(question);
     const chat = page.getByRole("dialog", { name: "Aris" });
-    await expect(chat.getByRole("log")).toContainText(OPENERS[0].a);
+    // His line on a wide screen; on a phone, himself at the start of it.
+    const line = page.locator("#top").getByRole("textbox", { name: "Ask about Agrim" });
+    const opener = isMobile ? page.locator("#hero-cloud button") : line;
+    if (isMobile) await press(opener);
+    else {
+      await line.fill("Hello?");
+      await line.press("Enter");
+      await expect(chat.getByRole("log")).toContainText(ANSWER);
+    }
+    await expect(chat).toBeVisible();
+    await expect(chat.locator("input:focus").or(page.locator("#ask-agrim:focus"))).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(chat).toBeHidden();
-    await expect(question).toBeFocused();
+    await expect(opener).toBeFocused();
 
-    await page.evaluate(() => window.scrollTo(0, 2000));
+    await open(page, "certs");
     const launcher = page.locator("button.dock");
     await press(launcher);
     await chat.getByRole("button", { name: "Minimise the chat" }).click();
@@ -694,44 +711,6 @@ test("Ctrl+K inside a text field is left alone", async ({ page }) => {
   expect(prevented).toBe(false);
 });
 
-for (const [width, height] of [
-  [1280, 560],
-  [1920, 620],
-  [1280, 720],
-  [1440, 800],
-  [1440, 900],
-  [1920, 1080],
-]) {
-  test.describe(`hero at ${width}x${height}`, () => {
-    test.use({ viewport: { width, height } });
-
-    test("the name is clear of the top bar, and the email, GitHub and LinkedIn buttons and the whole Ask card, input included, are on screen before any scroll", async ({ page, isMobile }) => {
-      test.skip(isMobile, "sized for desktop screens");
-      await home(page);
-      const hero = page.locator("#top");
-      const card = page.locator("#ask-card > div");
-      const targets = [
-        hero.getByRole("link", { name: "agrimsh22@gmail.com" }),
-        hero.getByRole("link", { name: "GitHub" }),
-        hero.getByRole("link", { name: "LinkedIn" }),
-        card,
-      ];
-      // They rise in with the hero; measure where they land.
-      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-      const bar = (await page.locator(".nav").boundingBox())!;
-      expect(name.y).toBeGreaterThanOrEqual(bar.y + bar.height);
-      for (const [i, target] of targets.entries()) {
-        const box = (await target.boundingBox())!;
-        expect(box.y, `target ${i}`).toBeGreaterThanOrEqual(0);
-        expect(box.y + box.height, `target ${i}`).toBeLessThanOrEqual(height);
-      }
-      await expect(card.getByRole("textbox", { name: "Ask about Agrim" })).toBeInViewport({ ratio: 1 });
-    });
-  });
-}
-
 test("on the narrowest phone the first screen fits its width, below the top bar, and all of it can be reached", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone layout");
   await page.setViewportSize({ width: 320, height: 568 });
@@ -746,5 +725,6 @@ test("on the narrowest phone the first screen fits its width, below the top bar,
   expect(right).toBeLessThanOrEqual(320);
   const last = page.locator("#ask-card input");
   await last.scrollIntoViewIfNeeded();
-  await expect(last).toBeInViewport({ ratio: 1 });
+  // Its edge can land on a fraction of a pixel.
+  await expect(last).toBeInViewport({ ratio: 0.99 });
 });

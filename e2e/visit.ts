@@ -53,7 +53,9 @@ export async function open(page: Page, id: string) {
 
 /* Where the page is: the section, how many panels into it, and whether it is
    at rest there or caught between two places. A track starts where its section
-   does (see measure() in step-scroll.ts). */
+   does (see measure() in step-scroll.ts). Two stretches have a name instead,
+   for the page rests anywhere in them: the first screen giving way to Work, and
+   Work closing after its last window. */
 const place = (page: Page) =>
   page.evaluate(() => {
     const id = document.documentElement.dataset.at!;
@@ -63,15 +65,28 @@ const place = (page: Page) =>
     if (!track) return `${id}, a room`;
     const high = window.innerHeight;
     const gone = -track.getBoundingClientRect().top;
+    if (id === "top" && gone > 2) return "top, going";
     const past = gone - (Math.max(high, section.offsetHeight) - high);
-    const panel = Math.max(0, past / (0.52 * high));
+    const turn = 0.52 * high;
+    let turns = Number(track.dataset.turns ?? 1);
+    let panel = Math.max(0, past / turn);
+    if (id === "work") {
+      // Under a finger its windows turn, and the page stays where it is.
+      const byHand = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+      const last = byHand ? 0 : (turns - 1) * turn;
+      if (past > last + 2) return past > last + 1.9 * high - 2 && past < last + 1.9 * high + 2 ? "work shut" : "work, closing";
+      if (byHand && gone > -2) {
+        panel = [...document.querySelectorAll("#work [data-card]")].findIndex((li) => li.hasAttribute("data-now"));
+        turns = Infinity;
+      }
+    }
     const near = Math.round(panel);
-    const whole = gone > -2 && Math.abs(panel - near) * 0.52 * high < 2 && near < Number(track.dataset.turns ?? 1);
+    const whole = gone > -2 && Math.abs(panel - near) * turn < 2 && near < turns;
     return whole ? `${id} ${near}` : `between, near ${id} ${panel.toFixed(2)}`;
   });
 
 /* At rest there, and still there once a gesture's tail has gone. */
-export async function expectRest(page: Page, id: string, panel = 0) {
+export async function expectRest(page: Page, id: string, panel: number | "shut" = 0) {
   await expect.poll(() => place(page), { timeout: 8000 }).toBe(`${id} ${panel}`);
   await page.waitForTimeout(400);
   expect(await place(page)).toBe(`${id} ${panel}`);
@@ -86,6 +101,10 @@ export async function drag(page: Page, from: [number, number], to: [number, numb
       async ([from, to, steps]) => {
         const target = document.elementFromPoint(from[0], from[1])!;
         const send = (type: string, x?: number, y?: number) => {
+          const pointer = { touchstart: "pointerdown", touchmove: "pointermove", touchend: "pointerup" }[type]!;
+          target.dispatchEvent(
+            new PointerEvent(pointer, { bubbles: true, cancelable: true, pointerType: "touch", isPrimary: true, clientX: x ?? to[0], clientY: y ?? to[1] }),
+          );
           const e = new Event(type, { bubbles: true, cancelable: true });
           Object.defineProperty(e, "touches", { value: x === undefined ? [] : [{ clientX: x, clientY: y }] });
           Object.defineProperty(e, "changedTouches", { value: [{ clientX: x ?? to[0], clientY: y ?? to[1] }] });
@@ -152,22 +171,37 @@ export function flick(peak: number, dir = 1) {
   return out.map((d) => Math.round(d) * dir || dir);
 }
 
-/* What is left to read below the screen in a section taller than it, and the
-   page moved there. A push inside one scrolls it; only at its end does a push
-   leave it. */
+/* What is left of a stretch the page scrolls freely in, and the page moved to
+   its end: a section taller than the screen, the first screen until Work has
+   opened, and Work after its last window until it has shut. A push inside one
+   scrolls it; only at its end does a push leave it. */
 export async function readToEnd(page: Page, id: string, dir: 1 | -1 = 1) {
   const over = await page.evaluate(
     ([id, dir]) => {
-      const section = document.getElementById(id)!;
-      const over = section.offsetHeight - window.innerHeight;
-      const top = section.closest(".track")!.getBoundingClientRect().top + window.scrollY;
-      if (over > 4) window.scrollTo({ top: top + (dir > 0 ? over : 0), behavior: "instant" });
-      return over;
+      const high = window.innerHeight;
+      const top = (of: string) => document.getElementById(of)!.closest(".track")!.getBoundingClientRect().top + window.scrollY;
+      const stretch = () => {
+        if (!("step" in document.documentElement.dataset)) return { from: 0, to: 0 };
+        if (id === "top") return { from: 0, to: top("work") };
+        // The section after it takes a screen to come.
+        if (id === "work") return { from: Math.round(top("skills") - 2.9 * high), to: Math.round(top("skills") - high) };
+        return { from: top(id), to: top(id) + document.getElementById(id)!.offsetHeight - high };
+      };
+      const { from, to } = stretch();
+      if (to - from > 4) window.scrollTo({ top: dir > 0 ? to : from, behavior: "instant" });
+      return to - from;
     },
     [id, dir] as const,
   );
   // A flick inside one may still be gliding.
   if (over > 4) await page.waitForTimeout(400);
+}
+
+/* From the first screen on to Work, by key. The page scrolls freely there until
+   Work has opened, and five of these are more than it needs. */
+export async function toWork(page: Page) {
+  for (let i = 0; i < 5; i++) await page.keyboard.press("PageDown");
+  await expect(page.locator("html")).toHaveAttribute("data-at", "work");
 }
 
 /* One push on or back, with whatever this visitor has. */

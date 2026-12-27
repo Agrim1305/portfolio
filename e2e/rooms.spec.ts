@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { rooms } from "../src/lib/sections";
-import { home, open, openStory, press, returning, settled, STORIES, tabKey } from "./visit";
+import { drag, expectRest, home, open, openStory, press, returning, settled, STORIES, tabKey } from "./visit";
 
 /* Work is a wall of windows. Five open as rooms over the page, three as
    stories in a window. */
@@ -19,17 +19,14 @@ const WALL = [
 ];
 const stepInside = (page: Page, name: string) => page.getByRole("link", { name: new RegExp(`^Step inside ?: ${name}$`) });
 const now = (page: Page) => page.locator("#work [data-card][data-now]");
-const after = (page: Page) => page.getByRole("button", { name: "The project after" });
 const aris = (page: Page) => page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" });
 
-test("every window on the wall opens onto its project, closes back to the wall, and hands focus back", async ({ page }) => {
+test("every window on the wall opens onto its project, closes back to the wall, and hands focus back", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await open(page, "work");
   await page.locator("#work[data-drawn]").waitFor();
-  await expect(page.getByRole("button", { name: "The project before" })).toBeDisabled();
   for (const [i, [id, name]] of WALL.entries()) {
     await expect(now(page)).toHaveAttribute("data-card", id);
-    await expect(page.locator(".ring-count")).toHaveText(`${i + 1} / 8`);
     const step = stepInside(page, name);
     await settled(step);
     await press(step);
@@ -53,12 +50,15 @@ test("every window on the wall opens onto its project, closes back to the wall, 
     // A room hands it to the window it folds into.
     await expect(rooms.some((r) => r.id === id) ? page.locator(`#work [data-card="${id}"] a`) : step).toBeFocused();
     await expect(now(page)).toHaveAttribute("data-card", id);
-    if (i < 7) await after(page).click();
+    if (i === WALL.length - 1) break;
+    const { width, height } = page.viewportSize()!;
+    if (isMobile) await drag(page, [width * 0.7, height * 0.35], [width * 0.3, height * 0.35]);
+    else await page.keyboard.press("ArrowDown");
+    await expectRest(page, "work", i + 1);
   }
-  await expect(after(page)).toBeDisabled();
 });
 
-test("a room closes by Escape and by Back, and its bar goes on to the next, all the way round", async ({ page }) => {
+test("a room closes by Escape and by Back, and its bar leads only to the wall", async ({ page }) => {
   await open(page, "work");
   await stepInside(page, "Viemo Capital").click();
   const room = page.locator(".room");
@@ -73,12 +73,9 @@ test("a room closes by Escape and by Back, and its bar goes on to the next, all 
   await expect(room).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-at", "work");
 
-  await open(page, rooms[0].id);
-  for (const next of [...rooms.slice(1), rooms[0]]) {
-    await page.getByRole("button", { name: `Next: ${next.label}` }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-at", next.id);
-    await expect(page.locator(`.room #${next.id}`)).toBeFocused();
-    await expect.poll(() => room.evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
+  for (const { id } of rooms) {
+    await open(page, id);
+    await expect(page.locator(".room-bar").getByRole("button")).toHaveText(["All work"]);
   }
 });
 
@@ -207,13 +204,20 @@ for (const id of STORIES) {
   });
 }
 
-test("under reduced motion a room is there at once", async ({ page }) => {
+test("under reduced motion the wall is a plain list, and one press opens any of its projects", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "work");
-  await page.locator('#work [data-card="experience"] a').click();
   const room = page.locator(".room");
-  expect(await room.evaluate((el) => el.style.clipPath)).toBe("");
-  await expect(room.getByRole("heading", { level: 2 }).first()).toBeInViewport();
-  await page.keyboard.press("Escape");
-  await expect(room).toHaveCount(0);
+  const story = page.locator("dialog.story-window");
+  for (const [id] of WALL) {
+    await page.locator(`#work [data-card="${id}"] a`).click();
+    if (rooms.some((r) => r.id === id)) {
+      // There at once, with nothing growing.
+      expect(await room.evaluate((el) => el.style.clipPath)).toBe("");
+      await expect(room.getByRole("heading", { level: 2 }).first()).toBeInViewport();
+    } else await expect(story).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(room).toHaveCount(0);
+    await expect(story).toBeHidden();
+  }
 });

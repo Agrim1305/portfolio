@@ -300,8 +300,10 @@ test.describe("Pathfinder", () => {
     await open(page, "metaplay");
     await page.waitForTimeout(800);
     expect(asked).toHaveLength(0);
-    await page.getByRole("button", { name: "Next: Pathfinder" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-at", "p-pathfinder");
+    await page.getByRole("button", { name: "All work" }).click();
+    await expect(page.locator(".room")).toHaveCount(0);
+    expect(asked).toHaveLength(0);
+    await open(page, "pathfinder");
     await expect.poll(() => asked.length).toBe(1);
   });
 

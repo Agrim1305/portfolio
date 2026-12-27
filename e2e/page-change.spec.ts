@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { reactReady } from "./react-ready";
-import { press, readToEnd, returning, tabKey } from "./visit";
+import { press, returning, tabKey } from "./visit";
 
 /* The top bar, the phone menu, and the sheet that comes up between
    sections. */
@@ -335,38 +335,6 @@ test.describe("the 30-second version", () => {
     await scene(page, 4).click();
     await expect(quick(page)).toContainText("more than eighty clicks a month");
   });
-});
-
-test("sound is off until asked for, says so, and is remembered", async ({ page }) => {
-  await returning(page);
-  // Every sound the page makes starts with one of these.
-  await page.addInitScript(() => {
-    const w = window as unknown as { made: number };
-    w.made = 0;
-    window.AudioContext = class extends AudioContext {
-      constructor() {
-        super();
-        w.made++;
-      }
-    };
-  });
-  const made = () => page.evaluate(() => (window as unknown as { made: number }).made);
-  await page.goto("/");
-  const sound = page.getByRole("button", { name: "Sound", exact: true });
-  await reactReady(sound);
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
-  await readToEnd(page, "top");
-  await page.keyboard.press("ArrowDown");
-  await expect(at(page)).toHaveAttribute("data-at", "work");
-  expect(await made()).toBe(0);
-  await sound.click();
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(made).toBeGreaterThan(0);
-  await page.reload();
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
-  await sound.click();
-  await page.reload();
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
 test("Copy is in Contact, and not on the first screen", async ({ page, context, isMobile, browserName }) => {

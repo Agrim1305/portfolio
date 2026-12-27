@@ -7,18 +7,20 @@ test.beforeEach(({ page }) => returning(page));
 test.describe("Mentorship", () => {
   const tiles = (page: Page) => page.locator("#mentorship .bento > *");
 
-  test("the photo with Bart is the large tile, with the habits and the sign beside it", async ({ page, isMobile }) => {
+  test("the photo with Bart is the large tile, beside two rows whose seams step across, one gap throughout", async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop bento");
     await page.goto("/#mentorship");
-    const [big, , follow, reader, sign] = await tiles(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
-    expect(big.right).toBeLessThan(reader.left);
-    expect(big.top).toBeCloseTo(follow.top, 0);
-    expect(big.bottom).toBeCloseTo(sign.bottom, 0);
-    expect(sign.left).toBeCloseTo(follow.left, 0);
+    const [big, think, next, work, sign] = await tiles(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    for (const top of [think.top, next.top]) expect(top).toBeCloseTo(big.top, 0);
+    for (const bottom of [work.bottom, sign.bottom]) expect(bottom).toBeCloseTo(big.bottom, 0);
+    for (const gap of [think.left - big.right, next.left - think.right, work.left - big.right, sign.left - work.right, work.top - think.bottom])
+      expect(gap).toBeCloseTo(14, 0);
+    expect(work.right).toBeLessThan(think.right - 40);
+    expect(sign.right).toBeCloseTo(next.right, 0);
     await expect(page.locator("#mentorship figcaption")).toHaveText("With Bart at Google Sydney");
   });
 
-  test("phones show both photos whole, at the full width", async ({ page, isMobile }) => {
+  test("phones show both photos at the full width, with little of either cut off", async ({ page, isMobile }) => {
     test.skip(!isMobile, "the phone layout");
     await page.goto("/#mentorship");
     const photos = page.locator("#mentorship .bento img");
@@ -28,7 +30,9 @@ test.describe("Mentorship", () => {
         shown: img.clientWidth / img.clientHeight,
         real: Number(img.getAttribute("width")) / Number(img.getAttribute("height")),
       }));
-      expect(shown).toBeCloseTo(real, 1);
+      expect(Math.min(shown / real, real / shown)).toBeGreaterThan(0.8);
+      const [tile, grid] = await photo.evaluate((img) => [img.clientWidth, img.closest(".bento")!.clientWidth]);
+      expect(tile).toBe(grid);
     }
   });
 
@@ -133,7 +137,7 @@ test("the favicon is the AS mark: SVG, a 32px PNG and a 180px apple-touch icon",
   await expect(page.locator("link[rel='apple-touch-icon'][sizes='180x180']")).toHaveAttribute("href", /^\/apple-icon\.png/);
 });
 
-test("on an iPhone in Safari, nothing runs off the side, no photo is cropped, and every section ends inside its own screen", async ({ page, isMobile }) => {
+test("on an iPhone in Safari, nothing runs off the side, no photo but the two in the Google grid is cropped, and every section ends inside its own screen", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a phone's screen, less Safari's bars");
   await page.setViewportSize({ width: 402, height: 714 });
   await open(page, "work");
@@ -144,7 +148,7 @@ test("on an iPhone in Safari, nothing runs off the side, no photo is cropped, an
       const end = Math.round(body.lastElementChild!.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom);
       return [
         ...(body.scrollWidth > page.clientWidth ? [`${page.id} is ${body.scrollWidth}px wide`] : []),
-        ...[...body.querySelectorAll<HTMLImageElement>("figure:not(.about-photo) img")]
+        ...[...body.querySelectorAll<HTMLImageElement>("figure:not(.about-photo, .bento > figure) img")]
           .filter((i) => i.clientWidth && Math.abs(i.clientWidth / i.clientHeight - Number(i.getAttribute("width")) / Number(i.getAttribute("height"))) > 0.05)
           .map((i) => `${i.alt} is cropped`),
         ...(end > 0 ? [`${page.id} runs ${end}px past its end`] : []),
