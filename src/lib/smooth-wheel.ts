@@ -20,6 +20,9 @@ export function smoothWheel(el: HTMLElement) {
   };
   const wheel = (e: WheelEvent) => {
     if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    // A window opened inside it, or a text box, scrolls itself.
+    const own = (e.target as Element).closest("[data-own-scroll], textarea");
+    if (own && own !== el && el.contains(own)) return;
     e.preventDefault();
     if (!frame) {
       to = at = el.scrollTop;
