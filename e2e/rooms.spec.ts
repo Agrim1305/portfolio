@@ -173,10 +173,12 @@ for (const id of STORIES) {
         const cover = el.closest(".story-cover");
         const enough = cover ? 0.6 : 0.8;
         let seen = best;
-        // The cover dims as it leaves, so its words are brightest as they show.
-        if (seen < enough) el.scrollIntoView({ block: cover ? "end" : "center", behavior: "instant" });
+        if (seen < enough && !cover) el.scrollIntoView({ block: "center", behavior: "instant" });
         for (let wait = 0; wait < 30 && seen < enough; wait++) {
+          // The cover dims as it leaves, so it is read down from its top.
+          if (cover) pane.scrollTo({ top: wait * 20, behavior: "instant" });
           await new Promise((r) => setTimeout(r, 100));
+          if (cover && el.getBoundingClientRect().bottom > innerHeight) continue;
           seen = 1;
           for (let e: Element | null = el; e && e !== pane; e = e.parentElement) seen *= Number(getComputedStyle(e).opacity);
         }
