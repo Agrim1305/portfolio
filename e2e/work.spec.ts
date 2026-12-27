@@ -52,6 +52,23 @@ test.describe("under a finger", () => {
     await expect(page.locator(".room, dialog[open]")).toHaveCount(0);
   };
 
+  /* The part of a window that is on screen: its middle, and how wide it is. */
+  const seen = (page: Page, id: string) =>
+    page.locator(`#work [data-card="${id}"]`).evaluate((li) => {
+      const r = li.getBoundingClientRect();
+      const [left, right] = [Math.max(0, r.left), Math.min(innerWidth, r.right)];
+      return { x: (left + right) / 2, y: r.top + r.height / 2, wide: right - left };
+    });
+
+  test("a good strip of the next project shows beside it", async ({ page }) => {
+    for (const [width, height] of [[360, 640], [390, 664], [390, 844], [402, 681], [402, 874]]) {
+      await page.goto("about:blank");
+      await page.setViewportSize({ width, height });
+      await wall(page);
+      expect((await seen(page, WALL[1])).wide, `at ${width} by ${height}`).toBeGreaterThanOrEqual(35);
+    }
+  });
+
   test("a sideways swipe turns one project, however far or fast, and opens nothing", async ({ page }) => {
     await wall(page);
     const { width, height } = page.viewportSize()!;
@@ -69,25 +86,14 @@ test.describe("under a finger", () => {
   });
 
   test("a tap on the project beside it turns to it, and a tap on the middle one opens it", async ({ page }) => {
-    // What Safari's own bars leave of the default phone: on a taller screen the
-    // next window waits just past the edge.
-    if (page.viewportSize()!.height > 800) await page.setViewportSize({ width: 390, height: 664 });
     await wall(page);
-    /* The middle of the part of a window that is on screen. */
-    const seen = (id: string) =>
-      page.locator(`#work [data-card="${id}"]`).evaluate((li) => {
-        const r = li.getBoundingClientRect();
-        const [left, right] = [Math.max(0, r.left), Math.min(innerWidth, r.right)];
-        return { x: (left + right) / 2, y: r.top + r.height / 2, wide: right - left };
-      });
-    const beside = await seen(WALL[1]);
-    expect(beside.wide, "enough of it to tap").toBeGreaterThan(12);
+    const beside = await seen(page, WALL[1]);
     await page.touchscreen.tap(beside.x, beside.y);
     await expect(now(page)).toHaveAttribute("data-card", WALL[1]);
     await nothingOpened(page);
     await expectRest(page, "work", 1);
 
-    const middle = await seen(WALL[1]);
+    const middle = await seen(page, WALL[1]);
     await page.touchscreen.tap(middle.x, middle.y);
     await expect(page.locator(".room")).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/#${WALL[1]}$`));

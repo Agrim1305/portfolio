@@ -216,9 +216,11 @@ export function Dock({
   // already been opened.
   useEffect(() => {
     if (!docked || open || chatted) return;
+    // On a phone it would lie over what Work says, so it waits for the next section.
+    if (section === "work" && window.innerWidth <= 920) return;
     const t = setTimeout(() => once("hello") && setHello(true));
     return () => clearTimeout(t);
-  }, [docked, open, chatted]);
+  }, [docked, open, chatted, section]);
   useEffect(() => {
     if (!hello || peek) return;
     const t = setTimeout(() => setHello(false), HELLO_MS);

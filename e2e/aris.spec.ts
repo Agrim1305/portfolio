@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { home, tabKey } from "./visit";
+import { drag, expectRest, home, open, tabKey } from "./visit";
 
 const cloud = (page: Page) => page.getByRole("button", { name: "Ask Aris, Agrim's AI assistant" });
 const pill = (page: Page) => page.locator("#dock-pill");
@@ -123,6 +123,46 @@ test.describe("hello", () => {
     await expect(cloud(page)).toBeVisible();
     await page.waitForTimeout(600);
     await expect(hello(page)).toHaveCount(0);
+  });
+
+  test("on a phone it waits until after Work, where it would lie over the words", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "on a wide screen it covers nothing");
+    // Which section is on screen each time he says it.
+    await page.addInitScript(() => {
+      const said: string[] = [];
+      Object.assign(window, { said });
+      new MutationObserver((changes) => {
+        for (const { addedNodes } of changes)
+          for (const node of addedNodes)
+            if (node instanceof Element && (node.id === "dock-hello" || node.querySelector("#dock-hello"))) said.push(document.documentElement.dataset.at!);
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+    const { width, height } = page.viewportSize()!;
+    const swipeTo = async (id: string) => {
+      for (let i = 0; i < 12 && !(await page.locator(`html[data-at="${id}"]`).count()); i++) {
+        await drag(page, [width / 2, height * 0.75], [width / 2, height * 0.25]);
+        await page.waitForTimeout(900);
+      }
+    };
+    await home(page);
+    await swipeTo("work");
+    await expect(page.locator("html")).toHaveAttribute("data-at", "work");
+    await expect(cloud(page)).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(await said(), "from the first screen to Work").toEqual([]);
+    await swipeTo("skills");
+    await expectRest(page, "skills");
+    await expect(hello(page)).toHaveText(HELLO);
+    expect(await said()).toEqual(["skills"]);
+
+    // Nor on a link straight to Work.
+    await page.evaluate(() => sessionStorage.removeItem("hello"));
+    await page.goto("about:blank");
+    await open(page, "work");
+    await expect(cloud(page)).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(await said(), "on a link to Work").toEqual([]);
   });
 
   test("puts itself away after 8 seconds, but not while the pointer is on it", async ({ page, isMobile }) => {

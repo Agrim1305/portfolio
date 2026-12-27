@@ -160,6 +160,9 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
   let near = 0;
 
   const shape = () => (wide > high * 0.95 ? { w: 1.72, h: 1 } : { w: 0.84, h: 1 });
+  // Between two windows. On a phone they stand closer, so a good strip of the
+  // next one shows and says there is more to the side.
+  const gap = () => (wide > high * 0.95 ? 0.16 : 0.055);
   function lens(far: number) {
     const { w, h } = shape();
     const aspect = wide / high;
@@ -203,7 +206,7 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
       const l = lens(FAR);
       const at = [-0.5, 0, 0.5].flatMap((i) =>
         [-0.5, 0.5].map((j) => {
-          const q = place(d * (w + 0.16) + i * w, j * h);
+          const q = place(d * (w + gap()) + i * w, j * h);
           const z = Math.max(0.1, FAR - q.z);
           return { x: ((q.x * l.x) / z + 1) * 0.5 * wide, y: (1 - (q.y * l.y) / z - l.shift) * 0.5 * high };
         }),
@@ -231,7 +234,7 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
       const first = Math.round(q);
       const seen = [...Array(5).keys()].map((i) => i - 2 + first).filter((i) => i >= 0 && i < panes.length);
       seen.sort((a, b) => Math.abs(b - q) - Math.abs(a - q));
-      const step = w + 0.16;
+      const step = w + gap();
       for (let i = first - 3; i <= first + 3; i++) {
         set("mode", 0);
         set("size", step + 0.004, h + 0.42, 0, 0);
