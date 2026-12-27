@@ -1,70 +1,37 @@
-import { ArrowUpRight, Mail } from "lucide-react";
-import { SectionHeader } from "@/components/section-header";
-import { GITHUB_URL, LINKEDIN_URL } from "@/components/social-links";
+import Image from "next/image";
+import { Mail } from "lucide-react";
+import { CopyEmail } from "@/components/frame/copy-email";
+import { Page } from "@/components/frame/page";
+import { SocialLinks } from "@/components/social-links";
 
-const rise = (delay: number) => ({ "--rise-delay": `${delay}s` }) as React.CSSProperties;
+const EMAIL = "agrimsh22@gmail.com";
 
 export function Contact() {
   return (
-    <section id="contact" className="relative isolate overflow-hidden py-20 lg:py-28">
-      <div
-        aria-hidden
-        className="glow-pulse pointer-events-none absolute left-1/2 top-10 -z-10 aspect-square w-[min(90vw,520px)] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(255_91_46/0.3),rgb(255_91_46/0.08)_42%,transparent_68%)]"
-      />
-      <div className="wrap">
-        <SectionHeader
-          label="Contact"
-          headline="Open to graduate software engineering roles."
-        />
-      </div>
-      <div className="wrap flex flex-col items-center text-center">
-        <p className="rise font-display text-[clamp(5.5rem,1.5rem+11vw,11.875rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.035em] text-transparent [-webkit-text-stroke:1.5px_rgb(241_239_234/0.55)]">
-          <span className="block sm:inline">Let&apos;s</span>{" "}
-          <span className="block sm:inline">build</span>
-        </p>
-
-        <p className="rise mt-8 max-w-2xl text-lg leading-relaxed text-ink-soft sm:text-xl" style={rise(0.08)}>
-          What is next: a graduate software engineering role where AI does real work inside a
-          product people use, on a team with more scale than I have had so far. Based in Adelaide,
-          happy to relocate within Australia. Email is the best way to reach me.
-        </p>
-
-        <div
-          className="rise mt-9 grid w-full max-w-md grid-cols-3 gap-2 sm:flex sm:w-auto sm:max-w-none sm:gap-3"
-          style={rise(0.16)}
-        >
-          <a
-            href="mailto:agrimsh22@gmail.com"
-            className="lift flex h-[52px] items-center justify-center gap-2 rounded-full bg-accent px-4 text-[15px] font-semibold text-paper hover:bg-accent-soft sm:h-14 sm:px-8 sm:text-[17px]"
-          >
-            <Mail className="hidden size-4 sm:block" aria-hidden />
-            Email me
+    <Page id="contact" title="Let’s talk about what you’re building.">
+      <Image src="/images/scenes/wave.svg" alt="" width={84} height={84} unoptimized className="contact-wave" />
+      <p>I’m a software engineer focused on backend and AI. If I could be useful to your team or your project, I’d love to get in touch.</p>
+      <div className="contact-row">
+        <div className="contact-email">
+          <a href={`mailto:${EMAIL}`}>
+            <Mail aria-hidden />
+            {EMAIL}
           </a>
-          {[
-            { label: "LinkedIn", url: LINKEDIN_URL },
-            { label: "GitHub", url: GITHUB_URL },
-          ].map(({ label, url }) => (
-            <a
-              key={label}
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="glass lift flex h-[52px] items-center justify-center gap-1.5 rounded-full px-4 text-[15px] text-ink sm:h-14 sm:px-6 sm:text-base"
-            >
-              {label}
-              <ArrowUpRight className="hidden size-4 sm:block" aria-hidden />
-            </a>
-          ))}
+          <CopyEmail email={EMAIL} />
         </div>
-
-        <p
-          className="rise mt-12 max-w-2xl rounded-2xl border border-hairline bg-surface/60 px-6 py-5 text-[15px] leading-relaxed text-ink-muted"
-          style={rise(0.24)}
-        >
-          Based in Australia with full working rights, and eligible for the subclass 485
-          Temporary Graduate visa. Available now.
-        </p>
+        <SocialLinks />
       </div>
-    </section>
+      <dl className="work-rights">
+        <dt>Work rights</dt>
+        <dd>
+          Full working rights in Australia. Eligible for the subclass 485 Temporary Graduate visa, so no sponsorship is
+          needed.
+        </dd>
+      </dl>
+      <footer>
+        <span>© 2026 Agrim Sharma</span>
+        <span>Adelaide, South Australia</span>
+      </footer>
+    </Page>
   );
 }

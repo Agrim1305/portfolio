@@ -25,15 +25,15 @@ export default async function Image() {
           display: "flex",
           alignItems: "center",
           padding: "0 72px",
-          backgroundColor: "#0F0F11",
-          color: "#F1EFEA",
+          backgroundColor: "#0b0c0f",
+          color: "#f4f4f6",
           fontFamily: "Geist",
           // The hero cloud's warm glow, behind where the cloud sits.
-          backgroundImage: "radial-gradient(circle at 84% 46%, rgba(255,140,70,0.22), rgba(255,91,46,0) 32%)",
+          backgroundImage: "radial-gradient(circle at 84% 46%, rgba(255,125,57,0.22), rgba(255,125,57,0) 32%)",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ fontSize: 24, letterSpacing: "0.2em", textTransform: "uppercase", color: "#8C8984" }}>
+          <div style={{ fontSize: 24, letterSpacing: "0.2em", textTransform: "uppercase", color: "#91939c" }}>
             Software Engineering · Adelaide
           </div>
           <div
@@ -48,10 +48,10 @@ export default async function Image() {
           >
             Agrim Sharma
           </div>
-          <div style={{ fontSize: 30, lineHeight: 1.45, color: "#C9C6C0", marginTop: 32, maxWidth: 640 }}>
+          <div style={{ fontSize: 30, lineHeight: 1.45, color: "#b3b5be", marginTop: 32, maxWidth: 640 }}>
             Software engineer. Computer Science (AI) graduate of Adelaide University.
           </div>
-          <div style={{ marginTop: 44, width: 120, height: 4, backgroundColor: "#FF5B2E" }} />
+          <div style={{ marginTop: 44, width: 120, height: 4, backgroundColor: "#ff7d39" }} />
         </div>
         <img src={`data:image/svg+xml;base64,${cloud}`} width={280} height={280} alt="" />
       </div>

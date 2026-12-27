@@ -15,6 +15,14 @@ export const awardPhoto: Photo = {
   height: 675,
 };
 
+export const mergerPhoto: Photo = {
+  src: "/images/leadership/12-merger-meeting.webp",
+  alt: "Agrim shaking hands with the other club's leaders",
+  caption: "Special general meeting on the merger",
+  width: 645,
+  height: 510,
+};
+
 // The club in pictures, after the merger story's beats.
 export const clubPhotos: Photo[] = [
   {
@@ -24,13 +32,7 @@ export const clubPhotos: Photo[] = [
     width: 2000,
     height: 1333,
   },
-  {
-    src: "/images/leadership/12-merger-meeting.webp",
-    alt: "Agrim shaking hands with the other club's leaders",
-    caption: "Special general meeting on the merger",
-    width: 645,
-    height: 510,
-  },
+  mergerPhoto,
   {
     src: "/images/leadership/15-social-tennis.webp",
     alt: "Selfie with the social tennis group",
@@ -73,11 +75,3 @@ export const mergerStory = [
     text: "One merged club running smoothly, with both coaches retained on a model that worked and members kept on side through the transition. Over the 18 months, active membership grew from about 10 to 100+, regular participation rose 75%, four grant applications secured $7,000+ in new fencing, nets and poles, and the club won Club of the Year 2025 and the Jessop Shield. I ran an annual budget of about $10,000 to $11,000, and our orientation week drew about 78 people.",
   },
 ];
-
-export const STORY_EVENT = "story:open";
-export type StoryRequest = { id: string; from: HTMLElement | null };
-
-/* Opens a role's full story, growing it out of `from`. */
-export function openStory(id: string, from: HTMLElement | null) {
-  window.dispatchEvent(new CustomEvent<StoryRequest>(STORY_EVENT, { detail: { id, from } }));
-}

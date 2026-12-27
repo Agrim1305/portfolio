@@ -1,19 +1,39 @@
 import { expect, test } from "@playwright/test";
 import { projects } from "../src/lib/projects";
+import { rooms, VIEMO_PATH } from "../src/lib/sections";
 
 // The chat endpoint only takes posts from the site itself.
 const origin = "https://agrimsharma.com";
 
+const PAGES = ["/", VIEMO_PATH, ...projects.map((p) => `/projects/${p.slug}`)];
+
 test.describe("routes", () => {
   test.skip(({ isMobile }) => isMobile, "server responses are the same at every width");
 
-  for (const path of ["/", ...projects.map((p) => `/projects/${p.slug}`)]) {
+  for (const path of PAGES) {
     test(`${path} renders`, async ({ page }) => {
       const res = await page.goto(path);
       expect(res?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     });
   }
+
+  test("every page names itself as the one to list, and the sitemap has them all", async ({ request }) => {
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
+    expect(listed.sort()).toEqual([...PAGES].sort());
+    for (const path of PAGES) {
+      const html = await (await request.get(path)).text();
+      expect(html, path).toContain(`<link rel="canonical" href="https://agrimsharma.com${path === "/" ? "" : path}"`);
+    }
+  });
+
+  test("the home page's own HTML holds every room's words, and says who he is in structured data", async ({ request }) => {
+    const html = await (await request.get("/")).text();
+    for (const { id } of rooms) expect(html, id).toContain(`id="${id}"`);
+    const [, data] = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)!;
+    expect(JSON.parse(data)).toMatchObject({ "@type": "Person", name: "Agrim Sharma" });
+  });
 
   for (const path of ["/sitemap.xml", "/robots.txt", "/opengraph-image", "/resume.pdf", "/icon1.svg", "/icon2.png", "/apple-icon.png"]) {
     test(`${path} is served`, async ({ request }) => {

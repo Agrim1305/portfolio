@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Local-only design prototype, never committed.
     "**/design-ref/**",
+    // Copied unchanged from their own repositories.
+    "src/vendor/**",
   ]),
 ]);
 

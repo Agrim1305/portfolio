@@ -1,30 +1,38 @@
 # Aris tool calling
 
-Aris, the chat assistant on agrimsharma.com, can do two things beyond writing
-an answer: look a project up, and open a project's case study on the
-visitor's screen. It does both through Claude's tool calling. The model
-chooses an action, the server checks it and runs it, and the browser acts on
-the result. The model never touches the page directly.
+Aris, the chat assistant on agrimsharma.com, can do four things beyond writing
+an answer: look a project up, open a project's case study, show a section of
+the page, and put a draft email to Agrim on the visitor's screen. It does them
+through Claude's tool calling. The model chooses an action, the server checks
+it and runs it, and the browser acts on the result. The model never touches
+the page directly.
 
 The code is in `src/lib/aris-tools.ts` (the tools and the loop),
+`src/lib/aris.ts` (the model, the notes and the rules),
 `src/app/api/chat/route.ts` (the endpoint and its limits) and
 `src/components/ask-agrim.tsx` (the browser side). The tests are in
 `tests/aris-tools.test.ts` and `e2e/interactions.spec.ts`.
 
-## The two tools
+## The four tools
 
 - `get_project(slug)` returns one project's summary, from the same data that
   renders the site and fills the assistant's knowledge base.
 - `open_case_study(slug)` returns `{ "action": "open", "url": "/projects/<slug>" }`
   and tells the browser to open that case study.
+- `show_section(section)` returns `{ "action": "show", "section": "<id>" }` and
+  tells the browser to go to that section of the home page.
+- `draft_email(topic)` tells the browser to show a short draft email. The
+  visitor reads it, changes it, and sends it from their own mail app. Nothing
+  on the site can send it.
 
-Each takes one input, `slug`, and its schema lists the allowed values.
+The first three take a name, and their schemas list the allowed ones. The
+topic is the only free text, and has rules of its own (below).
 
 ## The loop
 
 For each message a visitor sends:
 
-1. The server sends the conversation to the model, with the two tools, and
+1. The server sends the conversation to the model, with the tools, and
    reads the reply as a stream.
 2. If the reply is plain text, it goes to the browser piece by piece as it
    arrives, and that is the end. A question that needs no tool costs exactly
@@ -57,33 +65,52 @@ it loop) could spend credits without ever answering. The rate limit of 20
 messages per 10 minutes counts visitor messages, not API calls, so the cap is
 what bounds the cost of each one.
 
-## The allowlist
+## The allowlists
 
-The only slugs the tools accept are the slugs in `src/lib/projects.ts`, the
-file the home page cards and case study pages are built from. The list is
-read from that data, not typed by hand, so adding a project adds it to the
-tools and nothing else needs to change.
+The only slugs the tools accept are the slugs in `src/lib/projects.ts`, and the
+only sections are the ids in `src/lib/sections.ts`, the files the pages are
+built from. The lists are read from that data, not typed by hand, so adding a
+project adds it to the tools and nothing else needs to change.
 
-The schema tells the model which slugs exist, but the server does not trust
-that: it looks every slug up itself. An unknown slug, a missing one, or
+The schema tells the model which names exist, but the server does not trust
+that: it looks every one up itself. An unknown name, a missing one, or
 input that is not valid JSON gets a `tool_result` marked `is_error: true`
 with a short message, so the model can tell the visitor it could not do it.
 Nothing throws, and no action is sent to the browser.
 
 The browser checks again. It opens a case study only if the URL is exactly
 `/projects/<slug>` for a listed slug on the site's own origin. Anything else
-is dropped. Two checks, because either one failing alone should not be
+is dropped. It shows a section only if the id is on the same list, and shows a
+draft only if the topic passes the same check. Two checks, because either one failing alone should not be
 enough to send a visitor somewhere else.
 
-## Why the tools are read-only
+## The section the visitor is on
+
+The browser sends the id of the section on screen with each question. The
+server looks it up in the same list and puts the site's own name for it in the
+prompt. An id that is not on the list is dropped, so the field can never carry
+text of the visitor's own into the prompt.
+
+## Why the tools can do so little
 
 Anyone on the internet can type anything into the chat, including
 instructions aimed at the model. The safest answer to "what if someone talks
 the model into misusing a tool" is for there to be nothing worth misusing.
-Both tools only read data that is already public on the site, and the one
-visible effect, opening a case study, is something any visitor can do with a
-click. Nothing is written, sent, bought or deleted. The worst a successful
-prompt injection can do is open one of Agrim's own project pages.
+The tools only read data that is already public on the site, and what they do
+on screen is something any visitor can do with a click. Nothing is sent,
+bought, saved or deleted. The worst a successful prompt injection can do is
+move the visitor to another page of the site, or show them a draft they did
+not ask for.
+
+## The draft email
+
+The address, the greeting and every sentence of the draft are fixed in the
+code. The model supplies only what the visitor wants to talk about, and
+`emailTopic` accepts at most 90 characters of letters, numbers, spaces and a
+few marks. No links, no addresses, no line breaks, and nothing that means
+something in a `mailto:` address. The browser runs the same check again. The
+visitor can then change the text, and the link to their mail app is built from
+what they left in the box, encoded.
 
 ## Why the server builds the URL
 
@@ -99,22 +126,22 @@ at all: an unknown slug is rejected, and a known one can only turn into that
 project's page.
 
 The same reasoning shapes what the browser receives. The response is a
-stream of JSON events, one per line: `text`, `reset` and `action`. The
+stream of JSON events, one per line: `text`, `reset`, `action` and `how`. The
 model's words only travel inside a `text` event's string, so even if the
 model writes something that looks like an action event, it arrives as text
 and is shown as text.
 
+## How I got this
+
+An answer ends with one `how` event: the job, what was read, which tools ran
+and what they did, and the limit he works under. The server builds it from
+the calls it really ran, in fixed words. The model does not write any of it,
+and an answer that fails gets none.
+
 ## Logging
 
-Each tool call writes one line to the server log: the tool's name, the slug
-it was given, whether it was allowed or rejected, and the step number.
+Each tool call writes one line to the server log: the tool's name, the name it
+was given, whether it was allowed or rejected, and the step number. An
+email's topic is left out, because it can repeat what the visitor wrote.
 Visitor messages are never logged, and errors go through `logError`, which
 redacts the API key.
-
-## What did not change
-
-The rate limit, the 500-character message cap, the six-turn history window,
-`max_tokens`, every existing system prompt rule, and the API key staying on
-the server. The system prompt gained one line: use tools only to look up or
-open a listed project, and never claim to have opened something unless the
-tool returned it.

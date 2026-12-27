@@ -12,15 +12,20 @@ content are my own.
 - **Next.js** (App Router) and **React**
 - **TypeScript**
 - **Tailwind CSS v4**
-- A streaming **AI assistant** ("Ask about Agrim") backed by the Anthropic API,
-  grounded in a local knowledge base (`src/lib/knowledge-base.md`)
-- A dark, warm-neutral design with one orange accent: Bricolage Grotesque
-  headings, large rounded cards, and Aris, a small cloud that flies from the
-  hero to the corner and opens the chat. Project cards grow into their case
-  studies, photo rows scroll sideways natively, and every animation has a
+- **Aris**, a streaming AI assistant backed by the Anthropic API, who answers
+  only from my notes (`src/lib/knowledge-base.md` and the project data)
+- A home page of 9 sections set in Archivo, with a wall of work. Viemo Capital
+  and four projects open from it over the whole screen. Where motion is allowed
+  and the window is tall enough, one push opens the first screen's own squares
+  onto the wall, and squares close and open between every two sections after it.
+  Everywhere else it is an ordinary page, and every animation has a
   `prefers-reduced-motion` path
+- Demos a visitor can try, running the real code of Decision Guard and
+  Pathfinder in the browser
 - Case study pages for every project (`/projects/[slug]`), generated from a
-  single data file (`src/lib/projects.ts`) that also feeds the AI assistant
+  single data file (`src/lib/projects.ts`) that also feeds the AI assistant.
+  Nothing in them is folded away, and MetaPlay's has "What broke, and how I
+  fixed it" to try
 - Deployed on **Vercel**
 
 ## Running it locally
@@ -57,5 +62,5 @@ public/          Images and the resume PDF
 - Security headers (CSP, HSTS, X-Frame-Options, and others) are configured in
   `next.config.ts`.
 - Images are optimised and served through the Next.js image pipeline.
-- `/api/chat` streams responses from Claude and answers only from the knowledge
-  base, with a small in-memory rate limit.
+- `/api/chat` streams responses from Claude and answers only from my notes, with
+  a small in-memory rate limit.

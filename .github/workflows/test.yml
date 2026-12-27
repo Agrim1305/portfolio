@@ -16,6 +16,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The end-to-end tests in three parts: these machines have no graphics card,
+    # so the pages that draw are slow on them.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,4 +40,4 @@ jobs:
       - run: npm run build
       # Both Playwright projects, desktop and mobile, run on Chromium.
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test --shard=${{ matrix.part }}/3

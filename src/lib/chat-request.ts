@@ -1,6 +1,8 @@
 /* What /api/chat accepts (see app/api/chat/route.ts): who may post, how much,
    and what a valid request holds. */
 
+import { sections, type Section } from "./sections.ts";
+
 const SITE_ORIGIN = "https://agrimsharma.com";
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGE_LENGTH = 500;
@@ -47,9 +49,17 @@ const isChatMessage = (m: unknown): m is ChatMessage => {
   return (role === "user" || role === "assistant") && typeof content === "string";
 };
 
-/* The question and the history to send with it, or why the request is invalid. */
-export function parseChat(raw: string): { message: string; history: ChatMessage[] } | { error: string } {
-  let body: { message?: unknown; history?: unknown } | null;
+export type Chat = {
+  message: string;
+  history: ChatMessage[];
+  /** The section the visitor is on, from the site's own list. */
+  section?: Section;
+};
+
+/* The question and what to send with it, or why the request is invalid. A
+   section that isn't one of ours is dropped: case study pages have none. */
+export function parseChat(raw: string): Chat | { error: string } {
+  let body: { message?: unknown; history?: unknown; section?: unknown } | null;
   try {
     body = JSON.parse(raw);
   } catch {
@@ -63,7 +73,8 @@ export function parseChat(raw: string): { message: string; history: ChatMessage[
 
   const items = (Array.isArray(body.history) ? body.history : []).filter(isChatMessage);
   if (items.some((m) => m.content.length > MAX_HISTORY_ITEM_LENGTH)) return { error: "History is too long." };
-  return { message, history: answeredTurns(items) };
+  const section = sections.find((s) => s.id === body.section);
+  return { message, history: answeredTurns(items), ...(section && { section }) };
 }
 
 /* The latest questions that got an answer, oldest first, so the history
