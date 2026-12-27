@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import gsap from "gsap";
 import { isPlainClick } from "@/components/frame/page-cover";
 import { rooms, sectionFor } from "@/lib/sections";
+import { smoothWheel } from "@/lib/smooth-wheel";
 import { focusOn, ROOM_EVENT, setRoom } from "@/lib/step-scroll";
 
 const isRoom = (id: string) => rooms.some((r) => r.id === id);
@@ -88,6 +89,8 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
       el.style.clipPath = "";
     };
   }, [open]);
+
+  useEffect(() => (open ? smoothWheel(pane.current!) : undefined), [open]);
 
   function leave() {
     setRoom(null);

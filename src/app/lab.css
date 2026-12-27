@@ -1,0 +1,704 @@
+/* "What broke, and how I fixed it" (engineering.tsx) and the window it opens
+   (checks-window.tsx), in MetaPlay's case study. */
+/* ---- What broke, and how I fixed it ---- */
+.lab .page-body {
+  display: grid;
+  grid-template: auto auto minmax(150px, 1fr) auto auto / minmax(0, 1fr) auto;
+  gap: 0 40px;
+  max-width: 1640px;
+  min-height: calc(100svh - 220px);
+  margin-inline: auto;
+}
+/* Fixed: the page turns, from the button outwards. */
+.lab {
+  position: relative;
+  isolation: isolate;
+  width: calc(100% - 2 * clamp(12px, 3vw, 48px));
+  margin: 40px auto 96px;
+  border-radius: 36px;
+  background: #ebeff6;
+  color: #1d2b49;
+  overflow: hidden;
+}
+.lab-light {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: #e6f0ee;
+  clip-path: circle(0 at var(--x, 70%) var(--y, 80%));
+  transition: clip-path 0.7s cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+.lab-light[data-on] {
+  clip-path: circle(150% at var(--x, 70%) var(--y, 80%));
+}
+.lab :is(h2, h3) {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  font-size: clamp(38px, 4.4vw, 76px);
+}
+.lab-intro {
+  margin-top: 10px;
+  color: #46546f;
+  font-size: clamp(17px, 1.25vw, 21px);
+  line-height: 1.45;
+}
+.lab-tabs {
+  grid-area: 1 / 2 / 3;
+  display: flex;
+  align-self: end;
+  gap: clamp(14px, 1.9vw, 34px);
+}
+.lab-tabs button {
+  position: relative;
+  min-height: 48px;
+  color: #5a6884;
+  font-size: clamp(17px, 1.35vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lab-tabs button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: #24365a;
+  scale: 0 1;
+  transform-origin: 0 50%;
+  transition: scale 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lab-tabs [aria-pressed="true"] {
+  color: #1d2b49;
+}
+.lab-tabs [aria-pressed="true"]::after {
+  scale: 1;
+}
+.lab-picture {
+  position: relative;
+  grid-column: 1 / -1;
+  min-height: 0;
+  overflow: hidden;
+}
+.lab-picture canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lab-picture span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lab-picture button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #6a7891;
+}
+.lab-picture button:hover {
+  color: #24365a;
+}
+.lab-picture button svg {
+  width: 15px;
+  fill: currentColor;
+}
+.lab-answer b {
+  display: block;
+  color: #9a4a35;
+  font-size: clamp(44px, 5.6vw, 100px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.lab-answer[data-fixed] b {
+  color: #2a6b61;
+}
+.lab-answer p {
+  max-width: 34em;
+  min-height: 2.84em;
+  margin-top: 12px;
+  color: #38455f;
+  font-size: clamp(18px, 1.45vw, 23px);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab-answer > * {
+    animation: answer-in 0.32s var(--soft-out);
+  }
+  @keyframes answer-in {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+}
+.lab-fix {
+  display: grid;
+  align-content: end;
+  justify-items: end;
+  gap: 14px;
+  text-align: right;
+}
+.lab-fix button {
+  min-height: 64px;
+  padding: 0 38px;
+  border-radius: 40px;
+  background: #24365a;
+  color: #fff;
+  font-size: clamp(20px, 1.5vw, 24px);
+  font-weight: 680;
+  white-space: nowrap;
+  transition: scale 0.14s;
+}
+.lab-fix button:hover {
+  background: #314875;
+}
+.lab-fix button:active {
+  scale: 0.97;
+}
+.lab-fix p {
+  max-width: 21em;
+  color: #46546f;
+  font-size: 16.5px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.lab-fix [data-habit] {
+  color: #1d2b49;
+  font-weight: 640;
+}
+.lab-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 14px;
+}
+.lab-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 16.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (width > 920px) {
+  .lab {
+    padding: 104px clamp(24px, 5vw, 88px) 84px;
+  }
+  .lab .page-body {
+    height: 100%;
+    min-height: 0;
+  }
+}
+@media (width > 920px) and (height <= 760px) {
+  .lab {
+    padding-block: 84px 72px;
+  }
+  .lab :is(h2, h3) {
+    font-size: 40px;
+  }
+  .lab-intro {
+    margin-top: 4px;
+    font-size: 16.5px;
+  }
+  .lab-answer b {
+    font-size: 52px;
+  }
+  .lab-answer p {
+    margin-top: 6px;
+    font-size: 17.5px;
+  }
+  .lab-fix button {
+    min-height: 54px;
+  }
+  .lab-links {
+    margin-top: 4px;
+  }
+}
+@media (width <= 920px) {
+  .lab {
+    padding: 84px 20px 88px;
+  }
+  .lab .page-body {
+    grid-template: auto auto auto minmax(180px, 1fr) auto auto auto / minmax(0, 1fr);
+    min-height: calc(100svh - 172px);
+  }
+  .lab .page-body > * {
+    grid-column: 1;
+  }
+  .lab :is(h2, h3) {
+    font-size: clamp(35px, 10.4vw, 60px);
+  }
+  .lab-intro {
+    margin-top: 8px;
+    font-size: 17px;
+  }
+  .lab-tabs {
+    grid-row: auto;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .lab-tabs button {
+    min-height: 46px;
+    font-size: clamp(14.5px, 4.3vw, 20px);
+  }
+  /* Above the drawing here: the labels fill the corner below. */
+  .lab-picture button {
+    top: 0;
+    bottom: auto;
+  }
+  .lab-answer b {
+    font-size: clamp(33px, 9.4vw, 60px);
+  }
+  .lab-answer p {
+    min-height: 5.7em;
+    margin-top: 8px;
+    font-size: 17px;
+  }
+  .lab-fix {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 16px;
+    margin-top: 14px;
+    text-align: left;
+  }
+  .lab-fix button {
+    min-height: 54px;
+    padding: 0 24px;
+    font-size: 18.5px;
+  }
+  .lab-fix p {
+    min-height: 2.8em;
+    align-content: center;
+    font-size: 15px;
+  }
+  .lab-links {
+    gap: 0 20px;
+    margin-top: 6px;
+  }
+  .lab-links :is(a, button) {
+    font-size: 15.5px;
+  }
+}
+@media (width <= 920px) and (height <= 720px) {
+  .lab {
+    padding-top: 76px;
+  }
+  .lab .page-body {
+    grid-template-rows: auto auto auto minmax(124px, 1fr) auto auto auto;
+  }
+  .lab-intro {
+    margin-top: 4px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .lab-tabs {
+    margin-top: 2px;
+  }
+  .lab-answer p {
+    font-size: 16px;
+  }
+}
+
+/* ---- The "Security, AI and data" window ---- */
+.sheet.checks-window {
+  background: var(--ground);
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.46;
+}
+.checks-window :focus-visible {
+  outline-color: var(--point-soft);
+}
+.checks-window-in {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 4vh, 44px) max(clamp(18px, 4vw, 64px), (100% - 1272px) / 2) 60px;
+}
+.checks-window header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.checks-window h2 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(30px, 3.6vw, 56px);
+  white-space: nowrap;
+}
+.checks-window .pill {
+  min-height: 48px;
+  background: var(--raised);
+  color: #fff;
+}
+.checks-window p {
+  max-width: 62ch;
+}
+.checks-window-in > p {
+  max-width: none;
+  margin-bottom: 14px;
+  color: var(--soft);
+}
+.checks-window .checks-window-in > p a {
+  display: inline;
+}
+.checks-window p a {
+  color: #fff;
+  font-weight: 640;
+  text-decoration: underline var(--point) 2px;
+  text-underline-offset: 4px;
+}
+.check-tabs {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: clamp(16px, 2.6vh, 28px);
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--card);
+}
+.check-tabs button {
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 7px;
+  color: var(--soft);
+  font-size: 17.5px;
+  font-weight: 640;
+}
+.check-tabs [aria-pressed="true"] {
+  background: var(--text);
+  color: var(--ground);
+}
+.check-rows {
+  display: grid;
+  grid-template: repeat(var(--rows), min-content) 1fr / minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 3px clamp(18px, 2vw, 34px);
+}
+.check-rows li {
+  display: contents;
+}
+.check-rows li > button {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  grid-column: 1;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px 0 12px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: clamp(16px, 1.15vw, 19px);
+  font-weight: 560;
+  text-align: left;
+}
+.check-rows li > button:not([aria-expanded="true"]):hover {
+  background: var(--card);
+}
+.check-rows li > [aria-expanded="true"] {
+  background: var(--text);
+  color: var(--ground);
+}
+.check-rows em {
+  color: var(--faint);
+  font-size: 15px;
+  font-style: normal;
+}
+.check-rows [data-status] {
+  --dot: #46c583;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #a9d8bf;
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+.check-rows [data-status]::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--dot);
+  border-radius: 50%;
+  background: var(--dot);
+}
+.check-rows [data-status="Built in"] {
+  --dot: var(--soft);
+  color: var(--soft);
+}
+.check-rows [data-status="Partly"] {
+  --dot: var(--point);
+  color: #f3cfa4;
+}
+.check-rows [data-status="Partly"]::before {
+  background: none;
+}
+.check-rows [aria-expanded="true"] :is(em, i) {
+  color: var(--edge);
+}
+.check-detail {
+  grid-area: 1 / 2 / -1;
+  padding: clamp(20px, 2.1vw, 36px);
+  border-radius: 14px;
+  background: var(--card);
+}
+.checks-window h3 {
+  font-size: clamp(26px, 2.4vw, 42px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.check-owasp {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 15.5px;
+}
+.check-detail dt {
+  margin-top: 14px;
+  color: var(--soft);
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.check-detail dd {
+  max-width: 36em;
+  margin-top: 3px;
+  font-size: clamp(17px, 1.2vw, 20px);
+}
+.check-detail > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  color: var(--point-soft);
+  font-weight: 640;
+}
+.check-detail > a:hover {
+  color: #fff;
+}
+.check-detail > a svg {
+  width: 18px;
+}
+.checks-window small {
+  display: block;
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 14.8px;
+}
+.checks-window pre {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--text);
+  font: 500 14px/1.6 var(--font-jetbrains), monospace;
+  overflow-x: auto;
+}
+.check-demo {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.check-demo pre {
+  margin-block: 12px;
+}
+.check-demo [role="status"] {
+  min-height: 2.9em;
+  margin-top: 12px;
+}
+.check-buttons,
+.check-demo .check-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.check-buttons button {
+  min-height: 46px;
+  padding: 0 17px;
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 16px;
+  font-weight: 620;
+}
+.check-buttons button:hover {
+  background: var(--edge);
+}
+.check-buttons [aria-pressed="true"] {
+  background: var(--point);
+  color: #1f0e05;
+}
+.check-race {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 8px 10px;
+  margin-top: 14px;
+}
+.check-race span {
+  display: flex;
+  gap: 3px;
+}
+.check-race i {
+  flex: 1;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--raised);
+  transition: background-color 0.15s;
+}
+.check-race [data-in="2"] i {
+  background: #ff6b5e;
+}
+.check-race [data-in="1"] i:first-child {
+  background: #46c583;
+}
+.check-data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(18px, 2vw, 34px);
+}
+.check-data > * {
+  padding: clamp(20px, 2.1vw, 36px);
+  border-radius: 14px;
+  background: var(--card);
+}
+/* The line above has letters that hang below it. */
+.check-data h3 {
+  line-height: 1.24;
+}
+.check-data mark {
+  --hl: #8a3a12;
+  padding-block: 0;
+}
+.check-data h4 {
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 640;
+}
+.check-data div > p {
+  margin-top: 8px;
+  color: var(--soft);
+}
+.check-data figcaption {
+  font-size: 20px;
+  font-weight: 660;
+}
+.check-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+  color: var(--soft);
+  font-size: 15.5px;
+}
+.check-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--faint);
+}
+.check-key [data-clicks] {
+  margin-left: 12px;
+  background: var(--point);
+}
+.check-data dl > div {
+  padding-block: 12px;
+  border-top: 1px solid var(--raised);
+}
+.check-data dt {
+  font-weight: 600;
+}
+.check-data dd {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15.5px;
+  font-weight: 660;
+}
+.check-data dd i {
+  min-width: 2px;
+  height: 13px;
+  border-radius: 0 4px 4px 0;
+  background: var(--faint);
+}
+.check-data dd[data-clicks] i {
+  background: var(--point);
+}
+@media (width > 920px) and (height <= 760px) {
+  .check-rows li > button {
+    min-height: 38px;
+    font-size: 15.5px;
+  }
+  .check-detail {
+    padding: 18px 24px;
+  }
+  .check-detail dd {
+    font-size: 16.5px;
+  }
+}
+@media (width <= 920px) {
+  .check-tabs {
+    width: 100%;
+  }
+  .check-tabs button {
+    flex: 1;
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  .check-rows {
+    display: block;
+  }
+  .check-rows li {
+    display: block;
+    border-top: 1px solid var(--raised);
+  }
+  .check-rows li > button {
+    grid-template-columns: 24px 1fr auto;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 6px;
+    font-size: 17px;
+  }
+  .check-rows li > [aria-expanded="true"] {
+    background: none;
+    color: #fff;
+  }
+  .check-rows li > [aria-expanded="true"] [data-status] {
+    color: var(--text);
+  }
+  .check-rows li > [aria-expanded="true"] em {
+    color: var(--point);
+  }
+  .check-detail {
+    margin: 2px 0 16px;
+    padding: 4px 18px 12px;
+  }
+  .check-detail h3 {
+    display: none;
+  }
+  .check-data {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .checks-window pre {
+    font-size: 12.5px;
+  }
+}

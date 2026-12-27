@@ -62,7 +62,6 @@ uniform float dim;
 uniform float round_;
 uniform float open;
 uniform vec3 rim;
-uniform vec3 band;
 varying vec2 p;
 varying vec3 ray;
 float box(vec2 q, vec2 h, float r){ vec2 d = abs(q) - h + r; return length(max(d,0.)) + min(max(d.x,d.y),0.) - r; }
@@ -70,7 +69,6 @@ float cut(float d){ float w = fwidth(d); return 1. - smoothstep(-w, w, d); }
 void main(){
   // Round the far side of the wall.
   if (ray.z <= 0.) discard;
-  if (mode < .5) { gl_FragColor = vec4(band, 1.) * open; return; }
   if (mode > 1.5) {
     vec2 h = size.zw;
     vec4 c = texture2D(pic, vec2(.5) + p / (h*2.) * vec2(1.,-1.));
@@ -103,7 +101,7 @@ void main(){
 type Slot = { back: WebGLTexture; front: WebGLTexture; painted: number };
 const COLUMNS = 28;
 
-export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { rim: number[]; band: number[] }) {
+export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { rim: number[] }) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl || !gl.getExtension("OES_standard_derivatives")) return null;
   const program = gl.createProgram()!;
@@ -227,20 +225,14 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
       gl.clear(gl.COLOR_BUFFER_BIT);
       set("eye", 0, 0, eye);
       set("lens", flat.x, flat.y, flat.shift * (1 - near), 1);
-      set("open", Math.min(1, open * 1.4));
+      // Solid before the wall behind them shows.
+      set("open", Math.max(0, Math.min(1, open * 5 - 0.5)));
       set("rim", ...(colours.rim as [number, number, number]));
-      set("band", ...(colours.band as [number, number, number]));
       set("round_", w > 1 ? 0.12 : 0.11);
       const first = Math.round(q);
       const seen = [...Array(5).keys()].map((i) => i - 2 + first).filter((i) => i >= 0 && i < panes.length);
       seen.sort((a, b) => Math.abs(b - q) - Math.abs(a - q));
       const step = w + gap();
-      for (let i = first - 3; i <= first + 3; i++) {
-        set("mode", 0);
-        set("size", step + 0.004, h + 0.42, 0, 0);
-        set("wall", BEND, (i - q) * step);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, (COLUMNS + 1) * 2);
-      }
       for (const i of seen) {
         const s = slots[i];
         const pane = panes[i];

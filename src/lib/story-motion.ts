@@ -11,10 +11,9 @@ export function storyMotion(pane: HTMLElement) {
   media.add("(prefers-reduced-motion: no-preference)", () => {
     const q = gsap.utils.selector(pane);
     const on = (trigger: Element, start: string, end: string) => ({ trigger, scroller: pane, start, end, scrub: 0.5 });
-    const wide = window.innerWidth > 920;
 
     // The cover: its words arrive as the window opens, and drift as it goes.
-    gsap.from(q(".story-cover .story-wrap > *"), {
+    gsap.from(q(".story-intro > *, .story-cover figure, .story-cover dl"), {
       opacity: 0,
       y: 60,
       filter: "blur(12px)",
@@ -32,38 +31,19 @@ export function storyMotion(pane: HTMLElement) {
       gsap.fromTo(line.children, { opacity: 0.16 }, { opacity: 1, stagger: 0.12, ease: "none", scrollTrigger: on(line, "top 82%", "bottom 48%") });
     }
 
-    // Pictures open out from their middle until they fill their place, and
-    // the picture itself settles inside.
-    for (const figure of q("figure:not(.story-chart)")) {
-      const picture = figure.querySelector("img");
-      if (!picture) continue;
-      const big = !figure.closest(".story-pictures");
-      gsap.fromTo(
-        picture,
-        { clipPath: `inset(${big ? "16% 24%" : "10% 14%"} round 60px)`, scale: big ? 1.16 : 1.1 },
-        { clipPath: "inset(0% 0% round 28px)", scale: 1, ease: "none", scrollTrigger: on(figure, "top 96%", big ? "top 24%" : "top 45%") },
-      );
-      const caption = figure.querySelector("figcaption");
-      if (caption) gsap.from(caption, { opacity: 0, y: 16, scrollTrigger: on(figure, "bottom 100%", "bottom 86%") });
-    }
+    // The rest comes up a little as it is reached, and settles.
+    const rise = (el: Element, from: gsap.TweenVars = {}) =>
+      gsap.from(el, { opacity: 0, y: 56, ease: "power2.out", ...from, scrollTrigger: on(el, "top 98%", "top 74%") });
+    for (const el of q(".story-row > :is(h2, h3), .story-detail, .story-notes > li, .story-dive > *, .story-stack, .story-foot, .story-facts > div")) rise(el);
+    for (const el of q(".lab")) rise(el, { y: 120, scale: 0.92 });
+    for (const el of q(".story-pictures figure")) rise(el, { scale: 0.9 });
 
-    // The task grows from a card to the whole width, in the story's colour.
-    const task = q('[data-part="Task"]')[0];
-    if (task) {
-      gsap.fromTo(
-        task,
-        { "--open": 0 },
-        { "--open": 1, ease: "none", scrollTrigger: on(task, "top 88%", "top 22%") },
-      );
-    }
-
-    // Each step comes in from its own side, over a line that draws itself.
+    // Each step draws its line, then says its piece.
     for (const step of q(".story-steps > li")) {
       gsap
-        .timeline({ scrollTrigger: on(step, "top 94%", "top 58%") })
+        .timeline({ scrollTrigger: on(step, "top 94%", "top 60%") })
         .fromTo(step, { "--line": 0 }, { "--line": 1, ease: "none" }, 0)
-        .from(step.children[0], { opacity: 0, x: wide ? -70 : 0, y: wide ? 0 : 34, ease: "power2.out" }, 0)
-        .from([...step.children].slice(1), { opacity: 0, x: wide ? 70 : 0, y: wide ? 0 : 34, stagger: 0.12, ease: "power2.out" }, 0.1);
+        .from(step.querySelectorAll(":scope > :not(.story-detail)"), { opacity: 0, y: 40, stagger: 0.12, ease: "power2.out" }, 0.05);
     }
     const flow = q(".story-flow")[0];
     if (flow) {
@@ -87,11 +67,11 @@ export function storyMotion(pane: HTMLElement) {
         .from(chart.querySelector("[data-area]"), { opacity: 0, ease: "none" }, 0.35);
     }
 
-    // The result rises in its curve, and its numbers grow into place.
+    // The result opens from a card to the whole width, and its numbers grow.
     const result = q(".story-result")[0];
     if (result) {
-      gsap.fromTo(result, { "--curve": "180px" }, { "--curve": wide ? "60px" : "34px", ease: "none", scrollTrigger: on(result, "top 100%", "top 30%") });
-      const numbers = result.querySelectorAll(".story-numbers > div, .story-label, .story-lesson, .story-lesson + p");
+      gsap.fromTo(result, { "--in": 1 }, { "--in": 0, ease: "none", scrollTrigger: on(result, "top 100%", "top 40%") });
+      const numbers = result.querySelectorAll(".story-numbers > div, .story-label, .story-lesson");
       for (const number of numbers) {
         gsap.from(number, { opacity: 0, y: 50, scale: 0.86, transformOrigin: "0% 100%", scrollTrigger: on(number, "top 100%", "top 72%") });
       }
@@ -104,11 +84,9 @@ export function storyMotion(pane: HTMLElement) {
   sizes.observe(pane);
   if (pane.firstElementChild) sizes.observe(pane.firstElementChild);
   pane.addEventListener("load", settle, true);
-  pane.addEventListener("toggle", settle, true);
   return () => {
     sizes.disconnect();
     pane.removeEventListener("load", settle, true);
-    pane.removeEventListener("toggle", settle, true);
     media.revert();
   };
 }

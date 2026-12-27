@@ -10,6 +10,7 @@ import { isStory, Out, PARTS, StoryOf, storyLinks, storyTitle } from "@/componen
 import { caseStudyPath, projects } from "@/lib/projects";
 import { ROLE_STORY, sectionFor } from "@/lib/sections";
 import { StoryGuide } from "@/components/story-guide";
+import { smoothWheel } from "@/lib/smooth-wheel";
 import { storyMotion } from "@/lib/story-motion";
 
 const addressOf = (id: string) => (projects.some((p) => p.slug === id) ? caseStudyPath(id) : `#story-${id}`);
@@ -96,7 +97,12 @@ export function StoryWindow() {
   useLayoutEffect(() => {
     if (!open || !pane.current) return;
     pane.current.scrollTo({ top: 0, behavior: "instant" });
-    return storyMotion(pane.current);
+    const unmove = storyMotion(pane.current);
+    const unwheel = smoothWheel(pane.current);
+    return () => {
+      unmove();
+      unwheel();
+    };
   }, [open, shown]);
 
   useLayoutEffect(() => {

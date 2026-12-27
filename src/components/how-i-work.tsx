@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { HeroCells } from "@/components/frame/hero-cells";
 import { Out } from "@/components/story";
 import { METAPLAY } from "@/lib/engineering";
 import { sections } from "@/lib/sections";
@@ -132,6 +133,7 @@ export function HowIWork() {
   const at = id === "how" ? panel : undefined;
   return (
     <section id="how" aria-labelledby="how-title" className="page" style={{ background, color: ink }}>
+      <HeroCells calm />
       <div className="page-scroll">
         <div className="how-head">
           <h2 id="how-title">How I work</h2>

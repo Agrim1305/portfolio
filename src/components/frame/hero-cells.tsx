@@ -1,25 +1,17 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { dijkstra, hills, mix, seeded, smooth } from "@/lib/cells";
+import { CELL, dijkstra, GROUND, mix, RAMP, seeded, smooth, terrain } from "@/lib/cells";
 
 /* The first screen's background: Dijkstra's search spreading over uneven
    ground, reaching the cheap cells first. It runs once, in under five
    seconds, and then rests, so it needs no pause button. The pointer lights the
-   cells it passes, a click starts a new search from there, and so does Work's
-   window as it opens or shuts. It draws only while something changes, never
+   cells it passes, a click starts a new search from there, and so do the squares as
+   they open on Work, which lies under them, or close over it.
+   Other sections have it too (`calm`): a new search as each one arrives, and
+   quieter, as their words are everywhere. Only the one on screen draws. It draws only while something changes, never
    during the opening, and holds one finished frame under reduced motion. */
 
-const CELL = 24;
-const GROUND = [23, 25, 29];
-const RAMP = [
-  [27, 29, 34],
-  [33, 35, 40],
-  [43, 45, 52],
-  [57, 59, 67],
-  [84, 87, 96],
-  [255, 125, 57],
-];
 // How long one search takes to cross, and to settle after that.
 const CROSS_MS = 4200;
 const DONE_MS = 4900;
@@ -27,7 +19,7 @@ const FRAME_MS = 32;
 // How long a cell stays lit after the pointer has gone.
 const GLOW_MS = 900;
 
-function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
+function run(canvas: HTMLCanvasElement, hero: HTMLElement, calm: boolean) {
   const paint = canvas.getContext("2d");
   if (!paint) return;
   const root = document.documentElement;
@@ -39,7 +31,8 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
   let cost = new Float64Array();
   let distance = new Float64Array();
   let across = 1;
-  let searches = 0;
+  // Each section's wave sets off from somewhere else.
+  let searches = calm ? hero.id.length : 0;
   let elapsed = 0;
   let last = 0;
   let frame = 0;
@@ -47,6 +40,10 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
   let bare = 0;
   let glow = new Float64Array();
   let lit = 0;
+  // How far they are open: 0 to 1 as far as Work's name, to 2 all the way.
+  let portal = 0;
+  let depth = new Float64Array();
+  let deepest = 2;
 
   function search(from: [number, number], to: [number, number]) {
     distance = dijkstra(cost, columns, from[1] * columns + from[0]);
@@ -67,12 +64,30 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
     }
   }
 
+  /* How long each square waits to open: further from the middle, later, and
+     none quite in line, so the edge is ragged. The first stretch, to 1, is a
+     space the shape of the word. */
+  function shape() {
+    const a = width * (width > 920 ? 0.33 : 0.43);
+    const b = width > 920 ? Math.min(height * 0.25, width * 0.13) : width * 0.24;
+    depth = Float64Array.from({ length: cost.length }, (_, i) => {
+      const column = i % columns;
+      const x = Math.abs((column + 0.5) * CELL - width / 2) / a;
+      const y = Math.abs(((i - column) / columns + 0.5) * CELL - height / 2) / b;
+      return (x ** 3 + y ** 3) ** (1 / 3) + (seeded(i * 7919 + 11)() - 0.5) * 0.3;
+    });
+    deepest = depth.reduce((most, d) => Math.max(most, d), 0);
+  }
+
   function draw(ms: number) {
     paint!.fillStyle = "#0b0c0f";
     paint!.fillRect(0, 0, width, height);
     const front = (ms / CROSS_MS) * across;
     // Once the words have scrolled away it is the same all over.
     const now = performance.now();
+    // Past the word they go faster and faster, as they have further to go.
+    const wave = 0.42 + Math.max(0, portal - 1) * 0.5;
+    const reach = portal <= 1 ? portal * (1 + wave * 0.35) : 1 + 0.147 + (deepest + wave - 1.147) * (portal - 1) ** 1.35;
     for (let i = 0; i < cost.length; i++) {
       const column = i % columns;
       const row = (i - column) / columns;
@@ -80,7 +95,9 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
       const quiet = width > 920 ? 0.2 + 0.8 * smooth(((column / columns) * 0.7 + (row / rows) * 0.5 - 0.46) / 0.46) : 0.2 + 0.6 * smooth((row / rows - 0.72) / 0.22);
       // Quieter still behind the words, in the middle, until they have gone.
       const middle = width > 920 ? 1 - 0.62 * (1 - smooth((Math.hypot((column / columns - 0.5) / 0.34, (row / rows - 0.5) / 0.36) - 0.72) / 0.5)) : 1;
-      const strength = quiet * middle + (0.72 - quiet * middle) * bare;
+      const strength = calm
+        ? 0.24 + 0.5 * smooth((Math.hypot((column / columns - 0.5) / 0.5, (row / rows - 0.5) / 0.5) - 0.78) / 0.5)
+        : quiet * middle + (0.72 - quiet * middle) * bare;
       let colour = mix(GROUND, RAMP[0], Math.min(1, cost[i] / 8));
       let alpha = 0.55;
       if (distance[i] <= front) {
@@ -93,7 +110,21 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
       }
       const warm = glow[i] > now ? ((glow[i] - now) / GLOW_MS) ** 1.6 : 0;
       if (warm) colour = mix(colour, RAMP[5], warm * 0.72);
-      paint!.globalAlpha = Math.max(strength * alpha, warm * 0.85);
+      // A square that is opening glows, shrinks and is gone.
+      const going = portal ? Math.min(1, (reach - depth[i]) / wave) : 0;
+      if (going > 0) {
+        paint!.clearRect(column * CELL, row * CELL, CELL, CELL);
+        if (going >= 1) continue;
+        const size = (CELL - 3) * (1 - going) ** 0.7;
+        const at = (CELL - 3 - size) / 2;
+        paint!.globalAlpha = 1;
+        paint!.fillStyle = `rgb(${mix(colour, RAMP[5], Math.min(1, going * 3.2)).join()})`;
+        paint!.beginPath();
+        paint!.roundRect(column * CELL + at, row * CELL + at, size, size, Math.min(4, size / 3));
+        paint!.fill();
+        continue;
+      }
+      paint!.globalAlpha = Math.max(strength * alpha, warm * (calm ? 0.5 : 0.85));
       paint!.fillStyle = `rgb(${colour.join()})`;
       paint!.beginPath();
       paint!.roundRect(column * CELL, row * CELL, CELL - 3, CELL - 3, 4);
@@ -102,17 +133,30 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
     paint!.globalAlpha = 1;
   }
 
-  const moving = () => visible && !still.matches && !("boot" in root.dataset) && !document.hidden;
+  const here = () => !calm || (hero.hasAttribute("data-in") && root.dataset.at === hero.id);
+  const moving = () => visible && here() && !still.matches && !("boot" in root.dataset) && !document.hidden;
+  /* Where the scroll has brought it (see step-scroll.ts). */
+  function read() {
+    const is = Number(hero.style.getPropertyValue("--bare")) || 0;
+    const wide = Number(hero.style.getPropertyValue("--portal")) || 0;
+    const moved = is !== bare || wide !== portal;
+    // The words have gone: the search starts again, out of the middle.
+    if (is >= 0.7 && bare < 0.7) search([columns >> 1, rows >> 1], [0, 0]);
+    bare = is;
+    portal = wide;
+    return moved;
+  }
+  const onPortal = () => {
+    if (columns && read()) draw(elapsed);
+  };
+  hero.addEventListener("portal", onPortal);
   function tick(now: number) {
     frame = 0;
     if (!moving()) return;
     if (now - last > FRAME_MS) {
-      const is = Number(hero.style.getPropertyValue("--bare")) || 0;
-      // The words have gone: the search starts again, out of the middle.
-      if (is >= 0.7 && bare < 0.7) search([columns >> 1, rows >> 1], [0, 0]);
-      const changed = elapsed < DONE_MS || is !== bare || lit > now - 60;
+      const moved = read();
+      const changed = elapsed < DONE_MS || moved || lit > now - 60;
       elapsed = Math.min(DONE_MS, elapsed + Math.min(80, now - last));
-      bare = is;
       last = now;
       if (changed) draw(elapsed);
     }
@@ -128,20 +172,16 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
     if (canvas.clientWidth === width && canvas.clientHeight === height) return;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    const density = Math.min(2, window.devicePixelRatio || 1);
+    const density = Math.min(calm ? 1.5 : 2, window.devicePixelRatio || 1);
     canvas.width = width * density;
     canvas.height = height * density;
     paint!.scale(density, density);
     columns = Math.ceil(width / CELL);
     rows = Math.ceil(height / CELL);
     if (!columns || !rows) return;
-    cost = Float64Array.from({ length: columns * rows }, (_, i) => {
-      const x = i % columns;
-      const y = (i - x) / columns;
-      const ground = hills(x * 0.17, y * 0.17, 5) * 0.7 + hills(x * 0.42, y * 0.42, 8) * 0.3;
-      return 0.5 + Math.max(0, ground - 0.34) ** 1.5 * 26;
-    });
+    cost = terrain(columns, rows);
     glow = new Float64Array(cost.length);
+    shape();
     searchAgain();
     // Reduced motion gets the finished search; everyone else watches it run.
     draw(still.matches ? DONE_MS : 0);
@@ -156,11 +196,18 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
   seen.observe(canvas);
   // The opening ends by taking its mark off the page.
   const opening = new MutationObserver(wake);
-  opening.observe(root, { attributeFilter: ["data-boot"] });
+  opening.observe(root, { attributeFilter: calm ? ["data-boot", "data-at"] : ["data-boot"] });
+  const arriving = new MutationObserver((marks) => {
+    // Only as it comes: the mark is made again on every scroll.
+    if (!columns || marks[0].oldValue !== null) return;
+    searchAgain();
+    wake();
+  });
+  if (calm) arriving.observe(hero, { attributeFilter: ["data-in"], attributeOldValue: true });
   document.addEventListener("visibilitychange", wake);
 
   const onClick = (e: MouseEvent) => {
-    if (still.matches || (e.target as Element).closest("a, button, input, form, h1, p, #ask-card, #hero-cloud")) return;
+    if (still.matches || (e.target as Element).closest("a, button, input, form, h1, h2, h3, p, li, figure, label, #ask-card, #hero-cloud")) return;
     const box = canvas.getBoundingClientRect();
     const column = Math.floor((e.clientX - box.left) / CELL);
     const row = Math.floor((e.clientY - box.top) / CELL);
@@ -191,21 +238,23 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
     size.disconnect();
     seen.disconnect();
     opening.disconnect();
+    arriving.disconnect();
     document.removeEventListener("visibilitychange", wake);
+    hero.removeEventListener("portal", onPortal);
     hero.removeEventListener("click", onClick);
     hero.removeEventListener("pointermove", onMove);
   };
 }
 
-export function HeroCells() {
+export function HeroCells({ calm = false }: { calm?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const el = canvas.current;
     const hero = el?.closest<HTMLElement>("section");
     if (!el || !hero) return;
-    return run(el, hero);
-  }, []);
+    return run(el, hero, calm);
+  }, [calm]);
 
   return <canvas ref={canvas} aria-hidden className="hero-cells" />;
 }

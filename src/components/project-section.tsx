@@ -1,19 +1,12 @@
 import Image from "next/image";
 import { ClicksChart } from "@/components/clicks-chart";
 import { Demo } from "@/components/demo";
-import { Engineering } from "@/components/engineering";
 import { GithubIcon } from "@/components/social-links";
 import { marked, Out, shortTitle, THEMES } from "@/components/story";
 import { Typed } from "@/components/typed";
 import { caseStudyPath, type Growth, type Project, type ProjectMedia } from "@/lib/projects";
 import { sections } from "@/lib/sections";
 
-export const SCENES: Record<string, string> = {
-  "decision-guard": "/images/scenes/jira.svg",
-  metaplay: "/images/scenes/shelf.svg",
-  pathfinder: "/images/scenes/city.webp",
-  "adelaide-rising-stars": "/images/scenes/lines.svg",
-};
 // What a link is called here, where there is less room.
 const SHORT: Record<string, string> = { "Watch the demo": "Demo video", "Live demo": "Open the app" };
 
@@ -103,7 +96,7 @@ export function ProjectSection({ project }: { project: Project }) {
       }
     >
       {/* Hidden as well as unnamed: Safari reads out the words inside an SVG. */}
-      <Image src={SCENES[project.slug]} alt="" aria-hidden fill sizes="100vw" loading="eager" className="project-scene" />
+      <Image src={THEMES[project.slug].scene!} alt="" aria-hidden fill sizes="100vw" loading="eager" className="project-scene" />
       <div className="page-scroll" role="group" aria-labelledby={`${id}-title`}>
         <div className="project-in">
           <div className="project-text">
@@ -136,7 +129,6 @@ export function ProjectSection({ project }: { project: Project }) {
             )}
           </div>
         </div>
-        {project.slug === "metaplay" && <Engineering />}
       </div>
     </section>
   );

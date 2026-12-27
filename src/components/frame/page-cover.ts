@@ -2,23 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
-import { squares } from "@/lib/cells";
-import { rooms, sectionFor, type Section } from "@/lib/sections";
+import { portal } from "@/lib/cells";
+import { rooms, sectionFor } from "@/lib/sections";
 import { jumpTo } from "@/lib/step-scroll";
 
-/* The page change: the first screen's squares spread from what was pressed
-   until they fill the screen in the next section's colour; the page jumps
-   underneath; they leave in the same order. About 1.6 seconds. */
+/* The page change: the same squares that part two sections (see cells.ts).
+   They close over the page, it jumps underneath, and they open on the new
+   place. About two seconds. */
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-let pressed = { x: 0, y: 0 };
-if (typeof window !== "undefined") {
-  window.addEventListener("click", (e) => {
-    // A key press has no place of its own: the middle of what it pressed.
-    const box = e.target instanceof Element ? e.target.getBoundingClientRect() : null;
-    pressed = e.detail || !box ? { x: e.clientX, y: e.clientY } : { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-  }, { capture: true });
-}
 
 const play = (ms: number, draw: (t: number) => void) =>
   new Promise<void>((done) => {
@@ -33,7 +24,7 @@ const play = (ms: number, draw: (t: number) => void) =>
     requestAnimationFrame(tick);
   });
 
-async function cover(section: Section, jump: () => void | Promise<void>) {
+async function cover(jump: () => void | Promise<void>) {
   const root = document.documentElement;
   if ("cover" in root.dataset) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return jump();
@@ -45,12 +36,12 @@ async function cover(section: Section, jump: () => void | Promise<void>) {
   // Above an open <dialog>, which no z-index reaches.
   sheet.popover = "manual";
   sheet.showPopover?.();
-  const cells = squares(sheet, pressed, section.background);
+  const cells = portal(sheet);
   try {
-    await play(760, (t) => cells.draw(t));
+    await play(900, (t) => cells.draw(t / 2));
     await jump();
     await wait(60);
-    await play(780, (t) => cells.draw(t, true));
+    await play(1050, (t) => cells.draw(0.5 + t / 2));
   } finally {
     sheet.remove();
     delete root.dataset.cover;
@@ -77,7 +68,7 @@ export function useGoTo() {
     const section = sectionFor(id);
     if (!section) return;
     const hash = `#${id}`;
-    return cover(section, async () => {
+    return cover(async () => {
       // Closed before the page jumps: closing hands focus back, and Safari
       // scrolls to whatever gets it.
       if (before) flushSync(before);

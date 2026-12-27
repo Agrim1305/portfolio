@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { newWheelState, readWheel } from "./gesture.ts";
-import { squares } from "./cells.ts";
+import { portal } from "./cells.ts";
 import { ROLE_STORY, rooms, sectionFor, sections } from "./sections.ts";
 import { STEP_QUERY, STEP_SCROLL } from "./step-mode.ts";
 
 /* The home page is one long page, but it is not a loose one: a push of the
    wheel, a swipe or a key moves it exactly one step, to the next section or
-   the next panel of one, however hard the push. Only inside a section taller
+   the next panel of one, however hard the push. A light one only leans on it. Only inside a section taller
    than the screen does it scroll freely, and never out of it. Each section
    sits in a track (frame/track.tsx) and sticks to the screen while its track
    goes by. This file says how long each track is, how far along each change
@@ -59,10 +59,9 @@ const askForRoom = (id: string | null) => window.dispatchEvent(new CustomEvent(R
 
 /* ---- The page, measured ---- */
 
-type Way = "pill" | "squares" | undefined;
+type Way = "grand" | undefined;
 type Stop = {
   page: HTMLElement;
-  inner: HTMLElement;
   track: HTMLElement;
   row: HTMLElement | null;
   way: Way;
@@ -71,46 +70,50 @@ type Stop = {
   /** Where it has the screen to itself, and where its last word is on screen. */
   start: number;
   end: number;
-  /** How many panels it has, how many of them the scroll turns through, and
-      where the last one is. */
-  panels: number;
+  /** How many panels the scroll turns through, and where the last one is. */
   turns: number;
   done: number;
-  /** Where a hand has turned it to, when the scroll does not (Work, on a phone). */
-  swiped: number;
-  /** What it does before the next section begins to come: Work's window shuts. */
+  /** What it does before the next section begins to come: the squares close over Work. */
   tail: number;
 };
 let stops: Stop[] = [];
 let high = 0;
-let wide = 0;
-let finale: { canvas: HTMLCanvasElement; cells: ReturnType<typeof squares> } | null = null;
+// What parts every two sections, drawn over both of them.
+let gate: { canvas: HTMLCanvasElement; cells: ReturnType<typeof portal> } | null = null;
 // How far one turn of a section is, in screens.
 const TURN = 0.52;
 // How far the page scrolls while Work arrives, in screens. For the first of
-// them the first screen simply scrolls away; then the window opens.
-const PILL = 3.6;
-// And how far while it closes again, after the last of it.
-const SHUT = 1.9;
-/* Under a finger Work is turned sideways, not by the scroll. A mouse or a
-   trackpad scrolls through it, however narrow the window. */
+// them the first screen simply scrolls away; then its squares open.
+const OPENING = 3.2;
+// And how far while they close again, after the last of it.
+const CLOSING = 1.9;
+// Either is one push, and plays to its end by itself: seconds, on and back.
+const OPEN_FOR = [2.9, 2.1];
+const CLOSE_FOR = [2.7, 2.5];
+// Between any other two.
+const GATE_FOR = [1.9, 1.7];
+// Leaving a section takes a real push, in pixels of wheel: about three
+// notches or one proper swipe. More from the end of one that scrolls, where a
+// hand may still be reading. And under a finger, this much of the screen.
+const RESIST = 280;
+const RESIST_TALL = 460;
+const RESIST_TOUCH = 0.13;
+/* Under a finger a swipe sideways turns Work too, one window at a time. */
 export const sideways = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 function measure() {
   high = window.innerHeight;
-  wide = root().clientWidth;
   let from = 0;
   stops.forEach((s, i) => {
     const after = stops[i + 1];
     const tall = Math.max(high, s.page.offsetHeight);
-    s.turns = s.way === "pill" && sideways() ? 1 : s.panels;
-    s.tail = s.way === "pill" ? Math.round(SHUT * high) : 0;
-    s.lead = i ? Math.round((s.way === "pill" ? PILL : 1) * high) : 0;
+    s.tail = s.way === "grand" ? Math.round(CLOSING * high) : 0;
+    s.lead = i ? Math.round((s.way === "grand" ? OPENING : 1) * high) : 0;
     s.start = from;
     s.end = from + tall - high;
     // Whole pixels: the browser rests on nothing else, and a part of one left
     // over shows a line of the section before.
-    const next = after ? Math.round((after.way === "pill" ? PILL : 1) * high) : 0;
+    const next = after ? Math.round((after.way === "grand" ? OPENING : 1) * high) : 0;
     // The first screen has nothing to finish reading before it can move.
     s.done = Math.round(s.end + (s.turns - 1) * TURN * high);
     s.track.style.height = `${s.done - s.start + s.tail + next + high}px`;
@@ -118,11 +121,7 @@ function measure() {
     s.track.style.setProperty("--top", `${high - tall}px`);
     from = s.done + s.tail + next;
   });
-  if (finale) {
-    const corner = document.querySelector(".dock-corner")?.getBoundingClientRect();
-    const at = corner ? { x: corner.left + corner.width / 2, y: corner.top + corner.height / 2 } : { x: wide, y: high };
-    finale.cells = squares(finale.canvas, at, sections.at(-1)!.background);
-  }
+  if (gate) gate.cells = portal(gate.canvas);
 }
 
 /* ---- Every frame ---- */
@@ -134,7 +133,7 @@ let moved = 0;
 let pushed = 0;
 let touching = false;
 /* A move under way: along a curve, or after a wheel inside a tall section. */
-let tween: { from: number; to: number; at: number; ms: number; ease: (t: number) => number } | null = null;
+let tween: { from: number; to: number; at: number; ms: number; ease: (t: number) => number; portal?: boolean } | null = null;
 let glide: number | null = null;
 /* The end of the page the browser itself is scrolling to, for the End and Home
    keys. On a slow machine it can stop on the way, or never set off. */
@@ -175,16 +174,27 @@ function update() {
     return;
   }
   let at = 0;
+  let between = 0;
   stops.forEach((s, i) => {
     // 0 as it first shows, 1 once it has the screen.
     // A phone stops within a pixel of the place, not on it.
     const t = i ? clamp((1 - (s.start - y) / s.lead) * 1.002 - 0.001) : 1;
-    if (t >= (s.way === "squares" ? 0.9 : s.way === "pill" ? 0.75 : 0.5)) at = i;
-    // The colour first, then the words on it; and again on the next visit.
-    if (t >= (s.way === "squares" ? 0.93 : s.way ? 0.6 : 0.5)) s.page.dataset.in = "";
+    if (t >= (s.way ? 0.75 : 0.5)) at = i;
+    // The words come as the squares open on it; and again on the next visit.
+    if (t >= 0.6) s.page.dataset.in = "";
     else if (t <= 0) delete s.page.dataset.in;
-    if (i) arrive(s, stops[i - 1], t, s.tail ? clamp(((y - s.done) / s.tail) * 1.002 - 0.002) : 0);
+    if (!i) return;
+    if (s.way) return grand(s, stops[i - 1], t, clamp(((y - s.done) / s.tail) * 1.002 - 0.002));
+    // Covered in its place until the squares are shut, then under them.
+    s.page.toggleAttribute("data-waiting", t < 1);
+    s.page.style.clipPath = t < 0.5 ? NOTHING : "";
+    // Work's own squares are shut already: they only open.
+    if (t > 0 && t < 1) between = stops[i - 1].way ? 0.53 + t * 0.47 : t;
   });
+  if (gate && (between || !gate.canvas.hidden)) {
+    gate.canvas.hidden = !between;
+    gate.cells.draw(between);
+  }
   here = at;
   const s = stops[here];
   under = { id: s.page.id, panel: panelOf(s) };
@@ -195,10 +205,8 @@ function update() {
 const turnsAt = (s: Stop, y: number) => (s.turns > 1 ? clamp((y - s.end) / (TURN * high), 0, s.turns - 1) : 0);
 export function turned(id: string) {
   const s = stops.find((stop) => stop.page.id === id);
-  if (!s) return 0;
-  return byHand(s) ? s.swiped : turnsAt(s, window.scrollY);
+  return s ? turnsAt(s, window.scrollY) : 0;
 }
-const byHand = (s: Stop) => s.way === "pill" && s.turns === 1 && s.panels > 1;
 
 function panelOf(s: Stop) {
   if (s.turns > 1 && stepped()) {
@@ -212,92 +220,50 @@ function panelOf(s: Stop) {
     }
     return panel;
   }
-  return byHand(s) ? clamp(Math.round(s.swiped), 0, s.panels - 1) : 0;
+  return 0;
 }
 
 const NOTHING = "inset(50%)";
-/* How a section comes over the one before it. It rises as a card that
-   widens into the page, as the last one steps back into the dark. Work opens from a small window,
-   and the last section is uncovered square by square. */
-function arrive(s: Stop, before: Stop, t: number, shut: number) {
-  const { style } = s.page;
-  const coming = t > 0 && t < 1;
-  const back = before.inner.style;
-  if (s.way !== "pill") {
-    back.opacity = coming ? `${1 - 0.86 * t}` : "";
-    back.transform = coming && !s.way ? `translate3d(0,${(-0.16 * high * t).toFixed(1)}px,0) scale(${(1 - 0.1 * t).toFixed(4)})` : "";
-  }
-  if (!s.way) {
-    // A card that widens into the page, and what is on it catching up.
-    const left = 1 - t;
-    style.clipPath = coming ? `inset(0 ${(left * wide * 0.055).toFixed(1)}px 0 round ${(56 * left).toFixed(1)}px ${(56 * left).toFixed(1)}px 0 0)` : "";
-    s.inner.style.transform = coming ? `translate3d(0,${(left * high * 0.14).toFixed(1)}px,0)` : "";
-    return;
-  }
-  // In place from the start: out of the page's flow until it is its turn.
-  s.page.toggleAttribute("data-waiting", t < 1);
-  if (s.way === "squares") {
-    style.clipPath = t < 1 ? NOTHING : "";
-    finale?.canvas.toggleAttribute("hidden", !coming);
-    if (coming) finale?.cells.draw(t);
-    return;
-  }
-  // Out of sight, but still there for a keyboard to reach.
-  if (t <= 0) {
-    style.clipPath = NOTHING;
-    scrollAway(before, 0);
-    return void delete root().dataset.window;
-  }
-  pill(s, before, t, shut);
-}
-
 /* The first screen's words go up, and leave its squares where they are. */
 function scrollAway({ page }: Stop, gone: number) {
   page.style.setProperty("--bare", gone.toFixed(3));
   for (const el of page.children) if (!el.matches(".hero-cells")) (el as HTMLElement).style.transform = gone ? `translate3d(0,${(-high * gone).toFixed(1)}px,0)` : "";
 }
 
-/* Work. The first screen scrolls away like any page, until there is nothing
-   left but its squares; then a window opens in the middle of them, and grows
-   until it is the page. After the last of it, it shuts the same way, on the
-   same squares. */
-function pill(s: Stop, before: Stop, t: number, shut: number) {
-  const gone = clamp(t * PILL);
-  const left = clamp((t * PILL - 1) / (PILL - 1));
-  // The whole window, then its word, a letter at a time, time to read it,
-  // and only then does it open.
-  const up = part(left, 0.01, 0.22);
-  const word = clamp((left - 0.17) / 0.2);
-  const open = part(left, 0.66, 1) * (1 - part(shut, 0, 0.56));
-  const small = { w: Math.min(wide * 0.56, high * 0.36), h: Math.min(high * 0.74, 640) };
-  const w = small.w * up + (wide - small.w) * open;
-  const h = small.h * up + (high - small.h) * open;
-  const top = (high - h) / 2;
-  s.page.style.clipPath =
-    open < 1 ? (up ? `inset(${top}px ${(wide - w) / 2}px ${s.page.offsetHeight - top - h}px round ${(Math.min(w, h) / 2) * (1 - open)}px)` : NOTHING) : "";
-  s.page.style.setProperty("--up", up.toFixed(3));
-  s.page.style.setProperty("--word", word.toFixed(3));
+/* Work. The first screen's words scroll away, until there is nothing left but
+   its squares. They lie over Work, and open on it from the middle: first as
+   far as its name, and on, all the way. After the last
+   of Work they close over it again in the same way. The squares are drawn in
+   frame/hero-cells.tsx, which is told here how far they are open. */
+function grand(s: Stop, before: Stop, t: number, shut: number) {
+  const gone = clamp(t * OPENING);
+  // Each part begins before the last has ended, so it never stands still.
+  const left = clamp((t * OPENING - 0.7) / (OPENING - 0.7));
+  const up = part(left, 0, 0.6) * (1 - part(shut, 0.4, 1));
+  const open = part(left, 0.36, 1) * (1 - part(shut, 0, 0.66));
+  s.page.toggleAttribute("data-waiting", t < 1);
+  const over = t > 0 && open < 1 && shut < 1;
+  s.page.style.clipPath = up ? "" : NOTHING;
   s.page.style.setProperty("--open", open.toFixed(3));
-  s.page.style.setProperty("--pane", `${small.w}px`);
-  s.page.style.setProperty("--pane-high", `${small.h}px`);
   root().toggleAttribute("data-window", gone > 0.05 && open < 1);
+  before.track.toggleAttribute("data-over", over);
   before.page.toggleAttribute("data-behind", shut > 0 && window.scrollY < s.done + s.tail + high);
   scrollAway(before, gone);
+  before.page.style.setProperty("--portal", (up + open).toFixed(4));
+  // Drawn now, not a frame late: until it is, it hides what is under it.
+  if (over || shut > 0) before.page.dispatchEvent(new Event("portal"));
 }
 
 /* ---- Where the page rests ----
-   Every section, every panel. A tall section is a stretch, not a point, and so
-   is the way from the first screen to Work: the window opens as far as it is
-   scrolled, and waits there. */
+   Every section, every panel. A tall section is a stretch, not a point. */
 type Rest = { from: number; to: number };
 const rests = (): Rest[] =>
-  stops.flatMap((s, i) => [
-    { from: s.start, to: stops[i + 1]?.way === "pill" ? stops[i + 1].start : s.end },
+  stops.flatMap((s) => [
+    { from: s.start, to: s.end },
     ...Array.from({ length: s.turns - 1 }, (_, i) => {
       const y = s.end + (i + 1) * TURN * high;
       return { from: y, to: y };
     }),
-    ...(s.tail ? [{ from: s.done, to: s.done + s.tail }] : []),
   ]);
 /* The tall section `y` is in, if there is more of it that way. */
 const roomIn = (y: number, by: number) => rests().find((r) => r.to - r.from > 4 && (by > 0 ? y >= r.from - 2 && y < r.to - 2 : y > r.from + 2 && y <= r.to + 2));
@@ -305,7 +271,7 @@ const roomIn = (y: number, by: number) => rests().find((r) => r.to - r.from > 4 
 /* Never with half of one section and half of the next. A scrollbar or a
    screen reader can still leave it there; it goes on to the nearer rest. */
 function settle(y: number, now: number) {
-  if (!stepped() || touching || room || pinched() || tween || glide !== null || now - pushed < 170 || now - moved < 130 || document.querySelector("dialog[open]")) return;
+  if (!stepped() || touching || room || pinched() || tween || glide !== null || now - pushed < (wheel.pull ? 600 : 170) || now - moved < 130 || document.querySelector("dialog[open]")) return;
   if (edge !== null) {
     put(edge);
     edge = null;
@@ -316,7 +282,10 @@ function settle(y: number, now: number) {
   const after = all.find((r) => r.from > y);
   const prior = all.findLast((r) => r.to < y);
   if (!after || !prior) return;
-  goTo((y - prior.to) / (after.from - prior.to) > 0.5 ? after.from : prior.to, 0.6);
+  // Only leaned on: back to where it was.
+  const near = [prior.to, after.from].find((r) => Math.abs(y - r) < high * 0.12);
+  if (near !== undefined) return goTo(near, 0.5);
+  travel(y, (y - prior.to) / (after.from - prior.to) > 0.5 ? after.from : prior.to);
 }
 
 /* ---- Going somewhere ---- */
@@ -334,14 +303,34 @@ function goTo(y: number, seconds: number, ease = out) {
 }
 const startOf = (s: Stop) => (stepped() ? s.start : s.page.offsetTop);
 
+/* Steady, with a soft start and a soft end: the scroll is the film here. */
+const steady = (t: number) => (t < 0.15 ? t * t / 0.255 : t > 0.85 ? 1 - (1 - t) ** 2 / 0.255 : (t - 0.075) / 0.85);
+
+/* From one rest to the next. Between two sections it takes the time the
+   squares need, or the share of it that is left. */
+function travel(y: number, to: number) {
+  const i = stops.findIndex((s, i) => i > 0 && Math.min(y, to) >= stops[i - 1].done - 2 && Math.max(y, to) <= s.start + 2);
+  if (i < 0) return goTo(to, 0.8);
+  const lap = stops[i].start - stops[i - 1].done;
+  const seconds = (stops[i].way ? OPEN_FOR : stops[i - 1].way ? CLOSE_FOR : GATE_FOR)[to > y ? 0 : 1];
+  goTo(to, Math.max(0.5, (seconds * Math.abs(to - y)) / lap), steady);
+  if (tween) tween.portal = true;
+}
+/* The squares are on their way: another push the same way changes nothing. */
+const playing = (by: number) => !!tween?.portal && Math.sign(tween.to - tween.from) === Math.sign(by) && performance.now() - tween.at < tween.ms * 0.85;
+
+const nextRest = (y: number, by: number) => (by > 0 ? rests().find((r) => r.from > y + 2)?.from : rests().findLast((r) => r.to < y - 2)?.to);
+/* The section `y` is in, if a step from there would leave it. */
+function leaving(y: number, by: number) {
+  const s = stops.findLast((stop) => y >= stop.start - high * 0.12) ?? stops[0];
+  return (by > 0 ? y >= s.done - 2 : y <= s.start + 2) && nextRest(by > 0 ? s.done : s.start, by) !== undefined ? s : null;
+}
+
 /* One step on, or back. */
 function step(by: number) {
-  const y = tween?.to ?? glide ?? window.scrollY;
-  const all = rests();
-  const to = by > 0 ? all.find((r) => r.from > y + 2)?.from : all.findLast((r) => r.to < y - 2)?.to;
-  if (to === undefined) return;
-  const far = Math.abs(to - y) / high;
-  goTo(to, far < 0.9 ? 0.8 : 1.2, far < 0.9 ? out : across);
+  if (playing(by)) return;
+  const to = nextRest(tween?.to ?? glide ?? window.scrollY, by);
+  if (to !== undefined) travel(window.scrollY, to);
 }
 
 /* ---- The hand on the page ---- */
@@ -368,12 +357,16 @@ function onWheel(e: WheelEvent) {
   const delta = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? high : 1);
   const y = tween?.to ?? glide ?? window.scrollY;
   const tall = roomIn(y, delta);
+  const going = tween ? null : leaving(y, delta);
   const act = readWheel(wheel, e.timeStamp, delta, {
-    busy: spent || (tween !== null && now - tween.at < tween.ms * 0.72),
+    busy: spent || (tween !== null && (tween.portal ? playing(delta) || now - tween.at < 400 : now - tween.at < tween.ms * 0.72)),
     sinceLanding: tween ? null : now - landed,
     room: tall !== undefined,
+    resist: going ? (going.end - going.start > 4 ? RESIST_TALL : RESIST) : 0,
   });
-  if (act === "step") step(Math.sign(delta));
+  // It gives a little, to say there is more, and goes back if left at that.
+  if (act === "lean" && going) glide = (delta > 0 ? going.done : going.start) + Math.sign(delta) * Math.min(high * 0.09, wheel.pull * 0.2);
+  else if (act === "step") step(Math.sign(delta));
   else if (act === "inner" && tall) glide = clamp(y + delta, tall.from, tall.to);
 }
 
@@ -421,18 +414,18 @@ function onTouch(e: TouchEvent) {
   if (tall && !blind) {
     const over = from + gone - (by > 0 ? tall.to : tall.from);
     // Stops at the end of a tall section, unless it was already near it.
-    if (over * by < 60 || Math.abs(gone) - over * by > high * 0.3) return goTo(clamp(window.scrollY + speed * 320, tall.from, tall.to), 0.75);
+    if (over * by < high * RESIST_TOUCH || Math.abs(gone) - over * by > high * 0.3) return goTo(clamp(window.scrollY + speed * 320, tall.from, tall.to), 0.75);
     return goTo(from, 0), void step(by);
   }
-  if (Math.abs(gone) < 34 && Math.abs(speed) < 0.35) return blind ? undefined : goTo(from, 0.4);
+  const far = Math.abs(gone);
+  const light = !blind && leaving(from, by) ? far < high * RESIST_TOUCH && (far < 50 || Math.abs(speed) < 0.6) : far < 34 && Math.abs(speed) < 0.35;
+  if (light) return blind ? undefined : goTo(from, 0.4);
   if (blind) return void step(by);
   // From where the finger left it, not from where it started.
   const at = window.scrollY;
-  const all = rests();
-  const to = by > 0 ? all.find((r) => r.from > from + 2)?.from : all.findLast((r) => r.to < from - 2)?.to;
+  const to = nextRest(from, by);
   if (to === undefined) return goTo(from, 0.4);
-  const far = Math.abs(to - at) / high;
-  goTo(to, far < 0.9 ? 0.55 : 0.8);
+  travel(at, to);
 }
 
 function onKey(e: KeyboardEvent) {
@@ -463,12 +456,7 @@ function onKey(e: KeyboardEvent) {
    on screen, and at once. */
 export function turn(id: string, panel: number, quiet = false) {
   const s = stops.find((stop) => stop.page.id === id);
-  if (!s || !stepped() || (quiet && under.id !== id)) return;
-  if (byHand(s)) {
-    s.swiped = clamp(panel, 0, s.panels - 1);
-    return update();
-  }
-  if (s.turns < 2) return;
+  if (!s || s.turns < 2 || !stepped() || (quiet && under.id !== id)) return;
   const to = s.end + clamp(panel, 0, s.turns - 1) * TURN * high;
   goTo(to, quiet ? 0 : 0.8);
 }
@@ -477,9 +465,8 @@ export function turn(id: string, panel: number, quiet = false) {
    and the page is measured again. */
 export function setTurns(id: string, turns: number) {
   const s = stops.find((stop) => stop.page.id === id);
-  if (!s || s.panels === turns) return;
-  s.panels = turns;
-  s.swiped = 0;
+  if (!s || s.turns === turns) return;
+  s.turns = turns;
   if (!stepped()) return;
   measure();
   goTo(s.start, 0);
@@ -491,11 +478,6 @@ export function nudge(id: string, by: number) {
   const s = stops.find((stop) => stop.page.id === id);
   if (!s || !stepped()) return;
   pushed = moved = performance.now();
-  if (byHand(s)) {
-    // It gives a little past its first and its last, and springs back.
-    s.swiped = clamp(s.swiped + by, -0.22, s.panels - 0.78);
-    return update();
-  }
   goTo(clamp(window.scrollY + by * TURN * high, s.end, s.done), 0);
 }
 
@@ -586,13 +568,12 @@ export function startStepScroll() {
     .filter((page) => page.parentElement!.matches(".track"))
     .map((page) => {
       const track = page.parentElement!;
-      const inner = page.querySelector<HTMLElement>(".page-scroll, .skills-in, .court-panels")!;
       const row = page.querySelector<HTMLElement>("[data-panels]");
-      return { page, inner, track, row, way: track.dataset.way as Way, lead: 0, start: 0, end: 0, panels: Number(track.dataset.turns ?? 1), turns: 1, done: 0, swiped: 0, tail: 0 };
+      return { page, track, row, way: track.dataset.way as Way, lead: 0, start: 0, end: 0, turns: Number(track.dataset.turns ?? 1), done: 0, tail: 0 };
     });
   const mq = window.matchMedia(STEP_QUERY);
   const canvas = document.createElement("canvas");
-  canvas.className = "finale";
+  canvas.className = "gate";
   canvas.hidden = true;
   canvas.ariaHidden = "true";
   document.body.append(canvas);
@@ -613,12 +594,12 @@ export function startStepScroll() {
     const on = STEP_SCROLL && mq.matches;
     root().toggleAttribute("data-step", on);
     tween = glide = edge = null;
-    finale = null;
+    gate = null;
     if (on) {
-      finale = { canvas, cells: squares(canvas, { x: 0, y: 0 }, "#000") };
+      gate = { canvas, cells: portal(canvas) };
     } else {
       canvas.hidden = true;
-      for (const s of stops) for (const el of [s.track, s.page, s.inner]) el.style.cssText = el === s.page ? el.dataset.style! : "";
+      for (const s of stops) for (const el of [s.track, s.page]) el.style.cssText = el === s.page ? el.dataset.style! : "";
       for (const s of stops) for (const mark of ["data-waiting", "data-behind"]) s.page.removeAttribute(mark);
     }
     resize();
@@ -661,7 +642,7 @@ export function startStepScroll() {
     sizes.disconnect();
     cancelAnimationFrame(raf);
     tween = glide = edge = null;
-    finale = null;
+    gate = null;
     canvas.remove();
     mq.removeEventListener("change", sync);
     window.removeEventListener("scroll", scrolled, true);

@@ -14,28 +14,30 @@ import {
   type Telling,
 } from "@/lib/projects";
 import { mergerPhoto, type Photo } from "@/lib/stories";
+import { Engineering } from "@/components/engineering";
 import { ClicksChart } from "@/components/clicks-chart";
 import { leadProjects, moreProjects } from "@/lib/sections";
 import "@/app/story.css";
 
 /* A story: Situation, Task, Action, Result in everyday words, with the detail
-   an engineer wants folded underneath each. The window a home page button
+   an engineer wants in smaller words under each. Nothing is folded away: it
+   is all there for the scrolling. The window a home page button
    opens (story-window.tsx) and the /projects/[slug] page both render it, so
    the two can never differ. */
 
-type Theme = { cover: string; accent: string; ink: string; title?: string };
+type Theme = { cover: string; accent: string; ink: string; title?: string; scene?: string };
 
 export const THEMES: Record<string, Theme> = {
   internship: { cover: "#17191d", accent: "#ff7a35", ink: "#1f0e05" },
   president: { cover: "#0b6b4e", accent: "#d9ee4c", ink: "#14200a" },
   coaching: { cover: "#5c6b12", accent: "#d9ee4c", ink: "#14200a" },
-  "decision-guard": { cover: "#0b2f6e", accent: "#0c66e4", ink: "#fff", title: "#fff" },
-  metaplay: { cover: "#1d0d14", accent: "#ff7d92", ink: "#22040b" },
-  pathfinder: { cover: "#0f1b2d", accent: "#74acff", ink: "#06152b" },
-  "adelaide-rising-stars": { cover: "#12316f", accent: "#d9ee3f", ink: "#0b1c49" },
-  "portfolio-ai-assistant": { cover: "#21130c", accent: "#ff9142", ink: "#1f0e05" },
-  "pacific-village-explorer": { cover: "#0a5872", accent: "#ffe3a3", ink: "#06303d" },
-  "concurrent-video-player": { cover: "#14131f", accent: "#a99bff", ink: "#151022" },
+  "decision-guard": { cover: "#0b2f6e", accent: "#0c66e4", ink: "#fff", title: "#fff", scene: "/images/scenes/jira.svg" },
+  metaplay: { cover: "#1d0d14", accent: "#ff7d92", ink: "#22040b", scene: "/images/scenes/shelf.svg" },
+  pathfinder: { cover: "#0f1b2d", accent: "#74acff", ink: "#06152b", scene: "/images/scenes/city.webp" },
+  "adelaide-rising-stars": { cover: "#12316f", accent: "#d9ee3f", ink: "#0b1c49", scene: "/images/scenes/lines.svg" },
+  "portfolio-ai-assistant": { cover: "#21130c", accent: "#ff9142", ink: "#1f0e05", scene: "/images/scenes/pages.svg" },
+  "pacific-village-explorer": { cover: "#0a5872", accent: "#ffe3a3", ink: "#06303d", scene: "/images/scenes/sea.svg" },
+  "concurrent-video-player": { cover: "#14131f", accent: "#a99bff", ink: "#151022", scene: "/images/scenes/film.svg" },
 };
 
 export const PARTS = ["Situation", "Task", "Action", "Result"] as const;
@@ -128,50 +130,33 @@ function Picture({
   );
 }
 
-function DeepDive({ dive }: { dive: NonNullable<Star["deepDive"]> }) {
-  return (
-    <details>
-      <summary>{dive.title}</summary>
-      {dive.body.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      {dive.code && (
-        <>
-          {/* Focusable, so the keyboard can scroll a long line too. */}
-          <pre tabIndex={0} role="region" aria-label={`Code from ${dive.code.file}`}>
-            <code>{dive.code.source}</code>
-          </pre>
-          <p>
-            <Out href={dive.code.url}>Read {dive.code.file} on GitHub</Out>
-          </p>
-        </>
-      )}
-    </details>
-  );
-}
-
-function Detail({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <details>
-      <summary>{title}</summary>
-      <p>{children}</p>
-    </details>
-  );
-}
-
 const bare = (title: string) => title.replace(/\.$/, "");
+
+/* One part of it: its name, which stays beside it while it is read. */
+function Part({ as: Name, name, children, ...rest }: { as: "h2" | "h3"; name: string } & React.ComponentProps<"section">) {
+  return (
+    <section {...rest}>
+      <div className="story-wrap story-row">
+        <Name>{name}</Name>
+        <div className="story-body">{children}</div>
+      </div>
+    </section>
+  );
+}
 
 function Story({
   title,
   theme,
   facts,
+  number,
   telling,
   star,
   numbers,
   media,
   growth,
   pictures = [],
-  more = "For engineers",
+  lab = false,
+  notes = [],
   engineers,
   level,
   top,
@@ -180,14 +165,18 @@ function Story({
   title: string;
   theme: Theme;
   facts: [term: string, fact: string][];
+  /** The one to remember it by, on the cover. */
+  number?: Omit<Metric, "proof">;
   telling: Telling;
   star?: Star;
   numbers: Metric[];
   media?: ProjectMedia | Photo;
   growth?: Growth;
   pictures?: (ProjectScreen & { caption?: string })[];
-  /** What the last part is called, and what it holds besides the star. */
-  more?: string;
+  /** MetaPlay's: what broke, to break and fix again. */
+  lab?: boolean;
+  /** What the last part holds besides the star. */
+  notes?: { title: string; detail: string }[];
   engineers: React.ReactNode;
   /** The title's heading level: 1 on a page of its own, 2 in the window. */
   level: 1 | 2;
@@ -196,11 +185,13 @@ function Story({
   foot: React.ReactNode;
 }) {
   const Title: "h1" | "h2" = `h${level}`;
-  const Part = level === 1 ? "h2" : "h3";
+  const as = level === 1 ? "h2" : "h3";
   const Step = level === 1 ? "h3" : "h4";
   // The lesson's first sentence is the one to remember.
   const [, lesson, rest] = star?.learned?.match(/^(.*?\.)(?:\s+(.*))?$/) ?? [];
-  const told = telling.steps.map((s) => s.action);
+  const told = [...telling.steps.map((s) => s.action), ...(telling.repeats ?? [])];
+  const dive = star?.deepDive;
+  const untold = [...(star?.actions.filter((_, i) => !told.includes(i)) ?? []), ...notes];
   return (
     <article
       className="story"
@@ -215,9 +206,28 @@ function Story({
     >
       <header className="story-cover">
         <div className="story-wrap">
-          {top?.back}
-          <Title id="story-title">{title}</Title>
-          <p>{marked(telling.about, telling.mark)}</p>
+          <div className="story-intro">
+            {top?.back}
+            <Title id="story-title">{title}</Title>
+            <p>{marked(telling.about, telling.mark)}</p>
+            {number && (
+              <p className="story-number">
+                <b>{number.value}</b> <span>{number.label}</span>
+              </p>
+            )}
+            {top?.links}
+          </div>
+          {media ? (
+            <Picture picture={media} sizes="(min-width: 921px) 46vw, 100vw">
+              {"kind" in media && media.kind === "browser" ? <Out href={media.href}>{media.url}</Out> : undefined}
+            </Picture>
+          ) : (
+            theme.scene && (
+              <figure>
+                <Image src={theme.scene} alt="" aria-hidden width={1600} height={1000} sizes="(min-width: 921px) 46vw, 100vw" />
+              </figure>
+            )
+          )}
           <dl>
             {facts.map(([term, fact]) => (
               <div key={term}>
@@ -226,128 +236,117 @@ function Story({
               </div>
             ))}
           </dl>
-          {top?.links}
         </div>
       </header>
 
-      <section data-part="Situation">
-        <div className="story-wrap">
-          <Part>Situation</Part>
-          <Filling text={telling.situation} />
-          {media && (
-            <Picture picture={media} sizes="(min-width: 1060px) 980px, 100vw">
-              {"kind" in media && media.kind === "browser" ? <Out href={media.href}>{media.url}</Out> : undefined}
-            </Picture>
-          )}
-        </div>
-      </section>
+      <Part as={as} name="Situation" data-part="Situation">
+        <Filling text={telling.situation} />
+        {telling.situationMore && <p className="story-detail">{telling.situationMore}</p>}
+      </Part>
 
-      <section data-part="Task">
-        <div className="story-wrap">
-          <Part>Task</Part>
-          <Filling text={telling.task} />
-        </div>
-      </section>
+      <Part as={as} name="Task" data-part="Task">
+        <Filling text={telling.task} />
+        {telling.taskMore && <p className="story-detail">{telling.taskMore}</p>}
+      </Part>
 
-      <section data-part="Action">
-        <div className="story-wrap">
-          <Part>Action</Part>
-          <ol className="story-steps">
-            {telling.steps.map(({ title, line, action }) => (
-              <li key={title}>
-                <Step>{title}</Step>
-                <p>{line}</p>
-                {star && action !== undefined && (
-                  <Detail title="How it works underneath">
-                    <strong>{star.actions[action].title}</strong> {star.actions[action].detail}
-                  </Detail>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <Part as={as} name="Action" data-part="Action">
+        <ol className="story-steps">
+          {telling.steps.map(({ title, line, action }) => (
+            <li key={title}>
+              <Step>{title}</Step>
+              <p>{line}</p>
+              {star && action !== undefined && <p className="story-detail">{star.actions[action].detail}</p>}
+            </li>
+          ))}
+        </ol>
+      </Part>
+
+      {lab && <Engineering heading={as} />}
 
       {telling.flow && (
-        <section>
-          <div className="story-wrap">
-            <Part>How it works</Part>
-            <ol className="story-flow">
-              {telling.flow.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        <Part as={as} name="How it works">
+          <ol className="story-flow">
+            {telling.flow.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ol>
+        </Part>
       )}
 
       {growth && (
-        <section>
-          <div className="story-wrap">
-            <Part>What Google shows</Part>
-            <p className="story-big">{marked(growth.line, growth.mark)}</p>
-            <figure className="story-chart">
-              <ClicksChart clicks={growth.clicks} large />
-              <figcaption>{growth.source}</figcaption>
-            </figure>
-            <dl className="story-facts">
-              {growth.facts.map(({ value, label }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <Step className="story-next-job">What comes next</Step>
-            <p>{growth.next}</p>
-          </div>
-        </section>
+        <Part as={as} name="What Google shows">
+          <p className="story-big">{marked(growth.line, growth.mark)}</p>
+          <figure className="story-chart">
+            <ClicksChart clicks={growth.clicks} large />
+            <figcaption>{growth.source}</figcaption>
+          </figure>
+          <dl className="story-facts">
+            {growth.facts.map(({ value, label }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Step className="story-next-job">What comes next</Step>
+          <p className="story-detail">{growth.next}</p>
+        </Part>
       )}
 
-      <section className="story-result" data-part="Result">
-        <div className="story-wrap">
-          <Part>Result</Part>
-          <Numbers numbers={numbers} />
-          {lesson && (
-            <>
-              <p className="story-label">What I took from it</p>
-              <p className="story-lesson">{lesson}</p>
-            </>
-          )}
-          {rest && <p>{rest}</p>}
-        </div>
-      </section>
+      <Part as={as} name="Result" className="story-result" data-part="Result">
+        <Numbers numbers={numbers} />
+        {star && <p className="story-detail">{star.result}</p>}
+        {lesson && (
+          <>
+            <p className="story-label">What I took from it</p>
+            <p className="story-lesson">{lesson}</p>
+          </>
+        )}
+        {rest && <p className="story-detail">{rest}</p>}
+      </Part>
 
-      <section className="story-more">
-        <div className="story-wrap">
-          <Part>{more}</Part>
-          {star && (
-            <>
-              <Detail title="The situation in full">{star.situation}</Detail>
-              <Detail title="The task in full">{star.task}</Detail>
-              {star.actions.map(
-                (a, i) =>
-                  !told.includes(i) && (
-                    <Detail key={a.title} title={bare(a.title)}>
-                      {a.detail}
-                    </Detail>
-                  ),
-              )}
-              {star.deepDive && <DeepDive dive={star.deepDive} />}
-              <Detail title="The full result">{star.result}</Detail>
-            </>
-          )}
-          {engineers}
-          {pictures.length > 0 && (
-            <div className="story-pictures">
-              {pictures.map((p) => (
-                <Picture key={p.src} picture={p} sizes="(min-width: 1060px) 480px, 100vw" />
-              ))}
-            </div>
-          )}
-          <div className="story-foot">{foot}</div>
-        </div>
-      </section>
+      <Part as={as} name={star ? "For engineers" : "The full story"} className="story-more">
+        {untold.length > 0 && (
+          <ul className="story-notes">
+            {untold.map((note) => (
+              <li key={note.title}>
+                <Step>{bare(note.title)}</Step>
+                <p>{note.detail}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {dive && (
+          <div className="story-dive">
+            <Step>{dive.title}</Step>
+            {dive.body.map((p) => (
+              <p key={p} className="story-detail">
+                {p}
+              </p>
+            ))}
+            {dive.code && (
+              <>
+                {/* Focusable, so the keyboard can scroll a long line too. */}
+                <pre tabIndex={0} role="region" aria-label={`Code from ${dive.code.file}`}>
+                  <code>{dive.code.source}</code>
+                </pre>
+                <p>
+                  <Out href={dive.code.url}>Read {dive.code.file} on GitHub</Out>
+                </p>
+              </>
+            )}
+          </div>
+        )}
+        {engineers}
+        {pictures.length > 0 && (
+          <div className="story-pictures">
+            {pictures.map((p) => (
+              <Picture key={p.src} picture={p} sizes="(min-width: 921px) 420px, 100vw" />
+            ))}
+          </div>
+        )}
+        <div className="story-foot">{foot}</div>
+      </Part>
     </article>
   );
 }
@@ -394,7 +393,7 @@ export function StoryOf({ id, level }: { id: string; level: 1 | 2 }) {
         numbers={role.stats}
         media={first}
         pictures={role.photos.filter((p) => p !== first)}
-        more={role.story ? undefined : "The full story"}
+        notes={role.story ? undefined : role.beats?.map(({ label, text }) => ({ title: label, detail: text }))}
         top={
           level === 1
             ? {
@@ -411,14 +410,7 @@ export function StoryOf({ id, level }: { id: string; level: 1 | 2 }) {
           role.story ? (
             <p className="story-stack">The code is private, so there are no links here.</p>
           ) : (
-            <>
-              <p className="story-stack">{role.description}</p>
-              {role.beats?.map(({ label, text }) => (
-                <Detail key={label} title={label}>
-                  {text}
-                </Detail>
-              ))}
-            </>
+            <p className="story-stack">{role.description}</p>
           )
         }
       />
@@ -434,7 +426,9 @@ export function StoryOf({ id, level }: { id: string; level: 1 | 2 }) {
         ["When", project.period],
         ["Status", project.status],
       ]}
+      number={project.screen.number}
       telling={project.telling}
+      lab={project.slug === "metaplay"}
       star={project}
       numbers={project.metrics ?? []}
       media={project.media}

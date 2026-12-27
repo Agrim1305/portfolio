@@ -77,6 +77,11 @@ export type Telling = {
   mark: string;
   situation: string;
   task: string;
+  /** What an engineer wants to know besides, if there is more to it. */
+  situationMore?: string;
+  taskMore?: string;
+  /** Star actions this page tells in full somewhere else. */
+  repeats?: number[];
   /** `action` is the index of the Star action that goes into the detail. */
   steps: { title: string; line: string; action?: number }[];
   /** How it works, left to right. */
@@ -136,6 +141,7 @@ export const projects: Project[] = [
       mark: "only from my notes",
       situation: "Recruiters skim. An assistant only helps if it never invents a fact about me.",
       task: "Make every answer trace back to my notes, and keep the key and the budget safe.",
+      situationMore: "A public endpoint that calls a paid model is also something people will try to abuse, through cost or through prompt injection.",
       steps: [
         {
           title: "One source of truth",
@@ -258,6 +264,7 @@ export const projects: Project[] = [
       mark: "my real engine checks it, here in your browser",
       situation: "Teams write decisions down, then forget them. AI coding agents never saw them at all.",
       task: "Build it alone, with two rules: every alert explains itself, and it stays quiet when it is not sure.",
+      situationMore: "So a ticket or an agent's plan can quietly undo something the team already settled.",
       steps: [
         {
           title: "One engine, three places",
@@ -399,6 +406,8 @@ export const projects: Project[] = [
       mark: "the picture stays exactly the same",
       situation: "Every frame was decoded, processed and shown on one thread.",
       task: "Use many threads without changing a single pixel, and keep seeking correct.",
+      situationMore: "The course supplied the player, with a chain of effects to run on every frame.",
+      taskMore: "Individual coursework. Frames finish out of order, and playback and seeking still have to be right. AI-assisted, with every change reviewed and tested.",
       steps: [
         {
           title: "Many workers, one decoder",
@@ -493,6 +502,9 @@ export const projects: Project[] = [
       mark: "first went live in June 2026",
       situation: "A five-person university project. A year later it was offline and the sign-in was broken.",
       task: "Nobody asked me to. I decided it should be live, so getting it there was mine alone.",
+      situationMore: "It is one place to discover games, build a collection and review them, backed by real game data instead of a static list.",
+      taskMore: "In the team I owned the front-end to back-end integration, the authentication layer and the database schema.",
+      repeats: [4, 7],
       steps: [
         {
           title: "Took it to production alone",
@@ -651,6 +663,8 @@ export const projects: Project[] = [
       mark: "lets them drag the year and look",
       situation: "A council deciding where to rebuild cannot see its own coastline in twenty years.",
       task: "Own the AI engine, and help decide what to build and what to cut.",
+      situationMore: "The digital twin platforms that answer that are typically far more expensive and need technical staff villages do not have. We had 44 hours at the University of Sydney, 110 teams in the field, and a team of three from three universities who met on day one.",
+      repeats: [2],
       steps: [
         {
           title: "Simple beat impressive",
@@ -691,7 +705,7 @@ export const projects: Project[] = [
       {
         title: "Chose a 2D map over a 3D digital twin.",
         detail:
-          "86% of the Pacific has mobile coverage but only 27% use mobile internet, so the real constraint is usability, not connectivity. A coordinator opens the island map (Christmas Island, Kiribati, in our demo), drags a timeline from 2026 to 2100, and sees which ground floods, with planning layers for future development, housing, farmland and adaptation.",
+          "In 2022, mobile internet reached 86% of people in the Pacific Islands but only 27% used it (GSMA), so the real constraint is usability, not connectivity. A coordinator opens the island map (Christmas Island, Kiribati, in our demo), drags a timeline from 2026 to 2100, and sees which ground floods, with planning layers for future development, housing, farmland and adaptation.",
       },
       {
         title: "Built the recommendation engine.",
@@ -855,6 +869,9 @@ export const projects: Project[] = [
       mark: "aims for the finish, so it does far less work",
       situation: "The shortest route is not always the cheapest one, and a basic search ignores that.",
       task: "Find out how much better each algorithm is, and why.",
+      situationMore: "On terrain where moving uphill costs more, a route with fewer steps can be the expensive one.",
+      taskMore: "It started as a university AI assignment: implement the searches. I extended it on my own to answer the question the assignment left open.",
+      repeats: [2, 3],
       steps: [
         {
           title: "Written from scratch",
@@ -1005,6 +1022,7 @@ export const projects: Project[] = [
       mark: "clicks from Google more than quadrupled",
       situation: "They had 100+ players but no website. Most of their advertising was a WhatsApp group.",
       task: "Do all of it, on a fixed quote: scope, design, build and launch in three weeks.",
+      situationMore: "The owners wanted a professional online presence that brings in new players, without taking on software they would have to run themselves.",
       steps: [
         {
           title: "Said no to the wrong feature",

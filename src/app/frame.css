@@ -359,7 +359,16 @@ html[data-step] {
   min-height: 100dvh;
   overflow: clip;
 }
-/* The first screen again, behind Work's window as it shuts. */
+/* The first screen's squares lie over Work, and open on it or close over it.
+   Where they are open there is nothing of the first screen left. */
+[data-step] .track[data-over] {
+  z-index: 1;
+}
+[data-over] > .hero {
+  background: none;
+  pointer-events: none;
+}
+/* The first screen again, once Work is done. */
 [data-step] .page[data-behind] {
   position: fixed;
   inset: 0;
@@ -377,7 +386,7 @@ html[data-step] {
   min-height: 100dvh;
 }
 /* Until the script has measured the page, the ones that wait under others. */
-[data-step]:not([data-at]) .track[data-way] {
+[data-step]:not([data-at]) .track ~ .track {
   visibility: hidden;
 }
 /* Headings rise out of their own line. */
@@ -393,7 +402,8 @@ html[data-step] {
   clip-path: inset(-10% -5% 105% -5%);
   translate: 0 70%;
 }
-.finale {
+/* The squares between two sections. */
+.gate {
   position: fixed;
   inset: 0;
   z-index: 25;

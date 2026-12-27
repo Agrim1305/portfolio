@@ -2,19 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { SCENES } from "@/components/project-section";
-import { shortTitle } from "@/components/story";
+import { shortTitle, THEMES } from "@/components/story";
 import { paneFor } from "@/lib/panes";
 import { caseStudyPath } from "@/lib/projects";
 import { startRing } from "@/lib/ring";
 import { leadProjects, moreProjects, sections, VIEMO_PATH } from "@/lib/sections";
+import { wallBack } from "@/lib/wall-back";
 import { nudge, setTurns, sideways, turn, turned, useView } from "@/lib/step-scroll";
 
-const MORE_SCENES: Record<string, string> = {
-  "portfolio-ai-assistant": "/images/scenes/pages.svg",
-  "pacific-village-explorer": "/images/scenes/sea.svg",
-  "concurrent-video-player": "/images/scenes/film.svg",
-};
 const { background, ink } = sections.find((s) => s.id === "work")!;
 
 type Card = { id: string; href: string; room?: string; expand?: string; field: string; name: string; what: string; how: string; number: string; says: string; scene?: string };
@@ -70,7 +65,7 @@ const card = (slug: string): Card => {
     what: p.screen.line,
     number: p.screen.number.value,
     says: p.screen.number.label,
-    scene: lead ? SCENES[slug] : MORE_SCENES[slug],
+    scene: THEMES[slug].scene,
   };
 };
 const CARDS: Card[] = [
@@ -91,12 +86,13 @@ export const WINDOWS = CARDS.length;
 const link = (c: Card) => ({ href: c.href, "data-opens": c.room, "data-expand": c.expand });
 
 /* Everything I built, through a wall of windows. The page's own scroll turns
-   it, and so does a drag or the keyboard; on a phone a swipe sideways does. The windows are drawn
+   it, and so does a drag, a swipe sideways or the keyboard. The windows are drawn
    (lib/ring.ts); the links over them are real, and are all there is without
    JavaScript, WebGL or motion. */
 export function WorkWall() {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const back = useRef<HTMLCanvasElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [drawn, setDrawn] = useState(false);
   const view = useView();
@@ -126,6 +122,7 @@ export function WorkWall() {
     let raf = 0;
     let shown = 0;
     let swayed = 0;
+    const behind = wallBack(back.current!);
 
     const begin = () => {
       const panes = CARDS.map(({ id }, i) =>
@@ -136,7 +133,7 @@ export function WorkWall() {
           return image;
         }),
       );
-      ring = startRing(el, panes, { rim: [0.24, 0.25, 0.285], band: [0.068, 0.072, 0.086] });
+      ring = startRing(el, panes, { rim: [0.24, 0.25, 0.285] });
       // Nothing to draw with: a plain row to look along, in one step.
       if (!ring) return setTurns("work", 1);
       ring.resize();
@@ -165,6 +162,7 @@ export function WorkWall() {
       const sway = phone() && swayed && !from ? Math.sin(Math.min(1, Math.max(0, now - swayed - 500) / 900) * Math.PI) * 0.16 : 0;
       const open = Number(page.style.getPropertyValue("--open") || 1);
       if (!covered()) ring!.draw(shown + sway, open, root.hasAttribute("data-room"), now / 1000);
+      if (!covered()) behind(shown);
       const { top: lintel, bottom: sill } = ring!.edges();
       page.style.setProperty("--plate", `${lintel.toFixed(1)}px`);
       page.style.setProperty("--sill", `${sill.toFixed(1)}px`);
@@ -260,12 +258,9 @@ export function WorkWall() {
   const c = CARDS[at];
   return (
     <section id="work" aria-labelledby="work-title" className="page wall" data-drawn={drawn || undefined} style={{ background, color: ink }}>
+      <canvas ref={back} className="wall-back" aria-hidden />
       <div className="wall-sign" aria-hidden>
-        {[..."Work"].map((letter, i) => (
-          <span key={letter} style={{ "--i": i } as React.CSSProperties}>
-            {letter}
-          </span>
-        ))}
+        Work
       </div>
       <div className="page-scroll">
         <h2 id="work-title">Work</h2>

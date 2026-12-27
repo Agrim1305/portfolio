@@ -49,218 +49,286 @@ mark {
 }
 .story-wrap {
   width: 100%;
-  max-width: 1060px;
+  max-width: 1280px;
   margin-inline: auto;
-  padding-inline: clamp(20px, 4vw, 40px);
+  padding-inline: clamp(20px, 4vw, 56px);
 }
+
+/* What it is, on one screen: the words, the thing itself, the facts. */
 .story-cover {
   --hl: color-mix(in srgb, var(--title) 32%, transparent);
-  padding-block: clamp(64px, 13vh, 130px) clamp(90px, 15vh, 150px);
-  border-radius: 0 0 50% 50% / 0 0 60px 60px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: min(calc(100svh - 64px), 860px);
+  padding-block: clamp(36px, 7vh, 80px);
   background: var(--cover);
   color: #fff;
+  overflow: clip;
+}
+/* The site's own squares, in the story's colour. */
+.story-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #fff;
+  mask: url("/images/patterns/pixels.svg") 50% 0 / 960px;
+  opacity: 0.06;
+  pointer-events: none;
 }
 .story-cover :focus-visible {
   outline-color: #fff;
 }
-.story-cover :is(h1, h2) {
+.story-cover .story-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vh, 52px) clamp(32px, 5vw, 80px);
+}
+.story-intro :is(h1, h2) {
   color: var(--title);
-  font-size: clamp(46px, 9.4vw, 140px);
+  font-size: clamp(42px, 5.6vw, 84px);
   font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.032em;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
-.story-cover p {
-  max-width: 24em;
+.story-intro > p {
+  max-width: 27em;
+  margin-top: 22px;
+  font-size: clamp(19px, 1.55vw, 23px);
+  font-weight: 520;
+  line-height: 1.42;
+}
+.story-intro .story-number {
+  display: flex;
+  align-items: center;
+  gap: 18px;
   margin-top: 28px;
-  font-size: clamp(22px, 2.4vw, 33px);
-  font-weight: 560;
-  line-height: 1.28;
+  font-size: 17px;
+  line-height: 1.32;
+}
+.story-number b {
+  flex: none;
+  color: var(--title);
+  font-size: clamp(38px, 3.9vw, 58px);
+  font-weight: 740;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.story-number span {
+  max-width: 15em;
 }
 .story-cover dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 56px;
-  margin-top: 40px;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 48px;
+  padding-top: 22px;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
 }
 .story-cover dt {
   font-size: 15px;
   opacity: 0.85;
 }
 .story-cover dd {
-  max-width: 26em;
+  max-width: 24em;
+  font-size: 16.5px;
   font-weight: 600;
+  line-height: 1.4;
 }
 .story-links {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 36px;
-}
-.story section {
-  --hl: color-mix(in srgb, var(--accent-1) 34%, transparent);
-  position: relative;
-  padding-top: clamp(64px, 10vh, 110px);
-}
-.story section .story-wrap > :is(h2, h3) {
-  color: var(--soft);
-  font-size: 17px;
-  font-weight: 640;
-}
-.story-big {
-  margin-top: 16px;
-  font-size: clamp(28px, 3.9vw, 54px);
-  font-weight: 680;
-  line-height: 1.12;
-  letter-spacing: -0.028em;
-  text-wrap: balance;
-}
-.story figure {
-  margin-top: 52px;
+  margin-top: 30px;
 }
 .story figure img {
   width: 100%;
   height: auto;
-  border-radius: 28px;
+  border-radius: 20px;
   box-shadow: 0 0 0 1px var(--edge);
 }
+.story-cover figure img {
+  max-height: 54vh;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 34px 70px -28px rgb(0 0 0 / 0.65);
+  object-fit: cover;
+  object-position: 50% 0;
+}
 .story figcaption {
-  margin-top: 12px;
+  margin-top: 10px;
   color: var(--soft);
-  font-size: 16px;
+  font-size: 15.5px;
 }
-.story-steps {
-  margin-top: 26px;
+.story-cover figcaption {
+  color: inherit;
 }
-.story-steps li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 8px 56px;
-  padding-block: 34px;
-  border-top: 1px solid var(--edge);
-}
-.story-steps :is(h3, h4) {
-  grid-row: 1 / 3;
-  font-size: clamp(25px, 2.7vw, 37px);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.028em;
-  text-wrap: balance;
-}
-.story-steps li > p {
-  color: var(--soft);
-  font-size: 20px;
-  line-height: 1.45;
-}
-.story summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  color: var(--point-soft);
-  font-size: 16.5px;
-  font-weight: 620;
-  list-style: none;
-  cursor: pointer;
-}
-.story summary::-webkit-details-marker {
-  display: none;
-}
-/* A plus that becomes a minus. */
-.story summary::before {
-  content: "";
-  flex: none;
-  width: 13px;
-  height: 13px;
-  background:
-    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
-    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
-}
-.story details[open] > summary::before {
-  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
-}
-.story details p {
-  margin-block: 4px 12px;
-  color: var(--soft);
-  font-size: 17px;
-  line-height: 1.6;
-}
-.story details a {
+.story a:has(> svg):not(.pill) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  color: var(--point-soft);
-  font-weight: 620;
-  overflow-wrap: anywhere;
+  font-weight: 600;
 }
-.story figcaption a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-}
-.story figcaption svg,
-.story details svg,
-.story-numbers svg {
+.story a:not(.pill) > svg {
   flex: none;
   width: 17px;
   height: 17px;
 }
-.story pre {
-  overflow-x: auto;
-  margin-block: 12px;
-  padding: 20px 22px;
-  border-radius: 22px;
-  background: var(--card);
-  color: var(--text);
-  font-family: var(--font-jetbrains), monospace;
-  font-size: 13.5px;
-  line-height: 1.65;
+
+/* Every part the same way: its name on the left, which stays, and what it
+   says on the right. */
+.story > section {
+  --hl: color-mix(in srgb, var(--accent-1) 34%, transparent);
+  position: relative;
+}
+.story-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr);
+  gap: 0 clamp(28px, 4vw, 64px);
+  padding-block: clamp(44px, 7.4vh, 76px);
+}
+.story > section + section:not(.story-result, .story-more) > .story-row::before {
+  content: "";
+  grid-column: 1 / -1;
+  height: 1px;
+  margin-top: calc(-1 * clamp(44px, 7.4vh, 76px));
+  margin-bottom: clamp(44px, 7.4vh, 76px);
+  background: var(--edge);
+}
+.story-row > :is(h2, h3) {
+  position: sticky;
+  top: 40px;
+  align-self: start;
+  color: var(--accent-1);
+  font-size: 21px;
+  font-weight: 660;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.story-big {
+  font-size: clamp(25px, 2.7vw, 40px);
+  font-weight: 660;
+  line-height: 1.18;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.story-detail {
+  max-width: 40em;
+  color: var(--soft);
+  font-size: 17.5px;
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+.story-big + .story-detail,
+.story-numbers + .story-detail {
+  margin-top: 22px;
+}
+.story-steps > li {
+  position: relative;
+  padding-block: 0 40px;
+}
+.story-steps > li:last-child {
+  padding-bottom: 0;
+}
+.story-steps > li + li {
+  padding-top: 38px;
+}
+.story-steps > li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--rule);
+  transform-origin: 0 0;
+  scale: var(--line, 1) 1;
+}
+.story-steps :is(h3, h4) {
+  font-size: clamp(23px, 2.1vw, 31px);
+  font-weight: 690;
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.story-steps li > p:not(.story-detail) {
+  max-width: 34em;
+  margin-top: 10px;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.story-steps .story-detail {
+  margin-top: 12px;
 }
 .story-flow {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 38px;
-  margin-top: 28px;
+  gap: 34px;
 }
 .story-flow li {
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: 138px;
-  padding: 28px 22px;
-  border-radius: 24px;
+  min-height: 128px;
+  padding: 20px;
+  border-radius: 20px;
   background: var(--card);
-  font-size: 20px;
-  font-weight: 640;
+  font-size: 18px;
+  font-weight: 630;
   line-height: 1.25;
 }
 .story-flow li:last-child {
-  background: var(--text);
-  color: var(--ground);
+  background: var(--accent-1);
+  color: var(--on-accent);
 }
 .story-flow li:not(:last-child)::after {
   content: "";
   position: absolute;
   top: 50%;
-  right: -26px;
-  width: 14px;
-  height: 14px;
-  border: solid var(--rule);
-  border-width: 3px 3px 0 0;
+  right: -23px;
+  width: 11px;
+  height: 11px;
+  border: solid var(--faint);
+  border-width: 2.5px 2.5px 0 0;
   rotate: 45deg;
   translate: 0 -50%;
 }
-.story .story-result {
-  margin-top: clamp(80px, 13vh, 140px);
-  padding-block: clamp(80px, 13vh, 130px);
-  border-radius: 50% 50% 0 0 / 60px 60px 0 0;
-  background: var(--accent-1);
+
+/* What broke, on a card of its own. */
+.story > .lab :is(h2, h3) {
+  font-size: clamp(30px, 3.2vw, 48px);
+}
+.story > .lab .lab-answer b {
+  font-size: clamp(34px, 4.4vw, 68px);
+}
+@media (width > 920px) {
+  .story > .lab {
+    padding: clamp(32px, 4vw, 56px);
+  }
+  .story > .lab .page-body {
+    min-height: 540px;
+  }
+}
+.story > .lab {
+  width: calc(100% - 2 * clamp(12px, 3vw, 48px));
+  max-width: 1280px;
+  margin: 0 auto clamp(44px, 7.4vh, 76px);
+}
+
+.story > .story-result {
+  isolation: isolate;
   color: var(--on-accent);
 }
-.story .story-result .story-wrap > :is(h2, h3) {
+.story-result::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent-1);
+  clip-path: inset(calc(var(--in, 0) * 40px) calc(var(--in, 0) * 9vw) 0 round calc(var(--in, 0) * 48px));
+}
+.story-result :is(.story-row > :is(h2, h3), .story-detail) {
   color: inherit;
 }
 .story-result :focus-visible {
@@ -269,8 +337,7 @@ mark {
 .story-numbers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 44px 48px;
-  margin-top: 22px;
+  gap: 34px 40px;
 }
 .story-numbers > div {
   display: flex;
@@ -278,7 +345,7 @@ mark {
   justify-content: flex-end;
 }
 .story-numbers dt {
-  font-size: 19px;
+  font-size: 17.5px;
   font-weight: 580;
   line-height: 1.35;
 }
@@ -286,72 +353,106 @@ mark {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.story-numbers dt svg {
-  display: inline;
-  margin-left: 4px;
-}
 .story-numbers dd {
-  margin-bottom: 10px;
-  font-size: clamp(46px, 7vw, 104px);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.028em;
+  margin-bottom: 8px;
+  font-size: clamp(40px, 4.8vw, 72px);
+  font-weight: 720;
+  line-height: 1;
+  letter-spacing: -0.04em;
   white-space: nowrap;
 }
 .story-numbers dd[data-long] {
-  font-size: clamp(34px, 5.4vw, 78px);
+  font-size: clamp(32px, 3.9vw, 58px);
+}
+.story-numbers + .story-detail {
+  margin-top: 36px;
 }
 .story-label {
-  margin-top: 60px;
+  margin-top: 40px;
   font-size: 17px;
   font-weight: 640;
 }
 .story-lesson {
-  max-width: 22em;
-  margin-top: 14px;
-  font-size: clamp(23px, 2.6vw, 36px);
+  max-width: 24em;
+  margin-block: 8px 12px;
+  font-size: clamp(22px, 2.1vw, 30px);
   font-weight: 660;
-  line-height: 1.22;
+  line-height: 1.24;
   letter-spacing: -0.02em;
 }
-.story-lesson + p {
-  max-width: 34em;
+
+/* Everything else an engineer might ask, open, in two columns. */
+.story-notes {
+  columns: 2;
+  column-gap: clamp(28px, 4vw, 60px);
+}
+.story-notes li {
+  margin-bottom: 34px;
+  break-inside: avoid;
+}
+.story-more :is(h3, h4) {
+  font-size: 20px;
+  font-weight: 660;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.story-notes p {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+.story-dive {
+  margin-top: 10px;
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 24px;
+  background: var(--card);
+}
+.story-dive :is(h3, h4) {
+  font-size: clamp(23px, 2.1vw, 30px);
+}
+.story-dive .story-detail {
   margin-top: 14px;
-  font-size: 19px;
 }
-.story .story-more {
-  padding-block: 64px 90px;
+.story-dive a {
+  color: var(--point-soft);
+  overflow-wrap: anywhere;
 }
-.story-more .story-wrap > :is(h2, h3) {
-  margin-bottom: 12px;
-}
-.story-more details {
-  padding-block: 6px;
-  border-top: 1px solid var(--edge);
-}
-.story-more summary {
+.story pre {
+  overflow-x: auto;
+  margin-block: 22px 10px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: var(--ground);
   color: var(--text);
-  font-size: 18.5px;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 13.5px;
+  line-height: 1.65;
 }
 .story-stack {
-  padding-top: 18px;
+  max-width: 44em;
+  margin-top: 26px;
   color: var(--soft);
 }
-details + .story-stack {
-  border-top: 1px solid var(--edge);
+.story-stack + .story-stack {
+  margin-top: 12px;
+}
+.story-stack b {
+  color: var(--text);
 }
 /* Two columns of their own heights, so no picture is cropped to fit. */
 .story-pictures {
   margin-top: 40px;
   columns: 2;
-  column-gap: 28px;
+  column-gap: 24px;
 }
 .story-pictures figure {
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   break-inside: avoid;
 }
 .story-pictures img {
-  border-radius: 18px;
+  border-radius: 16px;
 }
 .story-foot {
   display: flex;
@@ -375,49 +476,49 @@ details + .story-stack {
 }
 @media (width <= 920px) {
   .story-cover {
-    border-radius: 0 0 50% 50% / 0 0 34px 34px;
+    min-height: 0;
   }
-  .story figure {
-    margin-top: 34px;
-  }
-  .story figure img {
-    border-radius: 18px;
-  }
-  .story-steps li {
+  .story-cover .story-wrap,
+  .story-row {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: 26px;
   }
-  .story-steps :is(h3, h4) {
-    grid-row: auto;
+  .story-intro .story-number {
+    margin-top: 22px;
+  }
+  .story-cover figure img {
+    max-height: 34vh;
+    border-radius: 16px;
+  }
+  .story-row {
+    row-gap: 14px;
+  }
+  .story-row > :is(h2, h3) {
+    position: static;
+    font-size: 18px;
   }
   .story-flow {
     grid-template-columns: minmax(0, 1fr);
-    gap: 34px;
+    gap: 30px;
   }
   .story-flow li {
     min-height: 0;
-    padding: 20px;
+    padding: 18px 20px;
   }
   .story-flow li:not(:last-child)::after {
     inset: auto 50% -20px auto;
     rotate: 135deg;
     translate: 50% 0;
   }
-  .story .story-result {
-    border-radius: 50% 50% 0 0 / 34px 34px 0 0;
-  }
   .story-numbers {
-    gap: 34px 20px;
+    gap: 28px 20px;
   }
   .story-numbers dt {
-    font-size: 16.5px;
-  }
-  .story-numbers dd {
-    font-size: clamp(36px, 10.5vw, 70px);
+    font-size: 16px;
   }
   .story-numbers dd[data-long] {
-    font-size: clamp(24px, 6.8vw, 50px);
+    font-size: clamp(24px, 7.4vw, 50px);
   }
+  .story-notes,
   .story-pictures {
     columns: 1;
   }
@@ -429,50 +530,9 @@ details + .story-stack {
 }
 
 /* ---- What moves as it is read (story-motion.ts) ---- */
-.story-window .story-cover {
-  overflow: clip;
-}
 .story-window .story-cover .story-wrap {
   translate: 0 var(--drift, 0);
   opacity: var(--dim, 1);
-}
-.story-window [data-part="Task"] {
-  --gap: calc((1 - var(--open, 1)) * clamp(20px, 14vw, 230px));
-  isolation: isolate;
-  margin-top: clamp(64px, 10vh, 110px);
-  padding-block: clamp(70px, 17vh, 170px);
-  color: #fff;
-}
-.story-window [data-part="Task"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--cover);
-  clip-path: inset(calc((1 - var(--open, 1)) * 60px) var(--gap) round calc(60px - var(--open, 1) * 24px));
-}
-.story-window .story [data-part="Task"] .story-wrap > h3 {
-  color: var(--soft);
-}
-.story-window .story-steps li {
-  position: relative;
-  border-color: transparent;
-}
-.story-window .story-steps li::before {
-  content: "";
-  position: absolute;
-  inset: -1px 0 auto;
-  height: 2px;
-  background: var(--rule);
-  transform-origin: 0 0;
-  scale: var(--line, 1) 1;
-}
-.story-window .story-result {
-  border-radius: 50% 50% 0 0 / var(--curve, 60px) var(--curve, 60px) 0 0;
-}
-.story-window figure {
-  overflow: clip;
-  overflow-clip-margin: 2px;
 }
 
 /* ---- The window ---- */
@@ -647,7 +707,7 @@ details + .story-stack {
 
 /* ---- A story as a page ---- */
 .story-page .story-cover {
-  padding-top: clamp(116px, 18vh, 170px);
+  padding-top: 110px;
 }
 .story-back {
   display: inline-flex;
@@ -694,18 +754,11 @@ details + .story-stack {
   line-height: 1;
   letter-spacing: -0.028em;
 }
-.story section .story-wrap > .story-next-job {
-  color: inherit;
+.story-next-job {
   margin-bottom: 8px;
   font-size: 24px;
   font-weight: 680;
   letter-spacing: -0.02em;
-}
-.story-next-job + p {
-  max-width: 36em;
-  color: var(--soft);
-  font-size: 20px;
-  line-height: 1.5;
 }
 @media (width <= 920px) {
   .story-facts {

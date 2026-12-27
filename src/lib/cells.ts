@@ -1,5 +1,5 @@
-/* The first screen's squares, and the same squares as a page change: a search
-   (Dijkstra's) spreads over uneven ground and fills each square it reaches. */
+/* The first screen's squares, where a search (Dijkstra's) spreads over uneven
+   ground, and the same squares as the change from one section to the next. */
 
 export const clamp = (n: number) => Math.max(0, Math.min(1, n));
 export const smooth = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
@@ -68,12 +68,33 @@ export function dijkstra(cost: Float64Array, columns: number, start: number) {
   return distance;
 }
 
+/* ---- The squares' own look, shared by every place that draws them ---- */
+export const CELL = 24;
+export const GROUND = [23, 25, 29];
+export const RAMP = [
+  [27, 29, 34],
+  [33, 35, 40],
+  [43, 45, 52],
+  [57, 59, 67],
+  [84, 87, 96],
+  [255, 125, 57],
+];
+/* The uneven ground: what each square costs to cross. */
+export const terrain = (columns: number, rows: number) =>
+  Float64Array.from({ length: columns * rows }, (_, i) => {
+    const x = i % columns;
+    const y = (i - x) / columns;
+    const ground = hills(x * 0.17, y * 0.17, 5) * 0.7 + hills(x * 0.42, y * 0.42, 8) * 0.3;
+    return 0.5 + Math.max(0, ground - 0.34) ** 1.5 * 26;
+  });
 
-const BAND = 0.36; // how much of the spread is mid-change at once
+// How much of the spread is mid-change at once.
+const BAND = 0.42;
 
-/* Squares that fill a canvas from one point, in one colour. `draw(t)` runs 0,
-   none, to 1, all of it; `leave` draws them going, in the same order. */
-export function squares(canvas: HTMLCanvasElement, at: { x: number; y: number }, colour: string) {
+/* The change from one section to the next: the squares close over this one
+   from its edges, then open on the next from the middle. `draw(t)` runs from 0,
+   not begun, through 0.5, all closed, to 1, gone. */
+export function portal(canvas: HTMLCanvasElement) {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const density = Math.min(2, window.devicePixelRatio || 1);
@@ -81,40 +102,45 @@ export function squares(canvas: HTMLCanvasElement, at: { x: number; y: number },
   canvas.height = height * density;
   const paint = canvas.getContext("2d")!;
   paint.scale(density, density);
-  const size = width > 920 ? 24 : 21;
-  const columns = Math.ceil(width / size);
-  const rows = Math.ceil(height / size);
-  const cost = Float64Array.from({ length: columns * rows }, (_, i) => {
-    const x = i % columns;
-    return 0.6 + Math.max(0, hills(x * 0.15, ((i - x) / columns) * 0.15, 7) - 0.3) * 3.4;
+  const columns = Math.ceil(width / CELL);
+  const rows = Math.ceil(height / CELL);
+  const cost = terrain(columns, rows);
+  // As far from the middle as this, 0 to 1, and none quite in line.
+  const depth = cost.map((_, i) => {
+    const column = i % columns;
+    const x = ((column + 0.5) * CELL) / width - 0.5;
+    const y = (((i - column) / columns + 0.5) * CELL) / height - 0.5;
+    return clamp(Math.hypot(x, y) * 1.3 + (seeded(i * 7919 + 11)() - 0.5) * 0.14);
   });
-  const on = (n: number, cells: number) => Math.max(0, Math.min(cells - 1, Math.floor(n / size)));
-  const distance = dijkstra(cost, columns, on(at.y, rows) * columns + on(at.x, columns));
-  const far = Math.max(...distance);
-  // On its way in, a square is a little of the accent.
-  const to = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
-  const edge = mix(to, [255, 125, 57], 0.55);
-  const shades = Array.from({ length: 11 }, (_, i) => `rgb(${mix(edge, to, i / 10).join()})`);
+  const colours = Array.from(cost, (c) => {
+    const level = 1.4 + (1 - Math.min(1, (c - 0.5) / 5)) * 1.7;
+    const step = Math.floor(level);
+    // Over the dark, as strong as the first screen's when its words have gone.
+    return mix([11, 12, 15], mix(RAMP[step], RAMP[step + 1], level - step), 0.72);
+  });
   return {
-    draw(t: number, leave = false) {
+    draw(t: number) {
       paint.clearRect(0, 0, width, height);
-      if (leave ? t >= 1 : t <= 0) return;
-      for (let i = 0; i < distance.length; i++) {
-        const k = clamp((t * (1 + BAND) - distance[i] / far) / BAND);
-        const full = smooth(leave ? 1 - k : k);
+      if (t <= 0 || t >= 1) return;
+      const closing = t < 0.5;
+      const spread = smooth(closing ? t / 0.47 : 1 - (t - 0.53) / 0.47) * (1 + BAND);
+      for (let i = 0; i < cost.length; i++) {
+        const full = clamp((spread - (1 - depth[i])) / BAND);
         if (!full) continue;
-        const x = (i % columns) * size;
-        const y = Math.floor(i / columns) * size;
-        // Each one turns over like a tile on a board: thin, then flat.
-        const w = size * Math.sin((full * Math.PI) / 2);
-        paint.globalAlpha = Math.min(1, full * 2.4);
-        paint.fillStyle = shades[Math.round(full * 10)];
+        const x = (i % columns) * CELL;
+        const y = Math.floor(i / columns) * CELL;
+        // Small and warm at first; then its own size, its own colour, and shut.
+        const size = (CELL - 3) * Math.min(1, full * 1.25) ** 0.7;
+        const at = (CELL - 3 - size) / 2;
+        if (full === 1) {
+          paint.fillStyle = "#0b0c0f";
+          paint.fillRect(x, y, CELL, CELL);
+        }
+        paint.fillStyle = `rgb(${mix(RAMP[5], colours[i], smooth((full - 0.55) / 0.45)).join()})`;
         paint.beginPath();
-        if (full > 0.98) paint.rect(x, y, size + 0.5, size + 0.5);
-        else paint.roundRect(x + (size - w) / 2, y + 1, w, size - 2, 3 * (1 - full));
+        paint.roundRect(x + at, y + at, size, size, Math.min(4, size / 3));
         paint.fill();
       }
-      paint.globalAlpha = 1;
     },
   };
 }

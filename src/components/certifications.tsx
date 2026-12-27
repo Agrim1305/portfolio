@@ -41,7 +41,7 @@ export function Certifications() {
   const [at, setAt] = useState(0);
   const { name, from, when, about } = CERTIFICATIONS[at];
   return (
-    <Page id="certs" title="Certifications">
+    <Page id="certs" title="Certifications" squares>
       <div className="cert-detail">
         <div aria-live="polite">
           <h3>{name}</h3>

@@ -20,7 +20,7 @@ const FACTS = [
 
 export function About() {
   return (
-    <Page id="about" title="About me">
+    <Page id="about" title="About me" squares>
       <IdCard>
         <figure className="about-photo">
           <Image

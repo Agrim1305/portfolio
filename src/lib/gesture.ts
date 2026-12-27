@@ -10,6 +10,10 @@ const PAUSE_MS = 140;
 const LONG_PAUSE_MS = 320;
 // How far a gesture travels before it counts, so a resting finger doesn't.
 const THRESHOLD_PX = 8;
+// Pushes add up while they come within this of each other, and one event
+// counts for no more than this, however hard a wheel is spun.
+const PULL_MS = 700;
+const PULL_MOST_PX = 120;
 // Mouse wheels send whole notches this size or larger. A wheel kept turning
 // moves on again this long after each landing.
 const NOTCH_PX = 90;
@@ -29,6 +33,8 @@ export type WheelState = {
   avgSpeed: number;
   travelled: number;
   steady: number;
+  /** How far it has been pushed towards leaving a section, over several pushes. */
+  pull: number;
   /** What this gesture has been used for so far. */
   used: "nothing" | "inner" | "step";
 };
@@ -42,6 +48,7 @@ export const newWheelState = (): WheelState => ({
   avgSpeed: 0,
   travelled: 0,
   steady: 0,
+  pull: 0,
   used: "nothing",
 });
 
@@ -52,11 +59,13 @@ export type WheelView = {
   sinceLanding: number | null;
   /** The section can still scroll inside itself in this direction. */
   room: boolean;
+  /** How far to push before it goes, if it takes more than a touch. */
+  resist?: number;
 };
 
-/* What one wheel event should do: move a step, scroll inside the section, or
-   nothing. Updates `s`. `time` is event.timeStamp, `delta` is in pixels. */
-export function readWheel(s: WheelState, time: number, delta: number, view: WheelView): "step" | "inner" | "hold" {
+/* What one wheel event should do: move a step, lean towards one, scroll
+   inside the section, or nothing. Updates `s`. `time` is event.timeStamp, `delta` is in pixels. */
+export function readWheel(s: WheelState, time: number, delta: number, view: WheelView): "step" | "lean" | "inner" | "hold" {
   const size = Math.abs(delta);
   const dir = Math.sign(delta);
   const gap = time - s.time;
@@ -79,6 +88,7 @@ export function readWheel(s: WheelState, time: number, delta: number, view: Whee
     view.sinceLanding !== null &&
     view.sinceLanding > NOTCH_AGAIN_MS;
 
+  if (dir !== s.dir || gap > PULL_MS) s.pull = 0;
   if (paused || dir !== s.dir || jumped || nextNotch) {
     s.used = "nothing";
     s.travelled = 0;
@@ -123,6 +133,11 @@ export function readWheel(s: WheelState, time: number, delta: number, view: Whee
 
   s.travelled += size;
   if (s.travelled < THRESHOLD_PX) return "hold";
+  if (view.resist) {
+    s.pull += Math.min(PULL_MOST_PX, size);
+    if (s.pull < view.resist) return "lean";
+  }
+  s.pull = 0;
   s.used = "step";
   return "step";
 }

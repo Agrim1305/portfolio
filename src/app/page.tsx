@@ -55,7 +55,7 @@ export default function Home() {
         <Track>
           <Hero />
         </Track>
-        <Track way="pill" turns={WINDOWS}>
+        <Track way="grand" turns={WINDOWS}>
           <WorkWall />
         </Track>
         {/* Without JavaScript nothing opens a room, so each is read here. */}
@@ -78,7 +78,7 @@ export default function Home() {
         <Track turns={HOW_STEPS}>
           <HowIWork />
         </Track>
-        <Track way="squares">
+        <Track>
           <Contact />
         </Track>
       </main>

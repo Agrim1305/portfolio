@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import "@/app/lab.css";
 import { arisReacts } from "@/components/cloud";
 import { ChecksWindow } from "@/components/checks-window";
 import { Choices } from "@/components/demo-parts";
@@ -9,9 +10,9 @@ import { Out } from "@/components/story";
 import { METAPLAY, PROBLEMS } from "@/lib/engineering";
 import { runTraffic } from "@/lib/traffic";
 
-/* Pick a problem, watch it happen, then fix it. Inside MetaPlay, whose
-   problems they are. */
-export function Engineering() {
+/* Pick a problem, watch it happen, then fix it. In MetaPlay's case
+   study, whose problems they are. `heading` is its level there. */
+export function Engineering({ heading: Heading }: { heading: "h2" | "h3" }) {
   const [at, setAt] = useState(0);
   const [fixed, setFixed] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -43,7 +44,7 @@ export function Engineering() {
   return (
     <section className="lab" aria-labelledby="lab-title">
       <div className="page-body">
-        <h2 id="lab-title">What broke, and how I fixed it</h2>
+        <Heading id="lab-title">What broke, and how I fixed it</Heading>
         <i ref={light} className="lab-light" data-on={fixed || undefined} />
         <p className="lab-intro">
           Pick a problem. Watch it happen, then fix it. I measured each one on my laptop, on a copy of the

@@ -42,6 +42,8 @@ export function Sheet({
       aria-label={label}
       aria-labelledby={labelledBy}
       onCancel={(e) => {
+        // React also hears it from a sheet opened inside this one.
+        if (e.target !== e.currentTarget) return;
         // The browser only lets a page hold Escape back after a user
         // gesture; otherwise the dialog closes itself and onClose follows.
         if (!e.cancelable) return;
@@ -50,8 +52,8 @@ export function Sheet({
       }}
       // Also fires after the caller closes the sheet itself; `open` is false
       // by then, so it is not reported twice.
-      onClose={() => {
-        if (open) onClose();
+      onClose={(e) => {
+        if (open && e.target === e.currentTarget) onClose();
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

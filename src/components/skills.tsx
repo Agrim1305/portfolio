@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { HeroCells } from "@/components/frame/hero-cells";
 import { DEMOS } from "@/components/skill-demos";
 import { sections } from "@/lib/sections";
 import { SKILLS, type Skill } from "@/lib/skills";
@@ -38,6 +39,7 @@ export function Skills() {
   const { background, ink } = sections.find((s) => s.id === "skills")!;
   return (
     <section id="skills" aria-labelledby="skills-title" className="page" style={{ background, color: ink }}>
+      <HeroCells calm />
       <div className="skills-in">
         <h2 id="skills-title">What I can do</h2>
         <ul className="skills-lines">
