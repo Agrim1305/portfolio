@@ -522,23 +522,6 @@ export function jumpTo(id: string) {
   else focusOn(s.page);
 }
 
-/* On a short screen a demo's answer starts below the edge, so pressing one of
-   its buttons brings the answer up, but never so far that the buttons go under
-   the bar at the top. */
-export function bringUp(answer: Element | null, buttons?: Element) {
-  if (!answer) return;
-  const spare = buttons ? buttons.getBoundingClientRect().top - 90 : Infinity;
-  const past = Math.min(answer.getBoundingClientRect().bottom + 40 - window.innerHeight, spare);
-  if (past <= 0) return;
-  const inRoom = answer.closest(".room");
-  if (inRoom) return inRoom.scrollBy({ top: past, behavior: "smooth" });
-  const s = stops[here];
-  // A section that turns with the scroll fits its screen already.
-  if (stepped() && s?.turns > 1) return;
-  // Not into the next section: only as far as this one goes.
-  goTo(stepped() && s ? Math.min(window.scrollY + past, s.end) : window.scrollY + past, 0.7);
-}
-
 /* A plain link to a section scrolls there. */
 function onClick(e: MouseEvent) {
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !stepped()) return;

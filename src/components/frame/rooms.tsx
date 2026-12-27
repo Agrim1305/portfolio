@@ -56,7 +56,7 @@ export function Rooms({ pages }: { pages: Record<string, React.ReactNode> }) {
       Object.assign(face.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: "0", zIndex: "3", transform: "none", opacity: "1" });
       // The wall's own rules dress it.
       const wall = document.createElement("ul");
-      wall.className = "wall-cards room-face";
+      wall.className = "room-face";
       wall.append(face);
       el.append(wall);
     }

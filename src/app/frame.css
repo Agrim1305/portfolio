@@ -1,5 +1,5 @@
 /* The home page's frame (the 2027 redesign): top bar, phone menu, sections,
-   first screen, "next" button, page change and opening.
+   first screen, page change and opening.
 
    The page is an ordinary scrolling page by default. It becomes a page of
    screens only while <html> carries data-step, which a script sets when
@@ -13,18 +13,6 @@
   --aris-eye: #15110e;
   --gutter: clamp(24px, 6vw, 104px);
   --soft-out: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.phone-only {
-  display: none;
-}
-@media (width <= 920px) {
-  .wide-only {
-    display: none !important;
-  }
-  .phone-only {
-    display: inline;
-  }
 }
 
 /* ---- Skip link ----
@@ -171,7 +159,7 @@
     }
   }
   /* A line runs down the menu, lights a stop at each name, and the name
-     comes up out of it. The sound's notes fall on the same beats. */
+     comes up out of it. */
   .menu[open] nav::before {
     animation: menu-line 0.62s 0.14s var(--soft-out) both;
   }
@@ -640,29 +628,11 @@ html[data-step] {
   color: #160702;
   transition: scale 0.14s;
 }
-.ask-card form button:active,
-.ask-chips button:active {
+.ask-card form button:active {
   scale: 0.96;
 }
 .ask-card form svg {
   width: 21px;
-}
-/* Two ways to start, resting on the line. */
-.ask-chips {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 74px;
-  display: none;
-  gap: 8px;
-}
-.ask-chips button {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 30px;
-  background: var(--raised);
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* Wide screens: everything on one centre line, the links down the side. */
@@ -1659,7 +1629,6 @@ body:has(.spot-ring) .dock-corner {
 [data-boot] :is(#hero-cloud, .dock-corner) {
   visibility: hidden !important;
 }
-/* A control's own transition would drag behind the opening. */
 
 /* ---- The pointer ----
    With a mouse only (frame/pointer.tsx): a dot, and a ring that follows it and

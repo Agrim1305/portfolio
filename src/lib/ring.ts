@@ -25,7 +25,7 @@ uniform vec2 wall;      // bend, where along the wall
 uniform vec3 eye;
 uniform vec4 lens;      // x scale, y scale, y shift, how open
 uniform vec4 stand;     // thing: x, y, out, roll
-uniform vec2 lean;
+uniform float lean;
 uniform float mode;
 varying vec2 p;
 varying vec3 ray;
@@ -42,7 +42,7 @@ void main(){
     p = r;
     float c = cos(stand.w), s = sin(stand.w);
     vec2 o = vec2(r.x*c - r.y*s, r.x*s + r.y*c);
-    P += T*o.x + vec3(0.,1.,0.)*(stand.y + o.y) + N*(stand.z + o.x*lean.x + o.y*lean.y);
+    P += T*o.x + vec3(0.,1.,0.)*(stand.y + o.y) + N*(stand.z + o.x*lean);
   }
   if (mode < 1.5) p = q;
   vec3 e = eye - P;
@@ -250,7 +250,7 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
           const first = s.painted < 0;
           const live = pane.live ? 0.6 : 1;
           paint(s.back, size * live, (size * live * h) / w, pane.back, t);
-          if (first) paint(s.front, (small ? 640 : 960) * 1, ((small ? 640 : 960) * 1) / pane.shape, pane.front, t);
+          if (first) paint(s.front, small ? 640 : 960, (small ? 640 : 960) / pane.shape, pane.front, t);
           s.painted = t;
         }
         const x = w > 1 ? w * 0.13 : 0;
@@ -259,7 +259,7 @@ export function startRing(canvas: HTMLCanvasElement, panes: Pane[], colours: { r
         set("size", w, h, (thing / 2) * grown, (tall / 2) * grown);
         set("wall", BEND, d * step);
         set("stand", x, y, 0.045, 0);
-        set("lean", -d * 0.03, 0);
+        set("lean", -d * 0.03);
         set("dim", 1 - 0.45 * Math.min(1, Math.abs(d)));
         gl.bindTexture(gl.TEXTURE_2D, s.back);
         set("mode", 1);

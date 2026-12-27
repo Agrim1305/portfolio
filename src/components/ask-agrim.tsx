@@ -12,7 +12,7 @@ import { emailTopic, listedSection } from "@/lib/aris-tools";
 import { caseStudyPath, slugFromCaseStudyUrl } from "@/lib/projects";
 import { targetOf } from "@/lib/section-questions";
 import { jumpTo, useView } from "@/lib/step-scroll";
-import { EXPLAIN, GENERAL, ON_SECTION, OPENERS, storyQuestions, type Written } from "@/lib/written-answers";
+import { EXPLAIN, GENERAL, ON_SECTION, storyQuestions, type Written } from "@/lib/written-answers";
 
 // Small models sometimes emit **bold** or __underline__ despite the prompt
 // forbidding it; strip the wrappers so a slip renders as plain text.
@@ -157,7 +157,7 @@ export function HeroCloud() {
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
-/* The hero's line to Aris, with him at the start of it. A chip or a typed
+/* The hero's line to Aris, with him at the start of it. A typed
    question opens the chat window, which grows out of the line. */
 export function AskCard() {
   const [text, setText] = useState("");
@@ -201,13 +201,6 @@ export function AskCard() {
           <ArrowUp aria-hidden />
         </button>
       </form>
-      <div className="ask-chips">
-        {OPENERS.map((opener) => (
-          <button key={opener.q} type="button" onClick={() => openAsk(opener)}>
-            {opener.q}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

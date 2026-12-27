@@ -29,7 +29,7 @@ const GLOW_MS = 900;
 
 function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
   const paint = canvas.getContext("2d");
-  if (!paint) return null;
+  if (!paint) return;
   const root = document.documentElement;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   let width = 0;
@@ -186,16 +186,14 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement) {
   };
   hero.addEventListener("pointermove", onMove, { passive: true });
 
-  return {
-    stop() {
-      cancelAnimationFrame(frame);
-      size.disconnect();
-      seen.disconnect();
-      opening.disconnect();
-      document.removeEventListener("visibilitychange", wake);
-      hero.removeEventListener("click", onClick);
-      hero.removeEventListener("pointermove", onMove);
-    },
+  return () => {
+    cancelAnimationFrame(frame);
+    size.disconnect();
+    seen.disconnect();
+    opening.disconnect();
+    document.removeEventListener("visibilitychange", wake);
+    hero.removeEventListener("click", onClick);
+    hero.removeEventListener("pointermove", onMove);
   };
 }
 
@@ -206,8 +204,7 @@ export function HeroCells() {
     const el = canvas.current;
     const hero = el?.closest<HTMLElement>("section");
     if (!el || !hero) return;
-    const cells = run(el, hero);
-    return () => cells?.stop();
+    return run(el, hero);
   }, []);
 
   return <canvas ref={canvas} aria-hidden className="hero-cells" />;

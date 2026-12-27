@@ -203,18 +203,6 @@ export const ON_SECTION: Record<string, OnSection> = {
   },
 };
 
-/* The two on the hero's chat box. */
-export const OPENERS: Written[] = [
-  {
-    q: "I'm hiring",
-    a: "Good. Start with Viemo Capital, his internship: a voice assistant that joins live meetings and answers in 1.9 seconds. Then Decision Guard, which he tested blind, publishing every miss. He has full working rights in Australia, can relocate, and is available now.",
-  },
-  {
-    q: "I have a project",
-    a: "Good. His first paying client was a tennis academy: a fixed quote, a site live in three weeks, and it has helped win 10+ new clients since. Ask me to start an email to him, with a few words about what you need built.",
-  },
-];
-
 /* What he offers in a chat opened on the first screen. */
 export const GENERAL: Written[] = [
   {

@@ -8,7 +8,7 @@ import { loadKnowledgeBase } from "../src/lib/aris.ts";
 import { engineeringAsKnowledge } from "../src/lib/engineering.ts";
 import { projectAsKnowledge, projects } from "../src/lib/projects.ts";
 import { sections } from "../src/lib/sections.ts";
-import { GENERAL, ON_SECTION, OPENERS } from "../src/lib/written-answers.ts";
+import { GENERAL, ON_SECTION } from "../src/lib/written-answers.ts";
 
 const kb = loadKnowledgeBase();
 /* One part of the notes: from a heading, or a FAQ's question, to the next. */
@@ -66,8 +66,6 @@ for (const [id, { simple, questions }] of Object.entries(ON_SECTION)) {
 }
 
 test("so are the ones on the first screen", () => {
-  check(OPENERS[0].a, NOTES.experience, OPENERS[0].q);
-  check(OPENERS[1].a, project("adelaide-rising-stars"), OPENERS[1].q);
   check(GENERAL[0].a, part("**What's your strongest project and why?**"), GENERAL[0].q);
   check(GENERAL[1].a, part("## Contact"), GENERAL[1].q);
   check(GENERAL[2].a, part("**What are you looking for in a graduate role?**"), GENERAL[2].q);
@@ -93,6 +91,6 @@ test("the notes have every part filled in, and no dashes", () => {
   assert.ok(!kb.includes("{{"));
   // It has had outages since, so it only "first went live" then.
   assert.doesNotMatch(kb, /live since June/i);
-  const written = JSON.stringify([ON_SECTION, OPENERS, GENERAL]);
+  const written = JSON.stringify([ON_SECTION, GENERAL]);
   assert.doesNotMatch(written, /[–—]|Aurivox/);
 });
