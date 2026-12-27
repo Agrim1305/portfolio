@@ -4258,6 +4258,18 @@ mark {
     display: none;
   }
 }
+/* On the narrowest of them these texts only just fit. Where a system draws its
+   letters a little wider they would take another line, and cut the photo: they
+   may use the space on their right first. */
+@media (355px <= width < 375px) and (height <= 720px) {
+  [data-step] .chapter .tile-fact {
+    padding-right: 6px;
+  }
+  [data-step] .chapter .tile-fact:first-child + figure figcaption {
+    margin-right: -4px;
+    padding-right: 0;
+  }
+}
 @media (width > 920px) and (height <= 760px) {
   #court h3 {
     font-size: min(3.1vw, 5.4vh);
