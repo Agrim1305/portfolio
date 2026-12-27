@@ -171,23 +171,32 @@ test("no button makes the page speak, and nothing is heard until Hear it is pres
   await expect.poll(heard).toEqual(["media"]);
 });
 
-/* How much of the chat window shows, on every frame until it is still: its
-   shape is cut from the bottom of its box up. */
+/* How much of the chat window shows at eleven moments of its own animation, from
+   the first to the last: its shape is cut from the bottom of its box up. The
+   animation is held at each, for without a graphics card a frame can last as
+   long as all of it. */
 const watchChat = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<number[]>((done) => {
         const win = document.getElementById("ask-agrim")!;
-        const seen: number[] = [];
-        const begun = performance.now();
         const look = () => {
-          const { clipPath, display } = getComputedStyle(win);
-          const [, share = "0", unit, px = "0"] = clipPath.match(/inset\((?:calc\()?(-?[\d.]+)(%|px)?(?: ([+-] [\d.]+)px)?/) ?? [];
-          const high = win.offsetHeight;
-          const cut = unit === "%" ? (Number(share) / 100) * high + Number(px.replace(" ", "")) : Number(share);
-          if (display !== "none") seen.push(high - cut);
-          if (performance.now() - begun < 1200) requestAnimationFrame(look);
-          else done(seen);
+          const moves = win.getAnimations() as CSSTransition[];
+          const shape = moves.find((a) => a.transitionProperty === "clip-path");
+          if (!shape) return requestAnimationFrame(look);
+          const end = Number(shape.effect!.getComputedTiming().endTime);
+          const seen = Array.from({ length: 11 }, (_, i) => i / 10).map((share) => {
+            for (const a of moves) {
+              a.pause();
+              a.currentTime = Math.min(end * share, end - 1);
+            }
+            const [, cut = "0", unit, px = "0"] =
+              getComputedStyle(win).clipPath.match(/inset\((?:calc\()?(-?[\d.e-]+)(%|px)?(?: ([+-] [\d.e-]+)px)?/) ?? [];
+            const high = win.offsetHeight;
+            return high - (unit === "%" ? (Number(cut) / 100) * high + Number(px.replace(" ", "")) : Number(cut));
+          });
+          for (const a of moves) a.finish();
+          done(seen);
         };
         requestAnimationFrame(look);
       }),
@@ -209,9 +218,8 @@ test("Aris's chat grows out of his line, stands on it, and closes back into it",
   await expect(chat(page)).toHaveAttribute("data-hero", "");
   const whole = await chat(page).evaluate((el: HTMLElement) => el.offsetHeight);
   expect(whole).toBeGreaterThan(tall * 3);
-  // Safari can be a few frames in before the first look.
-  expect(grew[0]).toBeLessThan(whole * 0.8);
-  expect(grew.at(-1)).toBeCloseTo(whole, 0);
+  expect(Math.abs(grew[0] - tall), "it starts as his line").toBeLessThan(2);
+  expect(Math.abs(grew.at(-1)! - whole)).toBeLessThan(2);
   expect(grew.filter((h) => h > tall * 1.5 && h < whole * 0.9).length, "it is seen on the way").toBeGreaterThan(1);
 
   const box = await edges(chat(page));
@@ -220,18 +228,21 @@ test("Aris's chat grows out of his line, stands on it, and closes back into it",
   if (!isMobile) {
     expect(Math.abs(box.left - line.left)).toBeLessThan(2);
     expect(Math.abs(box.right - line.right)).toBeLessThan(2);
-    // He keeps his seat, at the top of it now.
-    const his = await edges(aris);
-    expect(his.left).toBeGreaterThan(box.left);
-    expect(his.top).toBeGreaterThanOrEqual(box.top);
-    expect(his.bottom).toBeLessThan(box.top + 90);
+    // He keeps his seat, at the top of it now, once he has ridden up.
+    await expect(async () => {
+      const his = await edges(aris);
+      expect(his.left).toBeGreaterThan(box.left);
+      expect(his.top).toBeGreaterThanOrEqual(box.top);
+      expect(his.bottom).toBeLessThan(box.top + 90);
+    }).toPass({ timeout: 5000 });
   }
 
   const closing = watchChat(page);
   await chat(page).getByRole("button", { name: "Minimise the chat" }).click();
   const shrank = await closing;
   await expect(chat(page)).toBeHidden();
+  expect(Math.abs(shrank[0] - whole)).toBeLessThan(2);
   expect(shrank.filter((h) => h > tall * 1.5 && h < whole * 0.9).length, "it is seen on the way back").toBeGreaterThan(1);
-  expect(shrank.at(-1)).toBeLessThan(tall * 1.5);
+  expect(Math.abs(shrank.at(-1)! - tall), "it ends as his line").toBeLessThan(2);
   expect(await edges(page.locator(".ask-card"))).toEqual(line);
 });

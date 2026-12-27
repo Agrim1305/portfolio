@@ -16,7 +16,13 @@ const openMetaplay = async (page: Page) => {
   await press(link);
   const story = windowOf(page, "MetaPlay");
   await expect(story).toBeVisible();
-  await settled(story);
+  // It slides open, and a button that moves under the mouse isn't pressed.
+  const foot = story.locator(".story-foot");
+  await expect(async () => {
+    const at = await foot.boundingBox();
+    await page.waitForTimeout(250);
+    expect(await foot.boundingBox()).toEqual(at);
+  }).toPass();
   return { link, story };
 };
 

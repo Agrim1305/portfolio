@@ -128,8 +128,14 @@ test("after the last project it closes back to its window, and opens again scrol
   await push(page, 1, isMobile);
   await expect.poll(() => opened(page), "it begins to close").toBeLessThan(1);
   await expect(page.locator("html")).toHaveAttribute("data-window", "");
-  // That push is still gliding.
-  await page.waitForTimeout(1200);
+  /* That push is still gliding, for seconds where there is no graphics card. A
+     finger's holds the page for 0.75s, even once it has stopped moving it. */
+  await expect(async () => {
+    const at = await page.evaluate(() => window.scrollY);
+    await page.waitForTimeout(900);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect(await page.evaluate(() => window.scrollY)).toBe(at);
+  }).toPass();
   await readToEnd(page, "work");
   await expectRest(page, "work", "shut");
   expect(await opened(page)).toBe(0);

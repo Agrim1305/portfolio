@@ -194,6 +194,9 @@ test("none under reduced motion or on a link into the page", async ({ page }) =>
   await page.evaluate(() => sessionStorage.clear());
   await page.goto("/#about");
   await expect(page.locator("html")).toHaveAttribute("data-at", "about");
+  // Safari notes where a page is a moment after it moves, and puts it back
+  // there: a reload in the very same instant would start from the top.
+  await page.waitForTimeout(500);
   await page.reload();
   await expect(boot(page)).toHaveCount(0);
   await expect(page.locator("#about h2")).toBeInViewport();

@@ -587,7 +587,7 @@ test.describe("ask Agrim", () => {
 
   test("the chat is a small window: the page behind stays scrollable and clickable", async ({ page, isMobile }) => {
     await home(page);
-    // On the first screen of a wide one it is as wide as his line there
+    // On the first screen it is as wide as his line there, and moves with it
     // (first-screen.spec.ts); everywhere else it is this size.
     if (!isMobile) await open(page, "certs");
     await page.keyboard.press("ControlOrMeta+k");
@@ -604,12 +604,12 @@ test.describe("ask Agrim", () => {
     }
 
     // On phones the window covers most of the screen: scroll by the part above
-    // it, and again on a small one: it comes up with his line, and leaves less.
+    // it. The smallest leaves room for one short push.
     if (!isMobile) await page.mouse.move(40, 300);
     await expect(async () => {
-      if (isMobile) await drag(page, [40, (await chat.boundingBox())!.y - 6], [40, 4]);
+      if (isMobile) await drag(page, [40, box.y - 6], [40, 4]);
       else await page.mouse.wheel(0, 800);
-      await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 }).toBeGreaterThan(from + 200);
+      await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 }).toBeGreaterThan(from + (isMobile ? 100 : 200));
     }).toPass({ timeout: 12_000 });
     if (!isMobile) {
       await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "About" }).click();
