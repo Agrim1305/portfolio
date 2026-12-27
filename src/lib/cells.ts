@@ -132,7 +132,8 @@ export function portal(canvas: HTMLCanvasElement) {
         // Small and warm at first; then its own size, its own colour, and shut.
         const size = (CELL - 3) * Math.min(1, full * 1.25) ** 0.7;
         const at = (CELL - 3 - size) / 2;
-        if (full === 1) {
+        // The sum above can stop a hair short of 1 in the middle.
+        if (full > 0.999) {
           paint.fillStyle = "#0b0c0f";
           paint.fillRect(x, y, CELL, CELL);
         }
