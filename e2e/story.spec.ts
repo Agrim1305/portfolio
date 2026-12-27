@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mergerStory } from "../src/lib/stories";
-import { home, press, returning, settled, tabKey } from "./visit";
+import { home, open, press, returning, settled, tabKey } from "./visit";
 
 /* "How I built it" opens a story in a window over the page. Each button is a
    link to the same story as a page of its own. */
@@ -11,12 +11,12 @@ test.beforeEach(({ page }) => returning(page));
 const windowOf = (page: Page, name: string) => page.locator("dialog[open]").and(page.getByRole("dialog", { name }));
 
 const openMetaplay = async (page: Page) => {
-  await page.goto("/#p-metaplay");
-  await expect(page.locator("html")).toHaveAttribute("data-at", "p-metaplay");
+  await open(page, "p-metaplay");
   const link = page.getByRole("link", { name: "How I built it: MetaPlay" });
   await press(link);
   const story = windowOf(page, "MetaPlay");
   await expect(story).toBeVisible();
+  await settled(story);
   return { link, story };
 };
 

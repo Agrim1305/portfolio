@@ -604,10 +604,10 @@ test.describe("ask Agrim", () => {
     }
 
     // On phones the window covers most of the screen: scroll by the part above
-    // it, again if the first push only read the first screen to its end.
+    // it, and again on a small one: it comes up with his line, and leaves less.
     if (!isMobile) await page.mouse.move(40, 300);
     await expect(async () => {
-      if (isMobile) await drag(page, [40, box.y - 6], [40, 4]);
+      if (isMobile) await drag(page, [40, (await chat.boundingBox())!.y - 6], [40, 4]);
       else await page.mouse.wheel(0, 800);
       await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 }).toBeGreaterThan(from + 200);
     }).toPass({ timeout: 12_000 });
