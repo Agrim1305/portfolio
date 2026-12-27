@@ -599,8 +599,13 @@ export function startStepScroll() {
       gate = { canvas, cells: portal(canvas) };
     } else {
       canvas.hidden = true;
+      // The first screen's words may have been scrolled away, and its squares open.
+      if (stops[0]) scrollAway(stops[0], 0);
+      root().removeAttribute("data-window");
+      for (const s of stops) s.track.removeAttribute("data-over");
       for (const s of stops) for (const el of [s.track, s.page]) el.style.cssText = el === s.page ? el.dataset.style! : "";
       for (const s of stops) for (const mark of ["data-waiting", "data-behind"]) s.page.removeAttribute(mark);
+      stops[0]?.page.dispatchEvent(new Event("portal"));
     }
     resize();
   };

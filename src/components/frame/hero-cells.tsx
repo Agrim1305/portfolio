@@ -147,7 +147,7 @@ function run(canvas: HTMLCanvasElement, hero: HTMLElement, calm: boolean) {
     return moved;
   }
   const onPortal = () => {
-    if (columns && read()) draw(elapsed);
+    if (columns && read()) draw(still.matches ? DONE_MS : elapsed);
   };
   hero.addEventListener("portal", onPortal);
   function tick(now: number) {

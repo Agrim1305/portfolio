@@ -180,6 +180,8 @@ export function WorkWall() {
     const drawnOff = () => {
       ring?.stop();
       ring = null;
+      // The links were laid over the windows; now they are the list itself.
+      for (const li of list.current!.children) (li as HTMLElement).style.cssText = "";
       setDrawn(false);
     };
 
