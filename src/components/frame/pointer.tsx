@@ -80,6 +80,14 @@ export function Pointer() {
       if (under) read(under);
       if (shown) wake();
     };
+    // A window that opens under a still mouse would cover this, with the
+    // system's own pointer hidden too.
+    const opened = (e: Event) => {
+      if (!shown || e.target === el) return;
+      el.hidePopover();
+      el.showPopover();
+      scrolled();
+    };
     const down = () => {
       pressed = 0.74;
       wake();
@@ -94,6 +102,7 @@ export function Pointer() {
     window.addEventListener("pointerup", up, { passive: true });
     window.addEventListener("scrollend", scrolled, { passive: true });
     document.addEventListener("pointerout", left);
+    document.addEventListener("toggle", opened, true);
     return () => {
       cancelAnimationFrame(raf);
       hide();
@@ -102,6 +111,7 @@ export function Pointer() {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("scrollend", scrolled);
       document.removeEventListener("pointerout", left);
+      document.removeEventListener("toggle", opened, true);
     };
   }, []);
   return (

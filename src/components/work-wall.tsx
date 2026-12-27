@@ -191,7 +191,8 @@ export function WorkWall() {
     const phone = sideways;
     let far = 0;
     const down = (e: PointerEvent) => {
-      if (e.button || !(e.target as Element).closest(phone() ? "#work" : ".ring-stage")) return;
+      // Not drawn, it is a plain list, and a press is a press.
+      if (!ring || e.button || !(e.target as Element).closest(phone() ? "#work" : ".ring-stage")) return;
       from = { x: e.clientX, y: e.clientY, at: Math.round(turned("work")), far: 0 };
       far = 0;
     };

@@ -150,8 +150,11 @@ function frame(now: number, dt: number) {
     }
   } else if (glide !== null) {
     const left = glide - window.scrollY;
-    put(Math.abs(left) < 0.6 ? glide : window.scrollY + left * (1 - Math.exp(-dt * 8.5)));
-    if (Math.abs(left) < 0.6) glide = null;
+    // At least a pixel a frame: the browser rounds away less, and the page
+    // would never get there, and be pulled back from wherever it went next.
+    const by = Math.sign(left) * Math.max(1, Math.abs(left) * (1 - Math.exp(-dt * 8.5)));
+    put(Math.abs(left) < 1 ? glide : window.scrollY + by);
+    if (Math.abs(left) < 1) glide = null;
   }
   const y = window.scrollY;
   // Only once it is still, so the browser's own End key gets there.
@@ -383,7 +386,7 @@ function onTouch(e: TouchEvent) {
   edge = null;
   const [one] = e.touches;
   if (e.type === "touchstart") {
-    const slides = e.target instanceof Element && e.target.closest("input, canvas:not(.ring-stage canvas)");
+    const slides = e.target instanceof Element && e.target.closest("input, canvas:not(.ring-stage canvas, .hero-cells)");
     hand = e.touches.length > 1 || busy(e) || slides ? null : { x: one.clientX, y: one.clientY, from: window.scrollY, blind: !!tween, trail: [] };
     if (hand) glide = null;
     return;

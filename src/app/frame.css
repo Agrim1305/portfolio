@@ -419,6 +419,8 @@ html[data-step] {
 
 /* ---- First screen ---- */
 .hero {
+  /* The links' hidden names reach past a phone's edge. */
+  overflow-x: clip;
   background: var(--ground);
   color: var(--text);
 }
