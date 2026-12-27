@@ -16,13 +16,16 @@ content are my own.
   only from my notes (`src/lib/knowledge-base.md` and the project data)
 - A home page of 9 sections set in Archivo, with a wall of work. Viemo Capital
   and four projects open from it over the whole screen. Where motion is allowed
-  and the window is tall enough, the first screen opens into the wall as you
-  scroll, and after that one scroll is one step. Everywhere else it is an
-  ordinary page, and every animation has a `prefers-reduced-motion` path
+  and the window is tall enough, one push opens the first screen's own squares
+  onto the wall, and squares close and open between every two sections after it.
+  Everywhere else it is an ordinary page, and every animation has a
+  `prefers-reduced-motion` path
 - Demos a visitor can try, running the real code of Decision Guard and
   Pathfinder in the browser
 - Case study pages for every project (`/projects/[slug]`), generated from a
-  single data file (`src/lib/projects.ts`) that also feeds the AI assistant
+  single data file (`src/lib/projects.ts`) that also feeds the AI assistant.
+  Nothing in them is folded away, and MetaPlay's has "What broke, and how I
+  fixed it" to try
 - Deployed on **Vercel**
 
 ## Running it locally
