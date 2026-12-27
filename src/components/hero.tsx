@@ -19,12 +19,11 @@ const LINKS = [
    marks what the opening brings in after the name (see boot-script.ts). */
 export function Hero() {
   const [latest] = roles;
-  // On a phone, the same facts one to a line. A name is never split over two.
+  // On a phone, only what a recruiter checks first, one fact to a line.
   const facts = [
     { icon: "system" as const, fact: "Backend, distributed systems, AI" },
-    { icon: "voice" as const, fact: `${latest.role}, ${latest.org.replace(" ", "\u00a0")}` },
     { icon: "cap" as const, fact: "Computer Science (AI) graduate" },
-    { icon: "globe" as const, fact: "Adelaide, full working rights, available\u00a0now" },
+    { icon: "globe" as const, fact: "Full working rights in Australia" },
   ];
   return (
     <section id="top" className="page hero">

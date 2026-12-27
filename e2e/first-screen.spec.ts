@@ -110,6 +110,27 @@ for (const [width, height] of [
   });
 }
 
+test("a phone has three facts, each on one row, without the internship or Adelaide", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the phone layout");
+  await home(page);
+  const facts = page.locator("#top .hero-list li");
+  await expect(facts).toHaveText(["Backend, distributed systems, AI", "Computer Science (AI) graduate", "Full working rights in Australia"]);
+  await expect(page.locator("#top .hero-list")).not.toContainText(/Viemo|intern|Adelaide/i);
+  for (const width of [360, 375, 390, 393]) {
+    await page.setViewportSize({ width, height: 664 });
+    for (const fact of await facts.all()) {
+      await expect(fact).toBeVisible();
+      // One row of words is one line box, however many the text could fill.
+      const rows = await fact.evaluate((li) => {
+        const range = document.createRange();
+        range.selectNodeContents([...li.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(rows, `${await fact.textContent()} at ${width}`).toBe(1);
+    }
+  }
+});
+
 test("no button makes the page speak, and nothing is heard until Hear it is pressed", async ({ page, isMobile }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { heard: string[] };

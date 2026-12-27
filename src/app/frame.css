@@ -710,7 +710,7 @@ html[data-step] {
   display: none;
 }
 /* A phone: the same page, folded to fit a hand. The links keep to the right
-   side, by the name; the paragraph is four lines; and what there is to press
+   side, by the name; the paragraph is three lines; and what there is to press
    is at the foot, under the thumb. */
 @media (width <= 920px) {
   .hero .page-scroll {
@@ -746,9 +746,9 @@ html[data-step] {
   }
   .hero-list {
     display: grid;
-    gap: clamp(7px, 1.35svh, 14px);
-    margin-top: clamp(14px, 2.8svh, 30px);
-    font-size: clamp(16px, 4.25vw, 21px);
+    gap: clamp(10px, 1.7svh, 18px);
+    margin-top: clamp(18px, 3.4svh, 36px);
+    font-size: clamp(16.5px, 4.5vw, 22px);
     font-weight: 480;
     line-height: 1.3;
     letter-spacing: -0.01em;
