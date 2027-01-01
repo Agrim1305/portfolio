@@ -24,7 +24,7 @@ const ACTIONS = [
 const RESULTS = [
   { value: "5 of 5", label: "action items caught, up from 2" },
   { value: "31", label: "of my changes merged" },
-  { value: "17%", label: "cheaper, compared with resending the whole transcript, in one test meeting" },
+  { value: "17%", label: "cheaper updates than resending the whole transcript, in one test meeting" },
   { value: "1.9 s", label: "team median, from the written question to the spoken reply" },
 ];
 
