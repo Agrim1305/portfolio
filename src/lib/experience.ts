@@ -107,12 +107,12 @@ export const roles: Role[] = [
         {
           title: "Designed the first data model.",
           detail:
-            "I designed the first data model: seven kinds of record, with consent kept as a history that is never overwritten. The company adopted it into its shared data model. Each transcript line is saved as it is finalised, so a crash does not lose the lines already saved.",
+            "I designed the first data model, and the company adopted it into its shared data model. Each transcript line is saved as it is finalised, so a crash does not lose the lines already saved.",
         },
         {
           title: "Measured instead of guessing.",
           detail:
-            "My test tool plays scripted meetings in synthetic voices and scores accuracy, latency and cost, so every change was measured before release. Across 20 spoken tests the assistant never mistook its own speech for a user's question.",
+            "My test tool plays scripted meetings in synthetic voices and scores accuracy, latency and cost, so I could measure a change before it went out. Across 20 spoken tests the assistant never mistook its own speech for a user's question.",
         },
       ],
       result:

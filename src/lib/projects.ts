@@ -987,7 +987,7 @@ export const projects: Project[] = [
           "    path.reverse()",
           "    return path",
         ].join("\n"),
-        url: "https://github.com/Agrim1305/Pathfinder/blob/db4c66eb8e0a580f86f7719f4254c8e1a72f3d03/pathfinder.py#L149-L160",
+        url: "https://github.com/Agrim1305/Pathfinder/blob/f17b742f8896b2db0623e835601c1eca859e8b5d/pathfinder.py#L149-L160",
       },
     },
     stack: ["Python", "JavaScript", "GitHub Actions"],
