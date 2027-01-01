@@ -137,7 +137,7 @@ export const projects: Project[] = [
     shortTitle: "Aris",
     telling: {
       about:
-        "The assistant on this site. It answers only from my notes.",
+        "The assistant on this site. It is told to answer only from my notes, and was tested on it.",
       mark: "only from my notes",
       situation: "Recruiters skim. An assistant only helps if it never invents a fact about me.",
       task: "Make every answer trace back to my notes, and keep the key and the budget safe.",
@@ -145,7 +145,7 @@ export const projects: Project[] = [
       steps: [
         {
           title: "One source of truth",
-          line: "It answers from my notes, which are one file. If the answer is not there, it says so.",
+          line: "It is told to answer from my notes, which are one file, and to say so when the answer is not there.",
           action: 0,
         },
         {
@@ -162,17 +162,17 @@ export const projects: Project[] = [
       flow: ["You ask", "My server checks it", "Claude reads only my notes", "You get a streamed answer"],
     },
     screen: {
-      line: "Ask it about me. If it is not in my notes, it says so.",
-      number: { value: String(E2E_TESTS), label: "automatic checks pass, on phones and computers" },
+      line: "Ask it about me. It is told to say so when something is not in my notes.",
+      number: { value: String(E2E_TESTS), label: "automatic checks pass, at computer and phone sizes" },
     },
-    status: "Live · May 2026, rebuilt Oct 2026",
-    period: "May 2026 to Nov 2026",
+    status: "Live · June 2026, rebuilt Oct 2026",
+    period: "Jun 2026 to Nov 2026",
     role: "Solo build",
     oneLiner:
-      "Let recruiters ask my portfolio direct questions and get grounded answers in seconds, with an assistant that only answers from my notes and says when it doesn't know.",
-    emphasis: "only answers from my notes",
+      "Let recruiters ask my portfolio direct questions and get grounded answers in seconds, with an assistant that is told to answer only from my notes, and was tested on it.",
+    emphasis: "told to answer only from my notes",
     summary:
-      `An assistant that answers only from my notes, behind my own rate-limited server route, covered by a ${E2E_TESTS}-test suite.`,
+      `An assistant that is told to answer only from my notes, and was tested on it. It sits behind my own rate-limited server route, covered by a ${E2E_TESTS}-test suite.`,
     situation:
       "Recruiters skim. An assistant that answers their questions directly is only worth having if it never invents a date, a number or a claim about me. A public endpoint that calls a paid model is also something people will try to abuse, through cost or through prompt injection.",
     task:
@@ -206,16 +206,16 @@ export const projects: Project[] = [
       {
         title: "Secured and tested the site around it.",
         detail:
-          `A Content Security Policy that only lets the page connect to this site, two-year HSTS with preload, and clickjacking protection. A ${E2E_TESTS}-test end-to-end suite runs against the production build on desktop and mobile. It includes automated WCAG 2.1 AA checks on the home page, every section, two case studies, and the panels and chat while open.`,
+          `A Content Security Policy that only lets the page connect to this site, two-year HSTS with preload, and clickjacking protection. A ${E2E_TESTS}-test end-to-end suite runs against the production build at computer and phone sizes. It includes automated WCAG 2.1 AA checks on the home page, every section, two case studies, and the panels and chat while open.`,
       },
     ],
     result:
-      "Live on agrimsharma.com. The end-to-end suite passes, including every accessibility check, and the API key has never reached the browser. The worst a successful prompt injection can do is move the visitor to another page of my own site, or show them a draft email that only they can send.",
+      "Live on agrimsharma.com. The end-to-end suite passes, including every accessibility check, and the API key has never reached the browser. The worst a successful prompt injection can do is make him write something untrue, move the visitor to another page of my own site, or show them a draft email that only they can send.",
     resultHighlights: ["every accessibility check", "another page of my own site"],
     metrics: [
       {
         value: String(E2E_TESTS),
-        label: "end-to-end tests, across desktop and mobile",
+        label: "end-to-end tests, at computer and phone sizes",
         proof: { label: "e2e folder in the portfolio repo", url: "https://github.com/Agrim1305/portfolio/tree/main/e2e" },
       },
       { value: "20", label: "messages per IP every 10 minutes" },
@@ -226,7 +226,8 @@ export const projects: Project[] = [
       body: [
         "Aris can open a case study on your screen. The obvious way to build that is to let the model return a link. Then a visitor can ask it to open any address on the internet, and the only defence is whether the model refuses. Models can be talked into things, so that is the wrong place for the guarantee.",
         "Instead the model can only name a project by its slug. The server looks the slug up in the same data file that builds the site, and writes the URL itself. An unknown slug comes back to the model as an error. The browser then checks again that the address is exactly a listed project page on this site before it opens anything.",
-        "The other tools are as narrow. They read a project, show a section of this page, or put up a draft email that only the visitor can send. A cap of three tool rounds bounds the cost of every message. So the worst a successful prompt injection can do is move the visitor to another page of my own site, or show them a draft they did not ask for.",
+        "The other tools are as narrow. They read a project, show a section of this page, or put up a draft email that only the visitor can send. A cap of three tool rounds bounds the cost of every message. So the worst a successful prompt injection can do is make him write something untrue, move the visitor to another page of my own site, or show them a draft they did not ask for.",
+        "A web address he writes in an answer is checked too. It becomes a link only if it is on this site, or is exactly one of my own links already listed here. Any other address shows as plain text.",
       ],
       code: {
         file: "src/lib/aris-tools.ts",
@@ -421,7 +422,7 @@ export const projects: Project[] = [
         },
         {
           title: "Found why frames went missing",
-          line: "The workers were starving the thread that draws. I fixed the priorities and the clock.",
+          line: "The workers were starving the thread that draws. I fixed the priorities, and made the clock shift when a frame is late.",
           action: 3,
         },
       ],
@@ -429,16 +430,16 @@ export const projects: Project[] = [
     },
     screen: {
       line: "A video player that shares out its work, so it runs faster.",
-      number: { value: "3.7x", label: "faster on an 8-core benchmark" },
+      number: { value: "3.7x", label: "faster in the course's own test, on 8 cores" },
     },
     status: "Java · 2026",
     period: "Oct 2026",
     role: "Individual coursework, Cloud and Concurrent Programming",
     oneLiner:
-      "Made a single-threaded Java video player 3.7 times faster on the course's 8-core benchmark, with frame-identical output, by redesigning it as a decoder thread feeding a worker pool.",
+      "Made a single-threaded Java video player 3.7 times faster in the course's own test, on 8 cores, by redesigning it as a decoder thread feeding a worker pool.",
     emphasis: "3.7 times faster",
     summary:
-      "A single-threaded video player re-engineered to process frames across a worker pool. 3.7x on the 8-core benchmark, 38 of 38 functional tests, and a frame-dropping bug traced to thread starvation.",
+      "A single-threaded video player re-engineered to process frames across a worker pool. 3.7x in the course's own test, on 8 cores. 38 of 38 features passed in the course's automatic tests, and a frame-dropping bug was traced to thread starvation.",
     situation:
       "The course supplied a single-threaded video player. Every frame was decoded, run through its chain of effects and shown on one thread.",
     task:
@@ -462,36 +463,41 @@ export const projects: Project[] = [
       {
         title: "Traced dropped frames to thread starvation.",
         detail:
-          "Under a 40-effect load the player dropped between 49 and 95 frames. The cause was the render thread being starved by the workers, followed by catch-up bursts. I gave the workers a lower priority, added a playback clock that absorbs late frames, and primed the buffer before playback starts.",
+          "The player dropped frames under heavy load. The cause was the render thread being starved by the workers, followed by catch-up bursts. I gave the workers a lower priority, and primed the buffer before playback starts. The supplied player already had a clock, and I made it shift when a frame is late.",
       },
       {
         title: "Proved the output did not change.",
         detail:
-          "Compared against the single-threaded version, 0 of 72 frames differed.",
+          "A test checks that four threads and one thread give identical pixels.",
+      },
+      {
+        title: "Added subtitles in the follow-up assignment.",
+        detail:
+          "They are made by a speech-to-text server I wrote in Java with Spring Boot. It remembers videos it has already heard, even after the file is renamed, so playing one again used no more speech-to-text time. It passed 15 of 16 automatic checks. The miss: a short clip cut from a known video is transcribed again.",
       },
     ],
     result:
-      "3.7 times the single-threaded reference on the course's 8-core benchmark, with 38 of 38 functional tests passing. On 9 workers, frame-processing throughput rose 5.2 times, from 57 to 297 frames a second, with identical output.",
-    resultHighlights: ["3.7 times the single-threaded reference", "0 of 72 frames differed"],
+      "3.7 times the speed of the supplied player in the course's own test, on 8 cores: 13.8 frames a second against 3.7, with a chain of 80 effects. It used 7.19 of the 8 cores, missed no frames in any of the five runs, and kept real-time speed with up to 40 effects. 38 of 38 features passed in the course's automatic tests.",
+    resultHighlights: ["3.7 times the speed of the supplied player", "missed no frames in any of the five runs"],
     metrics: [
-      { value: "3.7x", label: "on the 8-core benchmark" },
-      { value: "38/38", label: "functional tests" },
-      { value: "0 of 72", label: "frames differed" },
-      { value: "297", label: "frames a second, up from 57" },
+      { value: "3.7x", label: "faster in the course's own test, on 8 cores" },
+      { value: "38 of 38", label: "features passed in the course's automatic tests" },
+      { value: "7.19 of 8", label: "cores used" },
+      { value: "0", label: "frames missed in the test" },
     ],
     learned:
       "Making it fast was the easy half. The hard half was proving it still did exactly the same thing.",
     deepDive: {
       title: "When the render thread starves",
       body: [
-        "With 40 effects on every frame, the player dropped between 49 and 95 frames. The workers were doing their job. The thread that puts frames on screen was not getting a turn.",
+        "The player dropped frames under heavy load. The workers were doing their job. The thread that puts frames on screen was not getting a turn.",
         "When the render thread did run, it found a queue of late frames and tried to catch up in a burst, which made playback stutter and dropped more frames.",
-        "Three changes fixed it. The workers run at a lower priority than the render thread. A playback clock decides when each frame is due, so a frame that is slightly late is absorbed, not dropped. And the buffer is primed before playback starts.",
+        "Three changes fixed it. The workers run at a lower priority than the render thread. The supplied player already had a clock that decides when each frame is due, and I made it shift when a frame is late, so that frame is shown and not dropped. And the buffer is primed before playback starts.",
       ],
     },
     stack: ["Java", "JavaFX", "Maven", "java.util.concurrent"],
     links: [],
-    privateNote: "University coursework, so the source is private. Benchmark output on request",
+    privateNote: "University coursework, so the source is private. Test output on request",
   },
   {
     slug: "metaplay",
@@ -526,7 +532,7 @@ export const projects: Project[] = [
     },
     screen: {
       line: "I brought a dead university project back, and kept it alive.",
-      number: { value: "0 of 1,200", label: "fake sign-ins got through" },
+      number: { value: "0 of 1,200", label: "simulated passkey attacks got through" },
     },
     status: "Live · Built 2025, deployed 2026",
     period: "Mar 2025 to Jun 2025, deployed to production Jun 2026",
@@ -550,7 +556,7 @@ export const projects: Project[] = [
       {
         title: "Designed the nine-table relational schema.",
         detail:
-          "It sits behind collections, reviews, friends and groups.",
+          "It sits behind collections, reviews, friends and groups, and has since grown to 12 tables.",
       },
       {
         title: "Took it to production on my own.",
@@ -580,11 +586,11 @@ export const projects: Project[] = [
       {
         title: "Found what makes sign-in slow.",
         detail:
-          "In a local copy of the production path, 98% of sign-in time was 8 database round trips made one after another. Moving the database next to the app takes the slowest step from 0.65 seconds to 0.017 in that test. Faster code could not have done it. The database has not moved yet.",
+          "In a local copy of the production path, 98% of sign-in time was 8 database round trips made one after another. Moving the database next to the app takes the slowest step from 0.65 seconds to 0.017. That is a lab test of a planned move: the database has not moved yet. Faster code could not have done it.",
       },
     ],
     result:
-      "First went live in June 2026. It has collections, reviews, friends, groups and an admin dashboard. The app now has 47 API routes, its schema has grown from the 9 tables I designed to 12, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
+      "First went live in June 2026. It has collections, reviews, friends, groups and an admin dashboard. The app now has 53 API routes, its schema has grown from the 9 tables I designed to 12, and it has come through three hosting setups and one full database migration. In local benchmarks, none of 1,200 simulated passkey attacks got in.",
     resultHighlights: ["First went live in June 2026", "none of 1,200 simulated passkey attacks got in"],
     metrics: [
       { value: "Live", label: "publicly deployed" },
@@ -597,9 +603,9 @@ export const projects: Project[] = [
         },
       },
       {
-        value: "47",
+        value: "53",
         label: "API routes",
-        proof: { label: "routes folder in the MetaPlay repo", url: "https://github.com/Agrim1305/Metaplay/tree/main/routes" },
+        proof: { label: "routes folder and app.js in the MetaPlay repo", url: "https://github.com/Agrim1305/Metaplay" },
       },
       { value: "3", label: "hosting setups" },
     ],
@@ -663,7 +669,7 @@ export const projects: Project[] = [
       mark: "lets them drag the year and look",
       situation: "A council deciding where to rebuild cannot see its own coastline in twenty years.",
       task: "Own the AI engine, and help decide what to build and what to cut.",
-      situationMore: "The digital twin platforms that answer that are typically far more expensive and need technical staff villages do not have. We had 44 hours at the University of Sydney, 110 teams in the field, and a team of three from three universities who met on day one.",
+      situationMore: "The digital twin platforms that answer that are typically far more expensive and need technical staff villages do not have. We had one weekend at the University of Sydney, 110 teams in the field, and a team of three from three universities who met on day one.",
       repeats: [2],
       steps: [
         {
@@ -686,19 +692,19 @@ export const projects: Project[] = [
     },
     screen: {
       line: "Shows a village what the sea could cover, year by year, to 2100.",
-      number: { value: "Top 12", label: "of 75 submissions, built in 44 hours" },
+      number: { value: "Top 12", label: "of 75 submissions, built in one weekend" },
     },
     status: "Top 12 finalist · 2026 Humanitarian Innovation Hackathon",
-    period: "July 2026, 44 hours",
+    period: "July 2026, one weekend",
     role: "Led the AI recommendation engine in a three-person team",
     lead: true,
     oneLiner:
-      "Reached the top 12 of 75 submissions at the 2026 Humanitarian Innovation Hackathon by building, in 44 hours, a climate planner that shows a Pacific village council its own coastline out to 2100.",
+      "Reached the top 12 of 75 submissions at the 2026 Humanitarian Innovation Hackathon by building, in one weekend, a climate planner that shows a Pacific village council its own coastline out to 2100.",
     emphasis: "the top 12 of 75 submissions",
     summary:
-      "A flood map a village council can use without technical staff. Top 12 of 75 submissions, built in 44 hours by a team formed on day one.",
+      "A flood map a village council can use without technical staff. Top 12 of 75 submissions, built in one weekend by a team formed on day one.",
     situation:
-      "A village council deciding where to rebuild after a flood, where to move a school, or how to farm ground turning saline has no way to see its own coastline in twenty years. The digital twin platforms that answer that are typically far more expensive and need technical staff villages do not have. We had 44 hours at the University of Sydney, 110 teams in the field, and a team of three from three universities who met on day one.",
+      "A village council deciding where to rebuild after a flood, where to move a school, or how to farm ground turning saline has no way to see its own coastline in twenty years. The digital twin platforms that answer that are typically far more expensive and need technical staff villages do not have. We had one weekend at the University of Sydney, 110 teams in the field, and a team of three from three universities who met on day one.",
     task:
       "I owned the AI recommendation engine for the village view. With the team, I also shared the calls that decided whether we would have a working demo at all: what to build, and what to cut.",
     actions: [
@@ -720,7 +726,7 @@ export const projects: Project[] = [
       {
         title: "Cut the village view, and my own engine with it.",
         detail:
-          "The research and design for tracking houses, wells, farms and sacred sites one by one were done. We cut it to keep the demo solid inside 44 hours. Richer context (budget, available labour, IPCC AR6 and SPREP climate data) was scoped as the next step, not built.",
+          "The research and design for tracking houses, wells, farms and sacred sites one by one were done. We cut it to keep the demo solid inside one weekend. Richer context (budget, available labour, IPCC AR6 and SPREP climate data) was scoped as the next step, not built.",
       },
     ],
     result:
@@ -732,12 +738,12 @@ export const projects: Project[] = [
         label: "of 75 submissions",
         proof: { label: "list of the 12 finalist teams", url: "https://hack-eng.sydney.edu.au/" },
       },
-      { value: "44 hrs", label: "idea to demo" },
+      { value: "1 weekend", label: "idea to demo" },
       { value: "<$500", label: "estimated per village" },
       { value: "2026→2100", label: "timeline modelled" },
     ],
     learned:
-      "Appropriate technology beats impressive technology. And scope is a decision: cutting the village view is what let us ship a demo that worked inside 44 hours.",
+      "Appropriate technology beats impressive technology. And scope is a decision: cutting the village view is what let us ship a demo that worked inside one weekend.",
     deepDive: {
       title: "What the engine sends",
       body: [
@@ -820,8 +826,8 @@ export const projects: Project[] = [
       {
         kind: "photo",
         src: "/pacific-work.jpg",
-        alt: "The three-university team building during the 44-hour hackathon",
-        caption: "44 hours in",
+        alt: "The three-university team building during the hackathon weekend",
+        caption: "Building over one weekend",
         width: 1600,
         height: 904,
         position: "center",
@@ -865,7 +871,7 @@ export const projects: Project[] = [
     title: "Pathfinder",
     telling: {
       about:
-        "Two searches look for the same walk on the real streets of Adelaide. One looks everywhere. The other aims for the finish, so it does far less work.",
+        "Two searches look for the shortest walk on the real streets of Adelaide. One looks everywhere. The other aims for the finish, so it does far less work.",
       mark: "aims for the finish, so it does far less work",
       situation: "The shortest route is not always the cheapest one, and a basic search ignores that.",
       task: "Find out how much better each algorithm is, and why.",
@@ -900,7 +906,7 @@ export const projects: Project[] = [
     role:
       "Solo. Started as a university AI assignment, then extended to Adelaide's real walking network.",
     oneLiner:
-      "Finds walking routes across Adelaide's city centre and shows why the algorithm matters: A* checks a median of 77% fewer junctions than Dijkstra for exactly the same route.",
+      "Finds walking routes across Adelaide's city centre and shows why the algorithm matters: A* checks a median of 77% fewer junctions than Dijkstra and finds the same shortest distance.",
     emphasis: "77% fewer junctions than Dijkstra",
     summary:
       "BFS, Dijkstra and A* built from scratch, then run on the real streets of Adelaide's CBD: 7,539 junctions, with a median A* search of 0.13 ms.",
@@ -950,7 +956,7 @@ export const projects: Project[] = [
         label: "median A* search",
         proof: { label: "BENCHMARKS.md in the Pathfinder repo", url: "https://github.com/Agrim1305/Pathfinder/blob/main/BENCHMARKS.md" },
       },
-      { value: "300", label: "walks checked against NetworkX" },
+      { value: "300", label: "walks whose distances match NetworkX" },
       {
         value: "20",
         label: "Python tests in CI",
@@ -1007,7 +1013,7 @@ export const projects: Project[] = [
       },
       {
         src: "/images/projects/pathfinder/explored.webp",
-        alt: "The choice map searched twice: Dijkstra expands 75 nodes, including cells on the hill, while A* with the Manhattan heuristic finds the same route expanding 41",
+        alt: "The choice map searched twice: Dijkstra expands 75 nodes, including cells on the hill, while A* with the Manhattan heuristic finds the same shortest distance expanding 41",
         width: 1289,
         height: 742,
       },
@@ -1018,20 +1024,20 @@ export const projects: Project[] = [
     title: "Adelaide Rising Stars",
     telling: {
       about:
-        "My first paying client had 100+ players and no website. I took them from quote to live site in three weeks, and clicks from Google more than quadrupled.",
+        "My first paying client had 100+ players and no website. I built theirs in about three weeks, it went live in September 2026, and clicks from Google more than quadrupled.",
       mark: "clicks from Google more than quadrupled",
       situation: "They had 100+ players but no website. Most of their advertising was a WhatsApp group.",
-      task: "Do all of it, on a fixed quote: scope, design, build and launch in three weeks.",
+      task: "Do all of it, on a fixed quote: scope, design, build and launch.",
       situationMore: "The owners wanted a professional online presence that brings in new players, without taking on software they would have to run themselves.",
       steps: [
         {
-          title: "Said no to the wrong feature",
-          line: "They asked for online booking. It would have overfilled their squads, so we left it out.",
+          title: "Left out the wrong feature",
+          line: "We decided together to leave out online booking, because it could have overfilled their squads.",
           action: 0,
         },
         {
           title: "Made it theirs to run",
-          line: "Adding a coach is one new entry. They do not need a developer.",
+          line: "The owners can change squads, coaches and camps themselves in an editor.",
           action: 2,
         },
         {
@@ -1081,19 +1087,19 @@ export const projects: Project[] = [
     period: "Aug 2026 to Sep 2026",
     role: "Sole developer, from quote to delivery",
     oneLiner:
-      "Took a 100+ player tennis academy from no website to 80+ Google Search clicks a month and 10+ new clients, with a site delivered in three weeks.",
+      "Took a 100+ player tennis academy from no website to 80+ Google Search clicks a month and 10+ new clients, with a site built in about three weeks, and live in September 2026.",
     emphasis: "80+ Google Search clicks a month and 10+ new clients",
     summary:
-      "My first paid client. A fixed quote, three weeks, and a site that now brings a 100+ player academy 80+ Google Search clicks a month and has helped win 10+ new clients.",
+      "My first paid client. A fixed quote, and a site built in about three weeks and live in September 2026. It now brings a 100+ player academy 80+ Google Search clicks a month and has helped win 10+ new clients.",
     situation:
       "A tennis academy coaching 100+ players was advertising mostly through a WhatsApp group. The owners wanted a professional online presence that brings in new players, without taking on software they would have to run themselves.",
     task:
-      "I was the sole developer on a fixed quote, responsible for everything from scoping and price to design, build and launch, in three weeks.",
+      "I was the sole developer on a fixed quote, responsible for everything from scoping and price to design, build and launch.",
     actions: [
       {
-        title: "Talked the client out of self-service booking.",
+        title: "Left out self-service booking.",
         detail:
-          "They asked for it. With squads already near capacity, open booking would have overfilled sessions. The site is enquiry-only, so the coaches stay in control of who joins. This happened before any code, and it was the most useful thing I did.",
+          "Open booking could have overfilled squads that were already near capacity, so we decided together on an enquiry-only site. The coaches stay in control of who joins. We settled this before any code.",
       },
       {
         title: "Ran the design with the owners over several rounds.",
@@ -1101,9 +1107,9 @@ export const projects: Project[] = [
           "From a dark direction to the light theme they chose, built from the navy and lime of their existing posters.",
       },
       {
-        title: "Built it so the owners never need a developer for content.",
+        title: "Built it so the owners can change it themselves.",
         detail:
-          "A static Nuxt site. Squads, coaches, mentors, results and partners live in Nuxt Content collections, so adding a coach is a data change, not a code change.",
+          "A static Nuxt site. Squads, coaches, mentors, results and partners live in Nuxt Content collections, so adding a coach is a data change, not a code change. The owners can change squads, coaches and camps themselves in an editor. It is safe to use: I published a deliberately broken entry to a preview, and the checks stopped it before it could go live.",
       },
       {
         title: "Made enquiries reach the owners straight away.",
@@ -1117,21 +1123,21 @@ export const projects: Project[] = [
       },
     ],
     result:
-      "Delivered in three weeks on the fixed quote. The site scores 100 for SEO and 100 for accessibility in Lighthouse. As of December 2026 it brings in 80+ Google Search clicks a month, the Google Business Profile has 10+ reviews, and it has helped win 10+ new clients.",
+      "Built in about three weeks on the fixed quote, and live in September 2026. It has brought in 30 enquiries since launch. It scores 100 for SEO and 100 for accessibility in Lighthouse (home page on a phone, tested 1 January 2027). As of December 2026 it brings in 80+ Google Search clicks a month, the Google Business Profile has 10+ reviews, and it has helped win 10+ new clients.",
     resultHighlights: ["80+ Google Search clicks a month", "10+ new clients"],
     metrics: [
       { value: "10+", label: "new clients since the site went live" },
       { value: "4x", label: "the clicks from Google Search in about 10 weeks, now 80+ a month" },
-      { value: "3 weeks", label: "from quote to live site" },
+      { value: "30", label: "enquiries since launch in September 2026" },
       { value: "10+", label: "Google reviews" },
     ],
     learned:
-      "Scoping is engineering. Saying no to the booking feature did more for the client than anything I built.",
+      "Scoping is engineering. What we decided together to leave out mattered as much as what I built.",
     deepDive: {
-      title: "Adding a coach without a developer",
+      title: "How the owners change the site themselves",
       body: [
         "The owners did not want software to run. So nothing about the academy is written into a page. Squads, coaches, mentors and results are entries in content collections, and each page is built from them.",
-        "Adding a coach is one new entry. The page, the order and the layout follow from the data.",
+        "Adding a coach is one new entry in an editor. The page, the order and the layout follow from the data.",
       ],
     },
     stack: ["Nuxt", "Tailwind", "Nuxt Content", "Netlify Forms"],

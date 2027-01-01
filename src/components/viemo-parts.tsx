@@ -74,7 +74,7 @@ function drawVoice(canvas: HTMLCanvasElement, t: number) {
   }
 }
 
-/* What it is: the claim, and the wait itself, at real speed. */
+/* What it is: the claim, what my fix did, and the team's wait, at real speed. */
 export function VoicePanel() {
   const { id } = useView();
   const here = id === "experience";
@@ -126,14 +126,10 @@ export function VoicePanel() {
     <>
       <div>
         <p className="viemo-claim">
-          {marked("I built an assistant that sits in on meetings and answers out loud.", "answers out loud")}
+          {marked("An assistant that sits in on meetings and answers out loud.", "answers out loud")}
         </p>
         <p className="viemo-wait">
-          <b>
-            <span className="sr-only">1.9 s</span>
-            <span aria-hidden>{wait.toFixed(1)} s</span>
-          </b>{" "}
-          <span>is the typical wait between a question and its answer</span>
+          <b>5 of 5</b> <span>action items caught, up from 2, in a scripted 6-minute test meeting</span>
         </p>
       </div>
       <div className="viemo-talk" data-playing={time !== null || undefined}>
@@ -145,7 +141,14 @@ export function VoicePanel() {
         />
         <p>{said(ANSWER, ANSWERS + 0.1, 0.3)}</p>
         <div>
-          <span>An example, at real speed</span>
+          <span>
+            An example, at our team’s median of{" "}
+            <span data-wait>
+              <span className="sr-only">1.9</span>
+              <span aria-hidden>{wait.toFixed(1)}</span>
+            </span>{" "}
+            seconds from the written question to the spoken reply
+          </span>
           <button type="button" aria-label="Play again" onClick={() => setPlays((n) => n + 1)}>
             <Play aria-hidden />
           </button>
@@ -208,12 +211,12 @@ const SHAPES: ((i: number, boxes: Box[], t: number) => Bar)[] = [
     const ink = [spark > 0.2 ? FIRE : DARK, k > 4 && k < 10 ? FIRE : DARK, DARK, k > 11 ? FIRE : DARK][g];
     return { ...row(b, k, 15, h, g === 2 ? 9 : 5), ink, a: g === 2 && k % 4 === 3 ? 0 : 1 };
   },
-  // A short answer; fifteen of fifteen; a sixth less; one on another.
+  // All of them; one on another; a sixth less; a short answer.
   (i, boxes, t) => {
     const g = Math.floor(i / 15);
     const k = i % 15;
     const b = boxes[g] ?? boxes[0];
-    const h = [0.12 + 0.85 * loudness(t * 0.35 + k * 0.21, 4.2), 0.8, k < 12 ? 0.8 : 0.12, 0.1 + 0.9 * (k / 14) ** 1.4][g];
+    const h = [0.8, 0.1 + 0.9 * (k / 14) ** 1.4, k < 12 ? 0.8 : 0.12, 0.12 + 0.85 * loudness(t * 0.35 + k * 0.21, 4.2)][g];
     return { ...row(b, k, 15, h, 5), ink: FIRE, a: g === 2 && k >= 12 ? 0.35 : 1 };
   },
 ];

@@ -559,14 +559,17 @@ test.describe("ask Agrim", () => {
     await expect(chat.getByText("How I got this")).toHaveCount(1);
   });
 
-  test("a typed question goes with the section the visitor is on", async ({ page }) => {
+  test("a typed question goes with the section the visitor is on, and only listed links in the answer can be clicked", async ({ page }) => {
     let sent: { section?: string } = {};
     await page.goto("/#mentorship");
     await expect(page.locator('html[data-at="mentorship"]')).toHaveCount(1);
     page.on("request", (r) => void (r.url().endsWith("/api/chat") && (sent = r.postDataJSON())));
-    const chat = await ask(page, "What is a mock loop?", { type: "text", text: ANSWER });
-    await expect(chat.getByRole("log")).toContainText(ANSWER);
+    const fake = "https://agrimsharma.com.evil.example/resume.pdf";
+    const chat = await ask(page, "What is a mock loop?", { type: "text", text: `${ANSWER} See https://github.com/Agrim1305. Or ${fake}.` });
+    await expect(chat.getByRole("log")).toContainText(`${ANSWER} See https://github.com/Agrim1305. Or ${fake}.`);
     expect(sent.section).toBe("mentorship");
+    const links = await chat.getByRole("log").getByRole("link").evaluateAll((els) => els.map((el) => (el as HTMLAnchorElement).href));
+    expect(links).toEqual(["https://github.com/Agrim1305"]);
   });
 
   test("on a case study page, an open action goes to the other case study", async ({ page }) => {

@@ -37,8 +37,9 @@ anyone can use it.
 
 In his final semester he interned on a voice AI prototype at Viemo Capital,
 and he recently delivered his first paid freelance project, a website and
-enquiry system for Adelaide Rising Stars Tennis Academy, delivered in three
-weeks. As of December 2026 the website brings in 80+ Google Search clicks a
+enquiry system for Adelaide Rising Stars Tennis Academy, built in about
+three weeks, and live in September 2026. It has brought in 30 enquiries since
+launch. As of December 2026 the website brings in 80+ Google Search clicks a
 month, and the website has helped win 10+ new clients. Separately, the
 academy's Google Business Profile has 10+ reviews. Clicks from Google Search
 went from 20 in the 28 days to 10 October to 83 in the 28 days to 22 December. The site has appeared in Google results
@@ -65,8 +66,8 @@ Adelaide Rising Stars.
 What he is like to work with, as the page's About section says it, in his own
 words. "I'm a software engineer, and I like building things that get used."
 
-- "I finish what I start. My first client agreed a fixed price. I had their
-  site designed, built and live in three weeks."
+- "I finish what I start. My first client agreed a fixed price. I built
+  their site in about three weeks, and it was live in September 2026."
 - "I say when I'm wrong. I tested my own rule engine blind, then published
   every warning it missed." The rule engine is Decision Guard's.
 - "I make hard things clear. I've coached more than 50 tennis clients. If one
@@ -135,21 +136,22 @@ Pacific Village Explorer, what got how far:
   IPCC AR6 and SPREP climate data).
 
 Cutting the village view was a deliberate scope decision: it is what let the
-team ship a demo that worked inside the 44 hours.
+team ship a demo that worked inside one weekend.
 
 Pathfinder has two maps, and each has its own results:
 
 - Adelaide's streets, the real map: a median of 77% fewer junctions checked
-  than Dijkstra, a median answer in 0.13 ms, and 300 random walks checked
-  against NetworkX. The A* estimate there is the straight-line distance.
+  than Dijkstra, a median answer in 0.13 ms, and 300 random walks whose
+  shortest distances match NetworkX's. The A* estimate there is the straight-line distance.
 - The original demo map, a grid with hills: 59% fewer nodes than Dijkstra,
   and BFS taking 35% more effort. The Manhattan estimate, and a move costing 1
   plus any climb, belong to this map only.
 
 ### What a visitor can try on this site
 
-- Viemo Capital: an example of one question and one answer, played with the
-  real 1.9 second wait between them. It is an example, not a recording of the
+- Viemo Capital: an example of one question and one answer, played with a
+  1.9 second wait between them. That is the team's result: a median of 1.9
+  seconds from the written question to the spoken reply. It is an example, not a recording of the
   product.
 - Decision Guard: type a task, or pick a sample. The app's real matching code
   checks it against its own sample decisions, in the visitor's browser, and
@@ -158,7 +160,7 @@ Pathfinder has two maps, and each has its own results:
   "Attack it" makes a real signed sign-in message in the visitor's browser and
   runs five checks on it. The visitor can replay it, change it, or sign it on a
   fake website, and see which check stops it. "See the proof" shows the results
-  of Agrim's 1,200 simulated attacks, and links to the code.
+  of Agrim's 1,200 simulated passkey attacks, and links to the code.
   "What broke, and how I fixed it", in MetaPlay's case study: pick one of five
   problems, watch it happen, then press "Fix it". It also opens "Security, AI
   and data", which lists the risks Agrim has handled and marks the ones he has
@@ -236,12 +238,13 @@ join them:
 - 0.65 seconds and 0.017 seconds: the last step of a sign-in, at 5 sign-ins a
   second. The whole sign-in makes 8 round trips to the database, one after
   another, and the last step makes 6 of them. Agrim measured three fixes for
-  that wait and picked moving the database.
+  that wait and picked moving the database. Going from 0.65 to 0.017 is a lab
+  test of that planned move, not the live app.
 - 10 seconds and 0.6 seconds: a crowd, at 16 sign-ins a second.
 - 5 seconds and 0.015 seconds: the shared store going down.
 - 20 of 20 and 0 of 20: one sign-in sent twice at the same moment.
 - 80 tries and 20 tries: guessing against four copies of the app.
-- 1,200 simulated attacks, none of which got in: the passkey attack test, a
+- 1,200 simulated passkey attacks, none of which got in: the passkey attack test, a
   local benchmark. It does not measure speed.
 
 ---
@@ -353,11 +356,12 @@ It was a five-person team project that ended when the course did. Agrim came
 back to it alone, fixed it end to end, connected it to live external data (the
 RAWG API), and deployed it to production in June 2026. It has full auth with
 Google sign-in, a PostgreSQL schema that has grown from the 9 tables he
-designed to 12, 47 API routes, and an admin panel. He has since added passkey
+designed to 12, 53 API routes, and an admin panel. He has since added passkey
 sign-in and attack-tested it: in local benchmarks, none of 1,200 simulated
-attacks got in. In a separate test he measured three fixes for a slow sign-in.
+passkey attacks got in. In a separate test he measured three fixes for a slow sign-in.
 The one he picked, moving the database next to the app, cuts the slowest step
-from 0.65 seconds to 0.017 in tests. The database has not moved yet.
+from 0.65 seconds to 0.017. That is a lab test of a planned move: the database
+has not moved yet.
 It was originally deployed on Railway, moved to Render with Aiven MySQL
 when the Railway trial ended, then to Neon PostgreSQL when Aiven's free
 tier started powering the database off, which gave him real experience
@@ -379,12 +383,13 @@ in the order to tell it:
    Codegeist 2026 hackathon, then tested it blind on 30 tickets he had not
    written: 8 of its 10 alerts were right, and it caught 8 of the 15 real
    conflicts. He published every miss.
-2. The Viemo Capital assistant, from his internship. It joins live meetings
-   and answers out loud in a median of 1.9 seconds, and it is in internal use.
-   Action items captured in its summaries rose from 7 of 15 to 15 of 15 across
-   three test meetings.
+2. The Viemo Capital assistant, which he built with three other interns, and
+   which is in internal use. His part was most of the speech-to-text, the AI
+   summaries, the name hiding and the test tool. His fix took the summaries
+   from 2 of 5 to 5 of 5 action items, in a scripted 6-minute test meeting.
 3. The Adelaide Rising Stars website, for a paying client. He was the sole
-   developer, on a fixed quote, and delivered it in three weeks. It brings in
+   developer, on a fixed quote. He built it in about three weeks, and it was live in
+   September 2026. It brings in
    80+ Google Search clicks a month and has helped win 10+ new clients.
 4. MetaPlay, a team project he came back to alone after the course ended. It
    first went live in June 2026, and has come through two forced hosting moves.
@@ -402,14 +407,16 @@ he has had so far.
 
 **What's the hardest bug you fixed?**
 Tell this one story, and nothing that is not here. It is from his internship at
-Viemo Capital, where he built an assistant for live meetings. The summary of a
+Viemo Capital, where he was one of four interns who built an assistant for live
+meetings, and he built its AI summaries. The summary of a
 meeting stopped updating after about four minutes. Nothing crashed. It simply
-stopped changing, so in a short test everything looked fine. To see it, he built
-a harness in Python that replays scripted meetings and counts what the summary
-caught. The replays showed the cause: the model's replies were being cut off at
-the 1,500-token output cap. The fix was size budgets and a check on the stop
-reason of every reply, so a cut-off is caught instead of ignored. What he
-learned: a silent failure is worse than a loud one.
+stopped changing, so in a short test everything looked fine. The cause was
+that the model's replies were being cut off at the 1,500-token output cap. The
+fix was size budgets and a check on the stop reason of every reply, so a cut-off
+is caught instead of ignored. He then used the Python test tool he had built,
+which replays scripted meetings and counts what the summary caught, to prove the
+fix: from 2 of 5 to 5 of 5 action items, in a scripted 6-minute test meeting.
+What he learned: a silent failure is worse than a loud one.
 
 **What is the bug story in "How I work"?**
 It is a different bug, from MetaPlay, his own app, told in five steps.
@@ -460,7 +467,7 @@ full-time job. The details of that work are private.
 
 **How many tests does this site have?**
 The site has {{E2E_TESTS}} end-to-end tests. They run against the production
-build on desktop and mobile, and include automated WCAG 2.1 AA accessibility checks.
+build at computer and phone sizes, and include automated WCAG 2.1 AA accessibility checks.
 
 ---
 

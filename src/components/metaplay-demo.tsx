@@ -225,7 +225,7 @@ function Proof() {
     <>
       <p className="proof-total">
         <b>0 of 1,200</b>{" "}
-        <span>attacks got in. I ran them against the real server on my own machine, 120 of each kind.</span>
+        <span>simulated passkey attacks got in. I ran them against the real server on my own machine, 120 of each kind.</span>
       </p>
       <ul className="proof-kinds">
         {KINDS.map((kind) => (

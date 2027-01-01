@@ -5,7 +5,7 @@ import { Page } from "@/components/frame/page";
 /* What a team gets with me that a list of projects can't say, each with the
    thing I did that shows it. */
 const REASONS = [
-  ["I finish what I start.", "My first client agreed a fixed price. I had their site designed, built and live in three weeks."],
+  ["I finish what I start.", "My first client agreed a fixed price. I built their site in about three weeks, and it was live in September 2026."],
   ["I say when I’m wrong.", "I tested my own rule engine blind, then published every warning it missed."],
   ["I make hard things clear.", "I’ve coached more than 50 tennis clients. If one explanation doesn’t land, I find another."],
   ["I can lead people.", "I ran a committee of eight, and joined two university tennis clubs into one."],

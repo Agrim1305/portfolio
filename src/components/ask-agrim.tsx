@@ -9,6 +9,7 @@ import { Cloud } from "@/components/cloud";
 import { Dock, DOCK_PX } from "@/components/dock";
 import { useGoTo } from "@/components/frame/page-cover";
 import { emailTopic, listedSection } from "@/lib/aris-tools";
+import { trustedUrl } from "@/lib/links";
 import { caseStudyPath, slugFromCaseStudyUrl } from "@/lib/projects";
 import { targetOf } from "@/lib/section-questions";
 import { jumpTo, useView } from "@/lib/step-scroll";
@@ -34,11 +35,13 @@ function renderLineWithLinks(line: string) {
     const cleanUrl = trailingPunctuation
       ? part.slice(0, -trailingPunctuation.length)
       : part;
+    const href = trustedUrl(cleanUrl);
+    if (!href) return <span key={i}>{part}</span>;
 
     return (
       <span key={i}>
         <a
-          href={cleanUrl}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           className="text-accent underline decoration-1 underline-offset-2 hover:decoration-2 transition-colors break-all"
