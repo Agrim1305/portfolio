@@ -1084,7 +1084,7 @@ export const projects: Project[] = [
       searchesSource: "Google Search Console, 25 November to 22 December 2026.",
     },
     status: "Live · Freelance, 2026",
-    period: "Aug 2026 to Sep 2026",
+    period: "Aug 2026 to Dec 2026",
     role: "Sole developer, from quote to delivery",
     oneLiner:
       "Took a 100+ player tennis academy from no website to 80+ Google Search clicks a month and 10+ new clients, with a site built in about three weeks, and live in September 2026.",
