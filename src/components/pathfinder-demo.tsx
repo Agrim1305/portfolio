@@ -146,7 +146,7 @@ function TrySearch({ streets }: { streets: Streets }) {
       <output className="map-result">
         {result ? (
           <>
-            Same {metres < 1000 ? `${Math.round(metres)} metre` : `${(metres / 1000).toFixed(1)} km`} walk,{" "}
+            Same {metres < 1000 ? `${Math.round(metres)} metre` : `${(metres / 1000).toFixed(1)} km`} distance,{" "}
             <b>
               with {Math.round((1 - result.astar.order.length / result.dijkstra.order.length) * 100)}% less searching
             </b>

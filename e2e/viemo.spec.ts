@@ -133,9 +133,9 @@ test("the wait runs at real speed and ends on the whole exchange", async ({ page
   await viemo(page);
   const talk = page.locator(".viemo-talk");
   await expect(talk).toHaveAttribute("data-playing", /./);
-  await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("0.0 s");
+  await expect(page.locator(".viemo-talk [data-wait] [aria-hidden]")).toHaveText("0.0");
   await expect(talk).not.toHaveAttribute("data-playing", /./, { timeout: 20_000 });
-  await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("1.9 s");
+  await expect(page.locator(".viemo-talk [data-wait] [aria-hidden]")).toHaveText("1.9");
   await expect(talk.locator("[data-unsaid]")).toHaveCount(0);
 });
 
@@ -143,7 +143,7 @@ test("under reduced motion the parts follow each other, finished", async ({ page
   await page.emulateMedia({ reducedMotion: "reduce" });
   await viemo(page);
   await expect(page.locator(".viemo-talk")).not.toHaveAttribute("data-playing", /./);
-  await expect(page.locator(".viemo-wait b [aria-hidden]")).toHaveText("1.9 s");
+  await expect(page.locator(".viemo-talk [data-wait] [aria-hidden]")).toHaveText("1.9");
   const tops = await parts(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
   expect(new Set(tops).size).toBe(5);

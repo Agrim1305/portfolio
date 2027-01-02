@@ -315,12 +315,12 @@ test.describe("Pathfinder", () => {
     const result = pathfinder.getByRole("status");
     await expect(result).toHaveText("Both searches start together, at the same speed.");
     await expect(pathfinder).toContainText("Slowed down so you can see it.");
-    await expect(result).toHaveText(/^Same 860 metre walk, with 86% less searching\./, SEARCH);
+    await expect(result).toHaveText(/^Same 860 metre distance, with 86% less searching\./, SEARCH);
     await expect(pathfinder.locator(".map-counts dd")).toHaveText(["253", "1,777"]);
     const other = pathfinder.getByRole("button", { name: "Hindmarsh Square to Victoria Square" });
     if (isMobile) await other.tap();
     else await other.press("Enter");
-    await expect(result).toHaveText(/^Same 1\.1 km walk/, SEARCH);
+    await expect(result).toHaveText(/^Same 1\.1 km distance/, SEARCH);
     await pathfinder.getByRole("button", { name: "Surprise me" }).click();
     await expect(result).toHaveText(/^Both/);
     await expect(result).toHaveText(/^Same .+ less searching/, SEARCH);

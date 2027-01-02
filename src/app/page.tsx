@@ -15,7 +15,7 @@ import { Mentorship } from "@/components/mentorship";
 import { Nav } from "@/components/nav";
 import { ProjectSection } from "@/components/project-section";
 import { Skills } from "@/components/skills";
-import { GITHUB_URL, LINKEDIN_URL } from "@/components/social-links";
+import { GITHUB_URL, LINKEDIN_URL } from "@/lib/links";
 import { StoryWindow } from "@/components/story-window";
 import { Viemo } from "@/components/viemo";
 import { WINDOWS, WorkWall } from "@/components/work-wall";

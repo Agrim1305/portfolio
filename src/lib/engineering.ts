@@ -29,7 +29,7 @@ export const PROBLEMS: Problem[] = [
     },
     fixed: {
       number: "0.017 seconds",
-      line: "I measured three fixes. Putting the two side by side won. It is my plan, and I have not moved the database yet.",
+      line: "I measured three fixes. Putting the two side by side won. This is a lab test of a planned move: I have not moved the database yet.",
       measured: "14.1 to 16.5 ms",
     },
     counts: "Slowest 1 in 100, last step of a sign-in",

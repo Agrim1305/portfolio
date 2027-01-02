@@ -99,8 +99,8 @@ the model into misusing a tool" is for there to be nothing worth misusing.
 The tools only read data that is already public on the site, and what they do
 on screen is something any visitor can do with a click. Nothing is sent,
 bought, saved or deleted. The worst a successful prompt injection can do is
-move the visitor to another page of the site, or show them a draft they did
-not ask for.
+make him write something untrue, move the visitor to another page of the site,
+or show them a draft they did not ask for.
 
 ## The draft email
 
@@ -116,14 +116,20 @@ what they left in the box, encoded.
 
 The model only ever supplies a slug. The server checks the slug against the
 allowlist and then writes the URL itself, from its own copy of the slug. No
-text the model writes is ever used as a URL.
+text the model writes is ever used as the URL of an action.
 
 If the model wrote the URL, a visitor could ask it to "open
 https://evil.example" and the question would become whether the model
 refuses. Models can be talked into things, so that is the wrong place for
-the guarantee. This way the model has no way to express an outside address
+the guarantee. This way an action has no way to express an outside address
 at all: an unknown slug is rejected, and a known one can only turn into that
 project's page.
+
+His answers are text, and text can hold an address. `trustedUrl` in
+`src/lib/links.ts` decides which ones can be clicked: `https` on agrimsharma.com
+itself, or an address that is exactly Agrim's GitHub or LinkedIn, or a link
+listed in the project data. Anything else, a look-alike included, shows as plain
+text. `tests/links.test.ts` covers both.
 
 The same reasoning shapes what the browser receives. The response is a
 stream of JSON events, one per line: `text`, `reset`, `action` and `how`. The

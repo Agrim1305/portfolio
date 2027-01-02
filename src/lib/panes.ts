@@ -55,7 +55,7 @@ const screen = (tall: number, colour: string, draw: (c: Ctx) => void): Pick<Pane
 });
 const GOOD = "#1f8a55";
 
-/* Viemo Capital: a meeting, a question, and the answer in time. */
+/* Viemo Capital: a meeting, a question, and the notes it kept. */
 const meeting = screen(690, "#0b0c0f", (c) => {
   box(c, [0, 0, WIDE, 92], 0, "#25272c");
   box(c, [48, 34, 24, 24], 12, "#ff5b4a");
@@ -66,19 +66,19 @@ const meeting = screen(690, "#0b0c0f", (c) => {
   say(c, "about the launch date?", 84, 244, 40, 560, "#fff");
   box(c, [360, 312, 552, 104], [34, 34, 8, 34], "#ff7d39");
   say(c, "You moved it to Friday.", 396, 378, 40, 640, "#1f0e05");
-  mono(c, "answered in 1.9 s", 912, 458, 28, "#fca171", "right");
+  mono(c, "answered out loud", 912, 458, 28, "#fca171", "right");
   box(c, [0, 500, WIDE, 190], 0, "#fff");
   say(c, "Action items caught", 48, 556, 34, 600, INK);
-  say(c, "15 of 15", 912, 558, 40, 740, INK, "right");
-  for (let i = 0; i < 15; i++) box(c, [48 + i * 57.8, 584, 47, 34], 8, POINT);
-  say(c, "It was 7 before my fix. Three test meetings.", 48, 662, 28, 480, SOFT);
+  say(c, "5 of 5", 912, 558, 40, 740, INK, "right");
+  for (let i = 0; i < 5; i++) box(c, [48 + i * 175.2, 584, 163, 34], 8, POINT);
+  say(c, "It was 2 before my fix. One scripted 6-minute test.", 48, 662, 28, 480, SOFT);
 });
 
 /* MetaPlay: the attack run, as it prints. Ten kinds, 120 tries of each. */
 const attacks = screen(660, "#120b10", (c) => {
   box(c, [0, 0, WIDE, 74], 0, "#23161d");
   ["#ff5f57", "#febc2e", "#28c840"].forEach((colour, i) => box(c, [36 + i * 38, 26, 22, 22], 11, colour));
-  mono(c, "attack test", 912, 48, 28, "#b99fae", "right");
+  mono(c, "passkey attack test", 912, 48, 28, "#b99fae", "right");
   const kinds = ["replayed sign-in", "expired code", "fake website", "changed signature", "copied key", "5 more kinds"];
   kinds.forEach((kind, i) => {
     const y = 138 + i * 60;
@@ -142,12 +142,12 @@ const players = screen(620, "#17142b", (c) => {
     say(c, name, 72, y + 162, 32, 580, "#fff");
     say(c, mine ? "Finished" : `${Math.round(done * 100)}% through`, 888, y + 162, 32, 680, mine ? "#ff9a68" : "#cfcaf5", "right");
   }
-  say(c, "Course benchmark, 8 cores. 0 of 72 frames changed", 48, 588, 28, 480, "#b9b2ee");
+  say(c, "In the course’s own test, on 8 cores", 48, 588, 28, 480, "#b9b2ee");
 });
 
 /* Pathfinder: two maps of the same trip, with every corner each one checked. */
 const maps = screen(660, "#0c1a2e", (c) => {
-  say(c, "Same route, far less work", 48, 78, 44, 700, "#fff");
+  say(c, "Same distance, far less work", 48, 78, 44, 700, "#fff");
   const route = Array.from({ length: 10 }, (_, k) => [k, Math.round(9 - k)] as const);
   // The 23 corners nearest the way there.
   const near = Array.from({ length: 100 }, (_, i) => [i % 10, Math.floor(i / 10)] as const)
@@ -203,7 +203,7 @@ const chat = screen(1080, "#fff", (c) => {
   for (const x of EYES) box(c, [x - 17, 157, 34, 77], 17, "#1f0e05");
   c.restore();
   say(c, "Aris", 208, 94, 56, 720, "#fff");
-  say(c, "answers only from Agrim’s notes", 208, 142, 34, 500, "#e8c7b3");
+  say(c, "told to answer only from Agrim’s notes", 208, 142, 34, 500, "#e8c7b3");
   box(c, [400, 244, 512, 108], [40, 40, 8, 40], "#e9ecfb");
   say(c, "Who built you?", 440, 312, 46, 580, INK);
   box(c, [48, 388, 700, 232], [40, 40, 40, 8], "#ffe4d3");

@@ -29,7 +29,7 @@ export function Contact() {
         </dd>
       </dl>
       <footer>
-        <span>© 2026 Agrim Sharma</span>
+        <span>© {new Date().getFullYear()} Agrim Sharma</span>
         <span>Adelaide, South Australia</span>
       </footer>
     </Page>

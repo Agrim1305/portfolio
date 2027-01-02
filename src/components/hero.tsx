@@ -3,8 +3,9 @@ import { AskCard, HeroCloud } from "@/components/ask-agrim";
 import { FactIcon } from "@/components/fact-icon";
 import { HeroCells } from "@/components/frame/hero-cells";
 import { QuickRead } from "@/components/frame/quick-read";
-import { GITHUB_URL, GithubIcon, LINKEDIN_URL, LinkedinIcon } from "@/components/social-links";
+import { GithubIcon, LinkedinIcon } from "@/components/social-links";
 import { roles } from "@/lib/experience";
+import { GITHUB_URL, LINKEDIN_URL } from "@/lib/links";
 
 const LINKS = [
   { name: "GitHub", href: GITHUB_URL, icon: <GithubIcon /> },

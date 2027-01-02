@@ -150,7 +150,7 @@ export const SECURITY: Risk[] = [
     owasp: "A07 Authentication Failures",
     status: "Tested",
     could: "Someone replays, copies or fakes a sign-in.",
-    did: "I attacked my own passkey sign-in 1,200 times in 10 ways. None got in. After 20 tries in five minutes, an address has to wait.",
+    did: "I ran 1,200 simulated passkey attacks, of 10 kinds, against my own sign-in. None got in. After 20 tries in five minutes, an address has to wait.",
     proof: { label: "See the results", url: METAPLAY + "docs/passkeys/results.md" },
   },
   {

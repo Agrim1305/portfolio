@@ -20,7 +20,7 @@ type Card = { id: string; href: string; room?: string; expand?: string; field: s
 const FIELDS: Record<string, { field: string; how: string }> = {
   experience: {
     field: "AI engineering, real time",
-    how: "Streaming speech to text, the Claude API and spoken replies over WebSockets. The 1.9 s is a median.",
+    how: "I built most of the speech-to-text, the AI summaries, the name hiding and the test tool.",
   },
   metaplay: {
     field: "Backend and security",
@@ -32,19 +32,19 @@ const FIELDS: Record<string, { field: string; how: string }> = {
   },
   "concurrent-video-player": {
     field: "Concurrency",
-    how: "One decoder thread feeds a pool of workers in Java. Measured on my university course’s own benchmark.",
+    how: "One decoder thread feeds a pool of workers in Java. Measured in my university course’s own test, on 8 cores.",
   },
   pathfinder: {
     field: "Algorithms",
-    how: "A* against Dijkstra in Python, on 7,539 real junctions. 300 random walks matched NetworkX.",
+    how: "A* against Dijkstra in Python, on 7,539 real junctions. The distances on 300 random walks match NetworkX.",
   },
   "portfolio-ai-assistant": {
     field: "AI engineering",
-    how: "Claude tool calling behind my own server, answering from one file. One wrong detail in 30 is still open.",
+    how: "Claude tool calling behind my own server, told to answer from one file. One wrong detail in 30 is still open.",
   },
   "adelaide-rising-stars": {
     field: "Client work, end to end",
-    how: "Scoped, quoted, built in Nuxt and launched in three weeks, then measured in Search Console.",
+    how: "Scoped, quoted, built in Nuxt in about three weeks, and live in September 2026. Then measured in Search Console.",
   },
   "pacific-village-explorer": {
     field: "Team hackathon",
@@ -75,9 +75,9 @@ const CARDS: Card[] = [
     href: VIEMO_PATH,
     room: "experience",
     name: "Viemo Capital",
-    what: "I built an assistant that sits in on meetings and answers out loud.",
-    number: "1.9 s",
-    says: "from question to answer",
+    what: "I was one of four interns who built an assistant that sits in on meetings and answers out loud.",
+    number: "5 of 5",
+    says: "action items caught, up from 2",
   },
   ...Object.keys(FIELDS).slice(1).map(card),
 ];

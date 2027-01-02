@@ -12,8 +12,8 @@ content are my own.
 - **Next.js** (App Router) and **React**
 - **TypeScript**
 - **Tailwind CSS v4**
-- **Aris**, a streaming AI assistant backed by the Anthropic API, who answers
-  only from my notes (`src/lib/knowledge-base.md` and the project data)
+- **Aris**, a streaming AI assistant backed by the Anthropic API, who is told
+  to answer only from my notes, and was tested on it (`src/lib/knowledge-base.md` and the project data)
 - A home page of 9 sections set in Archivo, with a wall of work. Viemo Capital
   and four projects open from it over the whole screen. Where motion is allowed
   and the window is tall enough, one push opens the first screen's own squares
@@ -62,5 +62,5 @@ public/          Images and the resume PDF
 - Security headers (CSP, HSTS, X-Frame-Options, and others) are configured in
   `next.config.ts`.
 - Images are optimised and served through the Next.js image pipeline.
-- `/api/chat` streams responses from Claude and answers only from my notes, with
-  a small in-memory rate limit.
+- `/api/chat` streams responses from Claude and is told to answer only from
+  my notes, and was tested on it. It has a small in-memory rate limit.

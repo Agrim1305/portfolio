@@ -1,9 +1,8 @@
+import { GITHUB_URL, LINKEDIN_URL } from "@/lib/links";
+
 /* GitHub and LinkedIn, as their recognisable marks rendered in currentColor so
    they read monochrome/orange with the rest of the palette rather than as their
    full brand colours. Glyph paths are the canonical simple-icons outlines. */
-
-export const GITHUB_URL = "https://github.com/Agrim1305";
-export const LINKEDIN_URL = "https://www.linkedin.com/in/agrim-sharma-821788302/";
 
 export function GithubIcon() {
   return (

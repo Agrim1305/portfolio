@@ -4,16 +4,16 @@ import { VIEMO_PATH } from "@/lib/sections";
 
 const ACTIONS = [
   {
-    title: "I made it quick enough to talk to",
-    text: "It listens, thinks and speaks in one continuous stream, so nobody waits for each part to finish.",
+    title: "I turned speech into text, live",
+    text: "I built most of this part. It streams as people talk, and reconnects by itself if the line drops.",
   },
   {
-    title: "I found a bug nobody could see",
-    text: "The notes froze after about four minutes, with no error. I traced it to answers being cut short, and fixed it.",
+    title: "I fixed a bug nobody could see",
+    text: "The notes froze after about four minutes, with no error. Answers were being cut short. I fixed it, and proved the fix.",
   },
   {
     title: "I protected the people in the room",
-    text: "It checks that everyone agreed first, and hides their names before the AI sees a word.",
+    text: "I built the part that hides people’s names before the AI sees a word.",
   },
   {
     title: "I measured every change",
@@ -22,10 +22,10 @@ const ACTIONS = [
 ];
 
 const RESULTS = [
-  { value: "1.9 s", label: "to answer out loud, so it keeps up with the room" },
-  { value: "15 of 15", label: "action items caught in test meetings. It was 7 before." },
-  { value: "17%", label: "cheaper to run, each time it updates the notes" },
-  { value: "31", label: "of my changes merged into the main code" },
+  { value: "5 of 5", label: "action items caught, up from 2" },
+  { value: "31", label: "of my changes merged" },
+  { value: "17%", label: "cheaper updates than resending the whole transcript, in one test meeting" },
+  { value: "1.9 s", label: "team median, from the written question to the spoken reply" },
 ];
 
 /* A big line in words of their own, so they can arrive one after another. */
@@ -63,8 +63,8 @@ export function Viemo() {
         <div className="viemo-who">
           <h2 id="experience-title">Viemo Capital</h2>
           <p>
-            An Adelaide consulting firm that mentors and invests in early-stage startups. I was its AI Software
-            Engineering Intern, Aug to Nov 2026.
+            An Adelaide consulting firm that mentors and invests in early-stage startups. I was an AI Software
+            Engineering Intern there, Aug to Nov 2026.
           </p>
         </div>
         <div className="viemo-panels">
@@ -84,8 +84,8 @@ export function Viemo() {
             <h3 id="viemo-task">Task</h3>
             <Big text="Build one that people could trust in a real meeting." mark="trust in a real meeting" />
             <p className="viemo-small">
-              I started from an open brief and owned it end to end: the voice, the notes, the data behind them, the bugs
-              and the running cost.
+              Four of us interns started from an open brief. My part was most of the speech-to-text, the AI
+              summaries, the name hiding and the test tool.
             </p>
             <i data-bars aria-hidden />
           </div>

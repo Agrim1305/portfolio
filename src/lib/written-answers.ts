@@ -43,11 +43,11 @@ export const ON_SECTION: Record<string, OnSection> = {
   },
   experience: {
     simple:
-      "Picture a meeting. Someone asks what was decided about the launch, and 1.9 seconds later a voice answers out loud. Agrim built that assistant during his internship. It also keeps the notes.",
+      "Picture a meeting. Someone asks what was decided about the launch, and a voice answers out loud. Agrim was one of four interns who built that assistant. It also keeps the notes, and his part was most of the speech-to-text, the summaries, the name hiding and the test tool.",
     questions: [
       {
-        q: "Why does 1.9 seconds matter?",
-        a: "A long silence feels broken in a conversation. At 1.9 seconds, you ask and it answers before the room moves on.",
+        q: "What does 5 of 5 mean?",
+        a: "In a scripted 6-minute test meeting there were 5 action items to catch. Before his fix the notes caught 2 of them. After it, they caught all 5.",
         point: ".viemo-wait",
       },
       { q: "Do people use it?", a: "Yes, it is in internal use at Viemo Capital. More than that is private." },
@@ -76,7 +76,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     questions: [
       {
         q: "What is 0 of 1,200?",
-        a: "Agrim attacked his own sign-in 1,200 times, and none of the attacks got in. He ran them on his own machine, and they only cover the attacks he wrote.",
+        a: "Agrim ran 1,200 simulated passkey attacks on his own sign-in, and none got in. He ran them on his own machine, and they only cover the attacks he wrote.",
         point: NUMBER,
       },
       {
@@ -96,7 +96,7 @@ export const ON_SECTION: Record<string, OnSection> = {
     questions: [
       {
         q: "77% fewer of what?",
-        a: "Street corners. To find a route, a program checks junctions one by one. In the middle case his search checks 77% fewer than the classic one, and still finds the shortest walk.",
+        a: "Street corners. To find a route, a program checks junctions one by one. In the middle case his search checks 77% fewer than the classic one, and still finds the same shortest distance.",
         point: NUMBER,
       },
       {
@@ -232,7 +232,7 @@ const IN_STORY: Record<string, Written[]> = {
     },
   ],
   "concurrent-video-player": [
-    { q: "How do we know the picture is the same?", a: "He compared 72 frames from the old player and the new one. None of them differed." },
+    { q: "How do we know the picture is the same?", a: "A test runs his player on four threads and on one, and checks that the pixels are identical." },
   ],
 };
 export const storyQuestions = (id: string) => IN_STORY[id] ?? ON_SECTION[`p-${id}`]?.questions ?? GENERAL;

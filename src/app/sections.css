@@ -667,6 +667,7 @@ mark {
 }
 .viemo-talk button {
   display: grid;
+  flex: none;
   place-items: center;
   width: 46px;
   height: 46px;
