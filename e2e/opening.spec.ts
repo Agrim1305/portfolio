@@ -104,8 +104,8 @@ test("plays once a visit", async ({ page }) => {
 test("the first screen is in the server's HTML, name first, under the opening", async ({ request }) => {
   const html = await (await request.get("/")).text();
   expect(html).toContain("<h1>Agrim Sharma</h1>");
-  expect(html).toContain("I build software that people use, from the backend to the AI on top.");
-  expect(html).toContain("available now.");
+  expect(html).toContain("Backend engineer. I make AI systems reliable and secure.");
+  expect(html).toContain("Available now.");
   expect(html).not.toMatch(/data-boot="[^"]*"[^>]*>\s*<head/);
 });
 

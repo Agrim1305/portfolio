@@ -281,6 +281,7 @@ mark {
   color: var(--soft);
   font-size: clamp(16px, 1.25vw, 20px);
   line-height: 1.35;
+  text-wrap: balance;
 }
 .ring-say small {
   display: block;
@@ -289,11 +290,17 @@ mark {
   font-size: clamp(18px, 1.5vw, 24px);
   font-weight: 620;
   line-height: 1.2;
+  text-wrap: balance;
 }
-.ring-say .ring-how {
-  margin-top: 6px;
-  color: var(--faint);
-  font-size: 15px;
+.ring-title {
+  display: block;
+  margin-bottom: 8px;
+  color: #fff;
+  font-size: clamp(21px, 1.9vw, 30px);
+  font-weight: 640;
+  line-height: 1.14;
+  text-wrap: balance;
+  pointer-events: auto;
 }
 /* What it is evidence for, over its window. */
 .ring-field {
@@ -313,13 +320,6 @@ mark {
   opacity: calc(var(--open, 1) * 3 - 2);
   translate: -50% -50%;
   pointer-events: none;
-}
-.ring-say strong {
-  color: #fff;
-  font-weight: 620;
-}
-.ring-say strong::after {
-  content: ".";
 }
 .ring-turn {
   position: absolute;
@@ -354,10 +354,11 @@ mark {
   .ring-say > [data-long] {
     font-size: 48px;
   }
-  .ring-say .ring-how {
-    margin-top: 3px;
-    font-size: 14px;
-    line-height: 1.28;
+  .ring-title {
+    margin-bottom: 4px;
+  }
+  .ring-say small {
+    margin-bottom: 2px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -405,10 +406,13 @@ mark {
     font-size: 16px;
     line-height: 1.3;
   }
-  .ring-say .ring-how {
-    font-size: 14.5px;
+  /* The line about the number goes straight under it. */
+  .ring-say > div {
+    display: flex;
+    flex-direction: column;
   }
   .ring-say small {
+    order: -1;
     font-size: 18px;
   }
   .ring-turn {
@@ -422,6 +426,8 @@ mark {
   }
   .ring-field {
     top: var(--sill, 310px);
+    /* The longest name and field fit the narrowest phone. */
+    font-size: clamp(13px, 3.7vw, 16px);
   }
   /* Room beside it for Aris. */
   .ring-turn {
@@ -440,12 +446,6 @@ mark {
 }
 
 @media (width <= 920px) and (height <= 660px) {
-  .ring-say {
-    gap: 6px;
-  }
-  .ring-say > :is(b, [data-long]) {
-    font-size: 40px;
-  }
   .ring-say p {
     font-size: 15px;
   }
@@ -3829,9 +3829,6 @@ mark {
   line-height: 1.45;
   text-wrap: balance;
 }
-.work-rights dt {
-  font-weight: 700;
-}
 /* Everything on one screen, down to the last line. */
 #contact h2 {
   max-width: 11em;
@@ -4284,12 +4281,20 @@ mark {
 
 @media (width <= 920px) and (height <= 740px) {
   .ring-say {
-    gap: 9px;
+    top: calc(var(--sill, 320px) + 26px);
+    gap: 6px;
   }
   .ring-say > :is(b, [data-long]) {
-    font-size: 46px;
+    font-size: 40px;
   }
-  .ring-say .ring-how {
-    display: none;
+  .ring-say small {
+    margin-bottom: 3px;
+    font-size: 16px;
+  }
+  .ring-title {
+    margin-bottom: 4px;
+  }
+  .ring-turn {
+    bottom: 14px;
   }
 }

@@ -464,6 +464,9 @@ html[data-step] {
   line-height: 1.5;
   text-wrap: pretty;
 }
+.hero .hero-now {
+  color: #fff;
+}
 
 /* The 30-second version, and the links. */
 .hero-reach {
@@ -686,6 +689,16 @@ html[data-step] {
   }
 }
 
+/* Short and wide: the detail runs wider, so it all still fits. */
+@media (width > 920px) and (height <= 660px) {
+  .hero .hero-facts {
+    max-width: 56em;
+    margin-top: 10px;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+}
+
 .hero-list {
   display: none;
 }
@@ -715,8 +728,9 @@ html[data-step] {
     letter-spacing: -0.045em;
     white-space: normal;
   }
-  .hero-line {
-    max-width: 13em;
+  .hero .hero-line {
+    /* Clear of the links down the side. */
+    max-width: calc(100% - 78px);
     margin-top: clamp(12px, 2.2svh, 24px);
     font-size: clamp(23px, min(6.9vw, 4.1svh), 44px);
     line-height: 1.16;

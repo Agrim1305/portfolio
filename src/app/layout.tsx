@@ -18,10 +18,10 @@ const googleSans = Google_Sans({
   adjustFontFallback: false,
 });
 
-// Both taken word for word from the first screen.
+// The description is the first screen's own words.
 const title = "Agrim Sharma | Software engineer in Adelaide";
 const description =
-  "I build software that people use, from the backend to the AI on top. Computer Science (AI) graduate, December 2026. Full working rights in Australia.";
+  "Backend engineer. I make AI systems reliable and secure. Computer Science (AI) graduate in Adelaide. Full working rights in Australia.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://agrimsharma.com"),
