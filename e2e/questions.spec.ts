@@ -216,6 +216,52 @@ test.describe("a question and its answer", () => {
     await expect(cloud(page)).toBeFocused();
   });
 
+  // Focus is on the question, and then the question goes. Only the first and
+  // the last of these move the room.
+  for (const [what, go, moves] of [
+    ["a scroll", async (page: Page) => {
+      await page.mouse.move(700, 450);
+      await page.mouse.wheel(0, 200);
+    }, true],
+    ["a resize", (page: Page) => page.setViewportSize({ width: 1420, height: 900 }), false],
+    ["the pointer leaving", async (page: Page) => {
+      await cloud(page).hover();
+      await page.mouse.move(700, 450);
+    }, false],
+    ["the down arrow", (page: Page) => page.keyboard.press("ArrowDown"), true],
+  ] as const) {
+    test(`${what} takes the question away, and focus goes back to the cloud`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await home(page);
+      await restOn(page, "experience");
+      await expect(dot(page)).toBeVisible();
+      await cloud(page).focus();
+      await expect(bubble(page)).toBeVisible();
+      await page.keyboard.press(tabKey(page));
+      await expect(bubble(page).getByRole("button", { name: offerOn("experience").q })).toBeFocused();
+      await go(page);
+      await expect(bubble(page)).toBeHidden();
+      await expect(cloud(page)).toBeFocused();
+      const top = () => page.locator(".room").evaluate((el) => el.scrollTop);
+      if (moves) await expect.poll(top).toBeGreaterThan(0);
+      else expect(await top()).toBe(0);
+    });
+  }
+
+  test("a question that goes leaves focus alone when it is somewhere else", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await home(page);
+    await restOn(page, "experience");
+    await expect(dot(page)).toBeVisible();
+    await cloud(page).hover();
+    await expect(bubble(page)).toBeVisible();
+    const link = page.locator("#experience").locator("a, button").first();
+    await link.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+    await page.locator(".room").evaluate((el) => el.scrollBy(0, 30));
+    await expect(bubble(page)).toBeHidden();
+    await expect(link).toBeFocused();
+  });
+
   test("dismissed stays dismissed, and nothing shows while the chat is open", async ({ page }) => {
     await home(page);
     await offer(page, "mentorship");

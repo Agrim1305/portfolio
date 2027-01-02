@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Sparkle, X } from "lucide-react";
 import { Cloud, REACT_EVENT, type Mood } from "@/components/cloud";
 import { useSectionQuestion, type Question } from "@/lib/section-questions";
@@ -117,6 +117,22 @@ export function Dock({
   const travelRef = useRef<HTMLDivElement>(null);
   const cornerRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
+  // Focus on the question would be lost to the page when the question goes.
+  const keepFocus = useCallback(() => {
+    if (bubbleRef.current?.contains(document.activeElement)) buttonRef.current?.focus({ preventScroll: true });
+  }, [buttonRef]);
+  // React calls the cleanup just before it takes the bubble off the page,
+  // whatever the reason.
+  const bubbleMount = useCallback(
+    (el: HTMLDivElement) => {
+      bubbleRef.current = el;
+      return () => {
+        keepFocus();
+        bubbleRef.current = null;
+      };
+    },
+    [keepFocus],
+  );
   const [peek, setPeek] = useState(false);
   // Escape put the tooltip away; focus alone won't bring it back until the
   // pointer or focus leaves the corner.
@@ -425,7 +441,10 @@ export function Dock({
         see();
         if (heroGone && once("winked")) setBeat("wink");
       }}
-      onPointerLeave={() => setPeek(false)}
+      onPointerLeave={() => {
+        keepFocus();
+        setPeek(false);
+      }}
       onFocus={() => {
         if (quiet.current) return;
         setPeek(true);
@@ -510,7 +529,7 @@ export function Dock({
       )}
       {question && (
         <div
-          ref={bubbleRef}
+          ref={bubbleMount}
           id="dock-question"
           // Safari never focuses a clicked button, so a press here would take
           // focus off the cloud and hide the bubble before the click lands.
