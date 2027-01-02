@@ -21,13 +21,7 @@ export function Contact() {
         </div>
         <SocialLinks />
       </div>
-      <dl className="work-rights">
-        <dt>Work rights</dt>
-        <dd>
-          Full working rights in Australia. Eligible for the subclass 485 Temporary Graduate visa, so no sponsorship is
-          needed.
-        </dd>
-      </dl>
+      <p className="work-rights">Full working rights in Australia.</p>
       <footer>
         <span>© {new Date().getFullYear()} Agrim Sharma</span>
         <span>Adelaide, South Australia</span>

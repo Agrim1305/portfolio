@@ -22,7 +22,7 @@ export function Hero() {
   const [latest] = roles;
   // On a phone, only what a recruiter checks first, one fact to a line.
   const facts = [
-    { icon: "system" as const, fact: "Backend, distributed systems, AI" },
+    { icon: "system" as const, fact: `Most recently at ${latest.org}` },
     { icon: "cap" as const, fact: "Computer Science (AI) graduate" },
     { icon: "globe" as const, fact: "Full working rights in Australia" },
   ];
@@ -33,11 +33,14 @@ export function Hero() {
         <div className="hero-words">
           <h1>Agrim Sharma</h1>
           <p className="hero-line" data-enter>
-            I build software that people use, from the backend to the AI on top.
+            Backend engineer. I make AI systems reliable and secure.
           </p>
           <p className="hero-facts" data-enter>
-            Computer Science (AI) graduate in Adelaide, most recently an {latest.role} at {latest.org}. My focus is backend, distributed systems and AI engineering, and
-            I’m open to wider software roles. Full working rights in Australia, available now.
+            I fixed a bug that quietly stopped an AI from taking meeting notes, built a sign-in that held against 1,200 simulated attacks, and made a tool that checks an AI
+            agent’s plan before it writes any code.
+          </p>
+          <p className="hero-facts hero-now" data-enter>
+            Computer Science (AI) graduate in Adelaide. Full working rights in Australia. Available now.
           </p>
           <ul className="hero-list" data-enter>
             {facts.map(({ icon, fact }) => (

@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { loadKnowledgeBase } from "../src/lib/aris";
+import { projects } from "../src/lib/projects";
+import { VIEMO_PATH } from "../src/lib/sections";
+import * as written from "../src/lib/written-answers";
 import { expectRest, open, push, returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
@@ -52,11 +56,28 @@ test("How I work follows one real bug through five steps, each with its evidence
   await expectRest(page, "how", 0);
 });
 
-test("the 485 visa is named in Contact's work rights box and nowhere else, and the retail job is not on the page", async ({ page }) => {
+test("no page and none of Aris's notes name a visa or talk of sponsorship", async ({ page }) => {
+  const words: Record<string, string> = { "his notes": loadKnowledgeBase(), "his written answers": JSON.stringify(written) };
+  for (const route of ["/", VIEMO_PATH, ...projects.map((p) => `/projects/${p.slug}`)]) {
+    await page.goto(route);
+    words[route] = await page.evaluate(() => {
+      // Everything in it, shown or not, but not its code.
+      const all = document.documentElement.cloneNode(true) as HTMLElement;
+      all.querySelectorAll("script, style, svg").forEach((el) => el.remove());
+      const described = [...all.querySelectorAll("meta[content]")].map((el) => el.getAttribute("content"));
+      return [all.textContent, ...described].join(" ");
+    });
+  }
+  for (const [where, text] of Object.entries(words)) {
+    expect(text.length, where).toBeGreaterThan(500);
+    expect(text, where).not.toMatch(/485|sponsorship/i);
+  }
+});
+
+test("Contact's work rights box says one thing, and the retail job is not on the page", async ({ page }) => {
   await page.goto("/#contact");
-  await expect(page.locator(".work-rights")).toContainText("subclass 485 Temporary Graduate visa");
-  const body = (await page.locator("body").innerText()).replace(await page.locator(".work-rights").innerText(), "");
-  expect(body).not.toContain("485");
+  await expect(page.locator(".work-rights")).toHaveText("Full working rights in Australia.");
+  const body = await page.locator("body").innerText();
   expect(body).not.toMatch(/\bIGA\b|Retail Assistant/);
 });
 

@@ -12,41 +12,49 @@ import { nudge, setTurns, sideways, turn, turned, useView } from "@/lib/step-scr
 
 const { background, ink } = sections.find((s) => s.id === "work")!;
 
-type Card = { id: string; href: string; room?: string; expand?: string; field: string; name: string; what: string; how: string; number: string; says: string; scene?: string };
+type Card = { id: string; href: string; room?: string; expand?: string; title: string; field: string; name: string; what: string; how: string; number: string; says: string; scene?: string };
 
-/* Which part of the field each one is evidence for, and one line for an
-   engineer. In this order: backend and AI first, because that is the work I
-   am looking for. */
-const FIELDS: Record<string, { field: string; how: string }> = {
+/* What each one is about, which part of the field it is evidence for, and one
+   line for an engineer. In this order: backend and AI first, because that is
+   the work I am looking for. */
+const FIELDS: Record<string, { title: string; field: string; how: string }> = {
   experience: {
+    title: "The AI bug that only showed up after four minutes",
     field: "AI engineering, real time",
     how: "I built most of the speech-to-text, the AI summaries, the name hiding and the test tool.",
   },
   metaplay: {
+    title: "I attacked my own sign-in 1,200 times",
     field: "Backend and security",
     how: "Node, Express and PostgreSQL, with passkey sign-in. Load tested, attack tested, and live.",
   },
   "decision-guard": {
+    title: "Stopping AI agents from undoing a team’s decisions",
     field: "AI tooling and search",
     how: "BM25 search, then rules in a fixed order. 8 of 10 alerts were right, and it caught 8 of 15 conflicts.",
   },
   "concurrent-video-player": {
+    title: "Turning one busy thread into a team of workers",
     field: "Concurrency",
     how: "One decoder thread feeds a pool of workers in Java. Measured in my university course’s own test, on 8 cores.",
   },
   pathfinder: {
+    title: "The best walk across Adelaide, in 0.13 milliseconds",
     field: "Algorithms",
     how: "A* against Dijkstra in Python, on 7,539 real junctions. The distances on 300 random walks match NetworkX.",
   },
   "portfolio-ai-assistant": {
+    title: "An AI assistant that admits what it doesn’t know",
     field: "AI engineering",
     how: "Claude tool calling behind my own server, told to answer from one file. One wrong detail in 30 is still open.",
   },
   "adelaide-rising-stars": {
+    title: "From no website to 30 enquiries",
     field: "Client work, end to end",
     how: "Scoped, quoted, built in Nuxt in about three weeks, and live in September 2026. Then measured in Search Console.",
   },
   "pacific-village-explorer": {
+    title: "One weekend to show a village its future coast",
     field: "Team hackathon",
     how: "I built the AI engine. The demo was stronger without it, so we left it out.",
   },
@@ -83,6 +91,7 @@ const CARDS: Card[] = [
 ];
 export const WINDOWS = CARDS.length;
 
+const labelOf = (c: Card) => `${c.name} · ${c.field}`;
 const link = (c: Card) => ({ href: c.href, "data-opens": c.room, "data-expand": c.expand });
 
 /* Everything I built, through a wall of windows. The page's own scroll turns
@@ -273,8 +282,8 @@ export function WorkWall() {
               <li key={card.id} data-card={card.id} data-now={i === at || undefined}>
                 {card.scene && <Image src={card.scene} alt="" aria-hidden fill sizes="80vw" loading="lazy" />}
                 <a {...link(card)} data-cursor="Open" draggable={false} onFocus={() => drawn && turn("work", i)}>
-                  <h3>{card.name}</h3>
-                  <p>{card.field}</p>
+                  <h3>{card.title}</h3>
+                  <p>{labelOf(card)}</p>
                   <p>
                     <b>{card.number}</b> {card.says}
                   </p>
@@ -287,19 +296,31 @@ export function WorkWall() {
         </div>
         {drawn && (
           <>
-            {/* The same words as the link above it, large. */}
+            {/* The words of the link above it, large. */}
             <div className="ring-say" key={at} aria-hidden>
               <b data-long={c.number.length > 5 || undefined}>{c.number}</b>
               <div>
+                {/* A press hands focus to the link over the window: this copy
+                    is hidden from a screen reader, and closing what it opens
+                    gives focus back to whatever had it. */}
+                <a
+                  {...link(c)}
+                  className="ring-title"
+                  tabIndex={-1}
+                  data-cursor="Open"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    list.current!.children[at].querySelector("a")!.focus({ preventScroll: true });
+                  }}
+                >
+                  {c.title}
+                </a>
                 <small>{c.says}</small>
-                <p>
-                  <strong>{c.name}</strong> {c.what}
-                </p>
-                <p className="ring-how">{c.how}</p>
+                <p>{c.what}</p>
               </div>
             </div>
-            <p className="ring-field" key={c.field} aria-hidden>
-              {c.field}
+            <p className="ring-field" key={c.id} aria-hidden>
+              {labelOf(c)}
             </p>
             <div className="ring-turn">
               <a {...link(c)} data-window={c.id}>

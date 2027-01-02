@@ -10,8 +10,8 @@ const PAUSE_MS = 140;
 const LONG_PAUSE_MS = 320;
 // How far a gesture travels before it counts, so a resting finger doesn't.
 const THRESHOLD_PX = 8;
-// Pushes add up while they come within this of each other, and one event
-// counts for no more than this, however hard a wheel is spun.
+// Pushes add up while they come within this of each other, and one frame of
+// them counts for no more than this, however hard a wheel is spun.
 const PULL_MS = 700;
 const PULL_MOST_PX = 120;
 // Mouse wheels send whole notches this size or larger. A wheel kept turning
@@ -134,7 +134,10 @@ export function readWheel(s: WheelState, time: number, delta: number, view: Whee
   s.travelled += size;
   if (s.travelled < THRESHOLD_PX) return "hold";
   if (view.resist) {
-    s.pull += Math.min(PULL_MOST_PX, size);
+    // A busy page gets several frames' events merged into one: it counts for
+    // all of them, or the same push would leave on a fast machine only.
+    const frames = gap > PAUSE_MS ? 1 : Math.max(1, Math.round(gap / 16));
+    s.pull += Math.min(PULL_MOST_PX * frames, size);
     if (s.pull < view.resist) return "lean";
   }
   s.pull = 0;

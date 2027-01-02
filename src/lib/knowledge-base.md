@@ -24,8 +24,8 @@ Holds a 15% International Merit Scholarship.
 
 ## About
 
-The first line of the page, in his own words: "I build software that
-people use, from the backend to the AI on top."
+The first line of the page, in his own words: "Backend engineer. I
+make AI systems reliable and secure."
 
 His focus is backend, distributed systems and AI engineering, and he is open
 to wider software roles. He likes building things real people end up using. His strongest project is Decision
@@ -327,9 +327,8 @@ office.
 ## Frequently Asked Questions
 
 **What's your work authorization / visa status in Australia?**
-Agrim is based in Australia with full working rights, and is eligible for
-the subclass 485 Temporary Graduate visa. No sponsorship is required to hire
-him into a graduate role. Available now.
+Agrim has full working rights in Australia and is available now. For
+anything about his visa or longer-term work rights, ask him directly by email.
 
 **What kinds of problems interest you most?**
 Two threads run through Agrim's work. The first is applied AI inside real
@@ -479,6 +478,5 @@ GitHub: https://github.com/Agrim1305
 
 Agrim is based in Adelaide and happy to relocate within Australia.
 
-Work rights: Agrim is based in Australia with full working rights, and is
-eligible for the subclass 485 Temporary Graduate visa. No sponsorship is
-required to hire him into a graduate role. Available now.
+Work rights: Agrim has full working rights in Australia and is available now. For
+anything about his visa or longer-term work rights, ask him directly by email.

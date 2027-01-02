@@ -5,7 +5,7 @@ import { expectRest, home, open, returning } from "./visit";
 
 test.beforeEach(({ page }) => returning(page));
 
-const LINE = "I build software that people use, from the backend to the AI on top.";
+const LINE = "Backend engineer. I make AI systems reliable and secure.";
 const LINKS = {
   GitHub: "https://github.com/Agrim1305",
   LinkedIn: "https://www.linkedin.com/in/agrim-sharma-821788302/",
@@ -49,7 +49,8 @@ for (const [width, height] of [
       const hero = page.locator("#top");
       const name = page.getByRole("heading", { level: 1, name: "Agrim Sharma" });
       const line = hero.getByText(LINE);
-      const facts = phone ? hero.locator(".hero-list") : hero.locator(".hero-facts");
+      const facts = phone ? hero.locator(".hero-list") : hero.locator(".hero-facts").first();
+      const rights = hero.getByText("Computer Science (AI) graduate in Adelaide. Full working rights in Australia. Available now.");
       await expect(facts).toBeVisible();
       const quick = hero.getByRole("button", { name: "Me in 30 seconds" });
       const ask = hero.locator(".ask-card");
@@ -83,6 +84,8 @@ for (const [width, height] of [
         ["the name", await lines(name)],
         ["the first line", await lines(line)],
         ["the facts", await lines(facts)],
+        // A phone has it in the list above.
+        ...(phone ? [] : [["the last line", await lines(rights)] satisfies [string, Awaited<ReturnType<typeof lines>>]]),
         ["Me in 30 seconds", [await edges(quick)]],
         ["the line to Aris", [await edges(ask)]],
         ...(await Promise.all(links.map(async (link, i): Promise<[string, [Awaited<ReturnType<typeof edges>>]]> => [`link ${i + 1}`, [await edges(link)]]))),
@@ -110,12 +113,11 @@ for (const [width, height] of [
   });
 }
 
-test("a phone has three facts, each on one row, without the internship or Adelaide", async ({ page, isMobile }) => {
+test("a phone has three facts, each on one row, and its first line is clear of the links", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone layout");
   await home(page);
   const facts = page.locator("#top .hero-list li");
-  await expect(facts).toHaveText(["Backend, distributed systems, AI", "Computer Science (AI) graduate", "Full working rights in Australia"]);
-  await expect(page.locator("#top .hero-list")).not.toContainText(/Viemo|intern|Adelaide/i);
+  await expect(facts).toHaveText(["Most recently at Viemo Capital", "Computer Science (AI) graduate", "Full working rights in Australia"]);
   for (const width of [360, 375, 390, 393]) {
     await page.setViewportSize({ width, height: 664 });
     for (const fact of await facts.all()) {
@@ -128,6 +130,8 @@ test("a phone has three facts, each on one row, without the internship or Adelai
       });
       expect(rows, `${await fact.textContent()} at ${width}`).toBe(1);
     }
+    const right = Math.max(...(await lines(page.locator("#top .hero-line"))).map((l) => l.right));
+    expect(right, `at ${width}`).toBeLessThan((await edges(page.locator("#top .hero-ring"))).left);
   }
 });
 

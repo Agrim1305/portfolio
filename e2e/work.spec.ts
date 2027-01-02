@@ -148,6 +148,37 @@ test("nothing in Work can be pressed while the squares are still over it", async
   expect(whole.link).not.toBeNull();
 });
 
+test("every card says its title, and the title opens the project", async ({ page, isMobile }) => {
+  test.setTimeout(90_000);
+  await wall(page);
+  const say = page.locator("#work .ring-say");
+  for (const [i, id] of WALL.entries()) {
+    if (i) await page.keyboard.press("ArrowDown");
+    await expectRest(page, "work", i);
+    const card = page.locator(`#work [data-card="${id}"]`);
+    const title = say.locator(".ring-title");
+    // The same words as the list a screen reader gets.
+    await expect(title).toHaveText((await card.getByRole("heading").textContent())!);
+    await expect(page.locator("#work .ring-field")).toHaveText((await card.locator("p").first().textContent())!);
+    const tops = await Promise.all(
+      [".ring-title", "small", "p"].map((part) => say.locator(part).evaluate((el) => el.getBoundingClientRect().top)),
+    );
+    const [first, second, third] = isMobile ? [tops[1], tops[0], tops[2]] : tops;
+    expect(first, id).toBeLessThan(second);
+    expect(second, id).toBeLessThan(third);
+
+    if (isMobile) await title.tap();
+    else await title.click();
+    const opened = page.locator(".room, dialog.story-window[open]");
+    await expect(opened).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${id}$`));
+    await expect.poll(() => opened.evaluate((el) => el.style.clipPath), { timeout: 12_000 }).toBe("");
+    await page.keyboard.press("Escape");
+    await expect(opened).toHaveCount(0);
+    await expect(card.locator("a")).toBeFocused();
+  }
+});
+
 test("the word behind the windows is a picture, and the heading is still there to be read out", async ({ page }) => {
   await wall(page);
   await expect(page.locator("#work .wall-back")).toHaveAttribute("aria-hidden", "true");
