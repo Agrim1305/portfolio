@@ -167,7 +167,17 @@ test("a wheel over the window scrolls it, and not the case study behind it", asy
   await page.setViewportSize({ width: 1280, height: 640 });
   const sheet = await openWindow(page);
   const pane = page.locator(".story-pane");
-  const before = await pane.evaluate((el) => el.scrollTop);
+  /* The case study is still gliding to the button that opened the window, so
+     where it is gets read once it has stood still for ten frames. */
+  const before = await pane.evaluate(async (el) => {
+    let at = el.scrollTop;
+    for (let still = 0; still < 10; still++) {
+      await new Promise(requestAnimationFrame);
+      if (el.scrollTop !== at) still = -1;
+      at = el.scrollTop;
+    }
+    return at;
+  });
   /* How far down anything in the window is. */
   const down = () => sheet.evaluate((el) => Math.max(...[el, ...el.querySelectorAll("*")].map((e) => e.scrollTop)));
   await page.mouse.move(640, 420);
