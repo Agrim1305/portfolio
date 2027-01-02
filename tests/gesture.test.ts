@@ -106,6 +106,22 @@ test("each mouse notch is a step, and a wheel kept turning keeps stepping", () =
   assert.equal(play(turning).steps, 3);
 });
 
+test("the same push leaves a section whether or not a busy page merges its events", () => {
+  const counted = (events: Event[]) => {
+    const s = newWheelState();
+    return events.map(([t, d]) => readWheel(s, t, d, { busy: false, sinceLanding: 5000, room: false, resist: 460 }));
+  };
+  const hard = [30, 80, 120, 120, 100, 60, 30, 10].map((d, i): Event => [i * 16, d]);
+  const light = [4, 14, 24, 14, 4].map((d, i): Event => [i * 16, d]);
+  // The first event always arrives alone: there is nothing to merge it into.
+  const busy = ([first, ...rest]: Event[], ms: number) => [first, ...merge(rest, ms)];
+  for (const ms of [16, 32, 48, 64, 100]) {
+    assert.ok(counted(busy(hard, ms)).includes("step"), `a real push, merged over ${ms}ms`);
+    assert.ok(!counted(busy(light, ms)).includes("step"), `a light one, merged over ${ms}ms`);
+  }
+  assert.ok(!counted([[0, 2000]]).includes("step"), "one spin of a wheel, however hard");
+});
+
 test("turning back is a new gesture", () => {
   assert.equal(play([[0, 30], [16, 30], [900, 30], [916, -30], [932, -30]]).steps, 2);
 });
